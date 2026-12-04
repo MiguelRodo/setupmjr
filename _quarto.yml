@@ -17,6 +17,8 @@ website:
         text: R setup
       - href: git.qmd
         text: Git
+      - href: auth.qmd
+        text: Auth
       - href: repo.qmd
         text: Repository
       - href: agent.qmd

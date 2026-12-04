@@ -16,10 +16,11 @@ import (
 )
 
 const (
-	githubHost       = "github.com"
-	githubHelper     = `!f() { if [ "$1" = "get" ]; then token="$(tr -d '\r\n' < "$HOME/.config/setupmjr/auth/github.token" 2>/dev/null)" || exit 1; [ -n "$token" ] || exit 1; printf 'username=x-access-token\npassword=%s\n' "$token"; fi; }; f`
-	githubBlockStart = "# setupmjr-github-token:start"
-	githubBlockEnd   = "# setupmjr-github-token:end"
+	githubHost          = "github.com"
+	githubHelper        = `!f() { if [ "$1" = "get" ]; then token="$(tr -d '\r\n' < "$HOME/.config/setupmjr/auth/github.token" 2>/dev/null)" || exit 1; [ -n "$token" ] || exit 1; printf 'username=x-access-token\npassword=%s\n' "$token"; fi; }; f`
+	githubEnvHelper     = `!f() { if [ "$1" = "get" ]; then token="${GH_TOKEN:-${GITHUB_PAT:-${GITHUB_TOKEN:-}}}"; [ -n "$token" ] || exit 1; printf 'username=x-access-token\npassword=%s\n' "$token"; fi; }; f`
+	githubBlockStart    = "# setupmjr-github-token:start"
+	githubBlockEnd      = "# setupmjr-github-token:end"
 )
 
 // RunCommand runs a command and returns its standard output and error.
@@ -106,11 +107,34 @@ func SetupGitAuthGh(scope string) error {
 		if err := cmd.Run(); err != nil {
 			return fmt.Errorf("configure Git to use GitHub CLI credentials: %w", err)
 		}
-	} else if err := configureGitHubHelper(scope, "!gh auth git-credential"); err != nil {
+	} else if err := ConfigureGitHubHelper(scope, "!gh auth git-credential"); err != nil {
 		return err
 	}
 
 	fmt.Println("Configured Git to use the existing GitHub CLI login.")
+	return nil
+}
+
+// SetupGitAuthCodespace configures GitHub authentication for environments where
+// tokens are injected via environment variables (e.g. GitHub Codespaces or
+// forwarded Dev Containers). It resets inherited repo-scoped Git helpers and
+// wires GH_TOKEN/GITHUB_PAT fallbacks in login.sh without writing token files.
+func SetupGitAuthCodespace(scope string) error {
+	home, err := sysutil.HomeDir()
+	if err != nil {
+		return err
+	}
+	if err := scrubLegacyGitHubCredentials(home); err != nil {
+		return err
+	}
+	if err := WireGitHubEnvFallback(home); err != nil {
+		return err
+	}
+	if err := ConfigureGitHubHelper(scope, githubEnvHelper); err != nil {
+		return err
+	}
+
+	fmt.Println("Configured GitHub authentication using environment token fallback.")
 	return nil
 }
 
@@ -136,7 +160,7 @@ func SetupGitAuthText(scope string) error {
 	if err := wireGitHubTokenEnv(home); err != nil {
 		return err
 	}
-	if err := configureGitHubHelper(scope, githubHelper); err != nil {
+	if err := ConfigureGitHubHelper(scope, githubHelper); err != nil {
 		return err
 	}
 
@@ -144,7 +168,9 @@ func SetupGitAuthText(scope string) error {
 	return nil
 }
 
-func configureGitHubHelper(scope, helper string) error {
+// ConfigureGitHubHelper resets inherited credential helpers for github.com in
+// the selected Git config scope and sets helper as the active helper.
+func ConfigureGitHubHelper(scope, helper string) error {
 	const key = "credential.https://github.com.helper"
 	// Git accumulates helpers across scopes. An empty entry resets earlier helpers for this host.
 	if _, err := RunCommand("git", "config", scope, "--replace-all", key, ""); err != nil {
@@ -200,38 +226,76 @@ func explicitGitHubTokenEnv() string {
 	return strings.TrimSpace(os.Getenv("GH_TOKEN"))
 }
 
-func validateGitHubToken(token string) (string, error) {
+// ValidateToken ensures a token is non-empty and free of whitespace/control chars.
+func ValidateToken(name, token string) (string, error) {
 	if token == "" {
-		return "", fmt.Errorf("GitHub token cannot be empty")
+		return "", fmt.Errorf("%s cannot be empty", name)
 	}
 	for _, r := range token {
 		if r <= 0x20 || r == 0x7f {
-			return "", fmt.Errorf("GitHub token cannot contain whitespace or control characters")
+			return "", fmt.Errorf("%s cannot contain whitespace or control characters", name)
 		}
 	}
 	return token, nil
 }
 
-func githubTokenPath(home string) string {
-	return filepath.Join(home, ".config", "setupmjr", "auth", "github.token")
+func validateGitHubToken(token string) (string, error) {
+	return ValidateToken("GitHub token", token)
 }
 
-func storeGitHubToken(home, token string) error {
-	dir := filepath.Dir(githubTokenPath(home))
+func githubTokenPath(home string) string {
+	return TokenPath(home, "github.token")
+}
+
+// TokenPath returns the protected token file path under ~/.config/setupmjr/auth/.
+func TokenPath(home, filename string) string {
+	return filepath.Join(home, ".config", "setupmjr", "auth", filename)
+}
+
+// StoreTokenFile writes a token to ~/.config/setupmjr/auth/<filename> with
+// 0700 directory and 0600 file permissions.
+func StoreTokenFile(home, filename, token string) error {
+	path := TokenPath(home, filename)
+	dir := filepath.Dir(path)
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return fmt.Errorf("create setupmjr auth directory: %w", err)
 	}
 	if err := os.Chmod(dir, 0700); err != nil {
 		return fmt.Errorf("secure setupmjr auth directory: %w", err)
 	}
-	path := githubTokenPath(home)
 	if err := os.WriteFile(path, []byte(token+"\n"), 0600); err != nil {
-		return fmt.Errorf("write GitHub token: %w", err)
+		return fmt.Errorf("write %s: %w", filename, err)
 	}
 	if err := os.Chmod(path, 0600); err != nil {
-		return fmt.Errorf("secure GitHub token: %w", err)
+		return fmt.Errorf("secure %s: %w", filename, err)
 	}
 	return nil
+}
+
+func storeGitHubToken(home, token string) error {
+	return StoreTokenFile(home, "github.token", token)
+}
+
+const githubEnvFallbackBlock = `if [ -z "${GITHUB_PAT:-}" ]; then
+    if [ -n "${GH_TOKEN:-}" ]; then
+        export GITHUB_PAT="$GH_TOKEN"
+    elif [ -n "${GITHUB_TOKEN:-}" ]; then
+        export GITHUB_PAT="$GITHUB_TOKEN"
+    fi
+fi
+if [ -z "${GH_TOKEN:-}" ]; then
+    if [ -n "${GITHUB_PAT:-}" ]; then
+        export GH_TOKEN="$GITHUB_PAT"
+    elif [ -n "${GITHUB_TOKEN:-}" ]; then
+        export GH_TOKEN="$GITHUB_TOKEN"
+    fi
+fi`
+
+// WireGitHubEnvFallback installs a managed block in Bash and Zsh login.sh files
+// that derives GITHUB_PAT from GH_TOKEN (then GITHUB_TOKEN) and GH_TOKEN from
+// GITHUB_PAT (then GITHUB_TOKEN) when unset.
+func WireGitHubEnvFallback(home string) error {
+	return wireGitHubBlock(home, githubEnvFallbackBlock)
 }
 
 func wireGitHubTokenEnv(home string) error {
@@ -242,12 +306,16 @@ func wireGitHubTokenEnv(home string) error {
         [ -z "${GITHUB_PAT:-}" ] && export GITHUB_PAT="$_setupmjr_gh_token"
     fi
     unset _setupmjr_gh_token
-fi`
+fi
+` + githubEnvFallbackBlock
+	return wireGitHubBlock(home, block)
+}
 
+func wireGitHubBlock(home, block string) error {
 	for _, shellName := range []string{"bash", "zsh"} {
 		// Migrate the short-lived direct rc wiring from setupmjr #53.
 		rcPath := filepath.Join(home, fmt.Sprintf(".%src", shellName))
-		if err := removeManagedBlock(rcPath, githubBlockStart, githubBlockEnd); err != nil {
+		if err := RemoveManagedBlock(rcPath, githubBlockStart, githubBlockEnd); err != nil {
 			return fmt.Errorf("remove legacy %s GitHub token environment: %w", rcPath, err)
 		}
 
@@ -259,7 +327,7 @@ fi`
 		}
 
 		loginPath := filepath.Join(home, fmt.Sprintf(".%src.d", shellName), "login.sh")
-		if err := upsertManagedBlock(loginPath, githubBlockStart, githubBlockEnd, block); err != nil {
+		if err := UpsertManagedBlock(loginPath, githubBlockStart, githubBlockEnd, block); err != nil {
 			return fmt.Errorf("configure %s GitHub token environment: %w", loginPath, err)
 		}
 	}
@@ -273,7 +341,7 @@ func removeGitHubTokenShellWiring(home string) error {
 			filepath.Join(home, fmt.Sprintf(".%src.d", shellName), "login.sh"),
 		}
 		for _, path := range paths {
-			if err := removeManagedBlock(path, githubBlockStart, githubBlockEnd); err != nil {
+			if err := RemoveManagedBlock(path, githubBlockStart, githubBlockEnd); err != nil {
 				return fmt.Errorf("remove %s GitHub token environment: %w", path, err)
 			}
 		}
@@ -318,7 +386,8 @@ func scrubLegacyGitHubCredentials(home string) error {
 	return nil
 }
 
-func upsertManagedBlock(path, startMarker, endMarker, block string) error {
+// UpsertManagedBlock inserts or replaces a marker-delimited block in path.
+func UpsertManagedBlock(path, startMarker, endMarker, block string) error {
 	contentBytes, err := os.ReadFile(path)
 	if err != nil && !os.IsNotExist(err) {
 		return err
@@ -349,7 +418,8 @@ func upsertManagedBlock(path, startMarker, endMarker, block string) error {
 	return os.WriteFile(path, []byte(content), 0644)
 }
 
-func removeManagedBlock(path, startMarker, endMarker string) error {
+// RemoveManagedBlock removes a marker-delimited block from path if present.
+func RemoveManagedBlock(path, startMarker, endMarker string) error {
 	contentBytes, err := os.ReadFile(path)
 	if os.IsNotExist(err) {
 		return nil

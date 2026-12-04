@@ -2,9 +2,9 @@
 
 # Optional login-shell environment variables managed by setupmjr.
 #
-# GitHub credentials do not belong in this file. Use `setupmjr git auth`;
-# setupmjr will either reuse a persistent GitHub CLI login or keep one private
-# token file under ~/.config/setupmjr/auth/.
+# Credentials do not belong in this file. Use `setupmjr auth` or
+# `setupmjr git auth`; setupmjr keeps protected token files (`0600`) under
+# ~/.config/setupmjr/auth/.
 
 # Uncomment and set a Hugging Face token only if this shell-level fallback is
 # required for your environment.

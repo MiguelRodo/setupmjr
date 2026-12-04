@@ -28,7 +28,7 @@ The master command is Linux-only and stops on the first failed step. It runs:
 
 1. Bash `rc.d`, executable-path and login/profile setup.
 2. Zsh `rc.d`, executable-path and login/profile setup.
-3. Git identity and GitHub authentication.
+3. Git identity and HPC authentication (GitHub, Hugging Face, and Zenodo via `~/.config/setupmjr/auth/`).
 4. HPC scratch configuration.
 5. Apptainer helpers.
 6. SLURM helpers.

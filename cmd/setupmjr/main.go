@@ -6,6 +6,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/MiguelRodo/setupmjr/internal/auth"
 	"github.com/MiguelRodo/setupmjr/internal/gitcmd"
 	"github.com/MiguelRodo/setupmjr/internal/hpc"
 	"github.com/MiguelRodo/setupmjr/internal/r"
@@ -50,6 +51,11 @@ func main() {
 		}
 	case "git":
 		if err := handleGit(os.Args[2:]); err != nil {
+			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+			os.Exit(1)
+		}
+	case "auth":
+		if err := handleAuth(os.Args[2:]); err != nil {
 			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 			os.Exit(1)
 		}
@@ -102,6 +108,7 @@ Commands:
   git
   git profile
   git auth [text|cache|mngr] [--system|--local] [--remove]
+  auth [--env <wsl|hpc|devcontainer|codespace>] [--suffix <NAME>] [-g|--github] [-f|--hf] [-z|--zenodo] [-ghz] [--non-interactive] [--system|--local]
   repo readme
   repo devcontainer [--repo <owner/repo>@<branch>] [--build]
   repo action <action-name>
@@ -240,6 +247,89 @@ func handleGit(args []string) error {
 	default:
 		return fmt.Errorf("unknown git subcommand: %s", subcmd)
 	}
+}
+
+func handleAuth(args []string) error {
+	opts, showHelp, err := parseAuthArgs(args)
+	if err != nil {
+		return err
+	}
+	if showHelp {
+		fmt.Println(`Usage:
+  setupmjr auth [--env <wsl|hpc|devcontainer|codespace>] [--suffix <NAME>] [-g|--github] [-f|--hf] [-z|--zenodo] [-ghz] [--non-interactive] [--system|--local] [gh|hf|zenodo ...]
+
+Configure authentication for GitHub, Hugging Face, and Zenodo.
+Use --suffix <NAME> for project-scoped tokens (e.g. --hf --suffix PROJR -> HF_TOKEN_PROJR).
+If no service flag is specified, all three are offered (blank skips in interactive mode).`)
+		return nil
+	}
+	return auth.SetupAuth(opts)
+}
+
+func parseAuthArgs(args []string) (auth.Options, bool, error) {
+	opts := auth.Options{Scope: "--global"}
+	for i := 0; i < len(args); i++ {
+		arg := args[i]
+		switch {
+		case arg == "-h" || arg == "--help":
+			return opts, true, nil
+		case arg == "--non-interactive":
+			opts.NonInteractive = true
+		case arg == "--system":
+			opts.Scope = "--system"
+		case arg == "--local":
+			opts.Scope = "--local"
+		case arg == "--github" || arg == "--gh":
+			opts.GitHub = true
+		case arg == "--hf" || arg == "--huggingface":
+			opts.HF = true
+		case arg == "--zenodo":
+			opts.Zenodo = true
+		case arg == "--env":
+			if i+1 >= len(args) {
+				return opts, false, fmt.Errorf("--env requires a value (wsl, hpc, devcontainer, or codespace)")
+			}
+			i++
+			opts.Env = args[i]
+		case strings.HasPrefix(arg, "--env="):
+			opts.Env = strings.TrimPrefix(arg, "--env=")
+		case arg == "--suffix":
+			if i+1 >= len(args) {
+				return opts, false, fmt.Errorf("--suffix requires a value (e.g. PROJR)")
+			}
+			i++
+			opts.Suffix = args[i]
+		case strings.HasPrefix(arg, "--suffix="):
+			opts.Suffix = strings.TrimPrefix(arg, "--suffix=")
+		case strings.HasPrefix(arg, "-") && !strings.HasPrefix(arg, "--") && len(arg) > 1:
+			for _, ch := range arg[1:] {
+				switch ch {
+				case 'g':
+					opts.GitHub = true
+				case 'f', 'h':
+					opts.HF = true
+				case 'z':
+					opts.Zenodo = true
+				default:
+					return opts, false, fmt.Errorf("unknown auth flag: -%c", ch)
+				}
+			}
+		case !strings.HasPrefix(arg, "-"):
+			switch strings.ToLower(arg) {
+			case "gh", "github":
+				opts.GitHub = true
+			case "hf", "huggingface":
+				opts.HF = true
+			case "zen", "zenodo":
+				opts.Zenodo = true
+			default:
+				return opts, false, fmt.Errorf("unknown auth service: %s (expected github, hf, or zenodo)", arg)
+			}
+		default:
+			return opts, false, fmt.Errorf("unknown auth flag: %s", arg)
+		}
+	}
+	return opts, false, nil
 }
 
 func handleRepo(args []string) error {

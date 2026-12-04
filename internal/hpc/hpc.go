@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/MiguelRodo/setupmjr/internal/assets"
+	"github.com/MiguelRodo/setupmjr/internal/auth"
 	"github.com/MiguelRodo/setupmjr/internal/gitcmd"
 	"github.com/MiguelRodo/setupmjr/internal/r"
 	"github.com/MiguelRodo/setupmjr/internal/shell"
@@ -39,7 +40,10 @@ func setupHPC(goos string) error {
 	if err := shell.SetupShellLogin("zsh", false); err != nil {
 		return err
 	}
-	if err := gitcmd.SetupGit(); err != nil {
+	if err := gitcmd.SetupGitProfile(); err != nil {
+		return err
+	}
+	if err := auth.SetupAuth(auth.Options{Env: auth.EnvHPC, Scope: "--global"}); err != nil {
 		return err
 	}
 	if err := SetupHPCScratch(); err != nil {
