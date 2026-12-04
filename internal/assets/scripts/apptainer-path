@@ -90,15 +90,20 @@ get_dirs() {
     base_dirs=( "$directory" )
   else
     base_dirs=()
-    [[ -n "${APPTAINER_CACHE_DIR:-}" ]] && base_dirs+=( "$APPTAINER_CACHE_DIR" )
-    if [[ -n "${USER:-}" ]]; then
-      [[ -d "/scratch/$USER/.cache/apptainer" ]] && \
-        base_dirs+=( "/scratch/$USER/.cache/apptainer" )
-      [[ -d "/scratch/$USER/.local/share/apptainer/sif" ]] && \
-        base_dirs+=( "/scratch/$USER/.local/share/apptainer/sif" )
+    if [[ -n "${APPTAINER_CACHE_DIR:-}" ]]; then
+      base_dirs+=( "$APPTAINER_CACHE_DIR" )
     fi
-    [[ -d "$HOME/.local/share/apptainer/sif" ]] && \
+    if [[ -n "${USER:-}" ]]; then
+      if [[ -d "/scratch/$USER/.cache/apptainer" ]]; then
+        base_dirs+=( "/scratch/$USER/.cache/apptainer" )
+      fi
+      if [[ -d "/scratch/$USER/.local/share/apptainer/sif" ]]; then
+        base_dirs+=( "/scratch/$USER/.local/share/apptainer/sif" )
+      fi
+    fi
+    if [[ -d "$HOME/.local/share/apptainer/sif" ]]; then
       base_dirs+=( "$HOME/.local/share/apptainer/sif" )
+    fi
   fi
 }
 

@@ -87,3 +87,36 @@ func TestSlurmSbatchRespectsGitIgnoreAndIncludesJobID(t *testing.T) {
 		t.Fatalf("slurm-sbatch output did not resolve job ID in log path:\n%s", out)
 	}
 }
+
+func TestApptainerPathFindsSIFWhenOptionalDirsMissing(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("Apptainer helper scripts are Linux-only")
+	}
+
+	home := t.TempDir()
+	cacheDir := t.TempDir()
+	t.Setenv("HOME", home)
+	if err := SetupHPCApptainer(); err != nil {
+		t.Fatalf("SetupHPCApptainer() error = %v", err)
+	}
+
+	wantSIF := filepath.Join(cacheDir, "compacscytoftcells.sif")
+	if err := os.WriteFile(wantSIF, []byte("sif"), 0o644); err != nil {
+		t.Fatalf("write dummy sif: %v", err)
+	}
+
+	binDir := filepath.Join(home, ".local", "bin")
+	cmd := exec.Command(filepath.Join(binDir, "apptainer-path"), "-f", "compacscytoftcells")
+	cmd.Env = append(os.Environ(),
+		"HOME="+home,
+		"APPTAINER_CACHE_DIR="+cacheDir,
+		"USER=nonexistent_user_for_test",
+	)
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("apptainer-path failed: %v\n%s", err, out)
+	}
+	if got := strings.TrimSpace(string(out)); got != wantSIF {
+		t.Fatalf("apptainer-path = %q, want %q", got, wantSIF)
+	}
+}
