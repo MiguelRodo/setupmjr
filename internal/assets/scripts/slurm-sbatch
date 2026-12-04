@@ -124,34 +124,28 @@ mkdir -p "$LOG_DIR"
 
 # Create .gitignore if it doesn't exist and add the log directory to it
 if [[ -d "$WD/.git" ]] && [[ ! "$LOG_DIR_SHORT" = /* ]]; then
-    PATH_GITIGNORE="$WD/.gitignore"
-    if [ ! -f "$PATH_GITIGNORE" ]; then
-        touch "$PATH_GITIGNORE"
-    fi
-    # Check if the log directory is already in .gitignore, and if not, add it
-    if ! grep -Fxq "$LOG_DIR_SHORT" "$PATH_GITIGNORE"; then
-        echo "$LOG_DIR_SHORT" >> "$PATH_GITIGNORE"
-        echo "$LOG_DIR_SHORT has been added to .gitignore"
+    if ! git -C "$WD" check-ignore -q "$LOG_DIR_SHORT"; then
+        PATH_GITIGNORE="$WD/.gitignore"
+        if [ ! -f "$PATH_GITIGNORE" ]; then
+            touch "$PATH_GITIGNORE"
+        fi
+        # Check if the log directory is already in .gitignore, and if not, add it
+        if ! grep -Fxq "$LOG_DIR_SHORT" "$PATH_GITIGNORE"; then
+            echo "$LOG_DIR_SHORT" >> "$PATH_GITIGNORE"
+            echo "$LOG_DIR_SHORT has been added to .gitignore"
+        fi
     fi
 fi
 
-# Generate the log file name based on the current date and time
+# Generate the log file names based on the current date, time, and job/process ID
 LOG_FILE_TIME=$(date '+%Y-%m-%d_%H-%M-%S')
-LOG_FILE_BASENAME="run_${LOG_FILE_TIME}_out.txt"
+LOG_FILE_BASENAME="run_${LOG_FILE_TIME}_%j_out.txt"
 LOG_FILE_SHORT="$LOG_DIR_SHORT/$LOG_FILE_BASENAME"
 LOG_FILE="$LOG_DIR/$LOG_FILE_BASENAME"
 
-if [[ -f "$LOG_FILE" ]]; then
-    rm "$LOG_FILE"
-fi
-
-LOG_FILE_SCRIPT_BASENAME="run_${LOG_FILE_TIME}_script.txt"
+LOG_FILE_SCRIPT_BASENAME="run_${LOG_FILE_TIME}_$$_script.txt"
 LOG_FILE_SCRIPT_SHORT="$LOG_DIR_SHORT/$LOG_FILE_SCRIPT_BASENAME"
 LOG_FILE_SCRIPT="$LOG_DIR/$LOG_FILE_SCRIPT_BASENAME"
-
-if [[ -f "$LOG_FILE_SCRIPT" ]]; then
-    rm "$LOG_FILE_SCRIPT"
-fi
 
 # Copy the contents of the sbatch script over to the log file
 {
@@ -175,6 +169,11 @@ fi
     echo "-----------------------"
     echo ""
 } >> "$LOG_FILE_SCRIPT"
+
+# Resolve %j in the printed output path when sbatch reports a numeric job ID
+if [[ "$sbatch_output" =~ ([0-9]+)$ ]]; then
+    LOG_FILE_SHORT="${LOG_FILE_SHORT//%j/${BASH_REMATCH[1]}}"
+fi
 
 # Output a message indicating where the log file is located
 echo "$sbatch_output"
