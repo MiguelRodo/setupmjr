@@ -169,11 +169,11 @@ func suffixedFile(base, suffix string) string {
 }
 
 func suffixedMarkers(base, suffix string) (string, string) {
-	tag := base
+	tag := base + "-token"
 	if suffix != "" {
 		tag += "-" + strings.ToLower(suffix)
 	}
-	return fmt.Sprintf("# setupmjr-%s-token:start", tag), fmt.Sprintf("# setupmjr-%s-token:end", tag)
+	return fmt.Sprintf("# setupmjr-%s:start", tag), fmt.Sprintf("# setupmjr-%s:end", tag)
 }
 
 func setupGitHub(home, env, scope, suffix string, interactive, explicit bool) error {
