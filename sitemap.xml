@@ -2,34 +2,38 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://MiguelRodo.github.io/setupmjr/r.html</loc>
-    <lastmod>2026-12-04T14:20:36.359Z</lastmod>
+    <lastmod>2026-12-04T19:21:41.186Z</lastmod>
   </url>
   <url>
     <loc>https://MiguelRodo.github.io/setupmjr/index.html</loc>
-    <lastmod>2026-12-04T14:20:36.357Z</lastmod>
+    <lastmod>2026-12-04T19:21:41.183Z</lastmod>
   </url>
   <url>
-    <loc>https://MiguelRodo.github.io/setupmjr/hpc.html</loc>
-    <lastmod>2026-12-04T14:20:36.357Z</lastmod>
-  </url>
-  <url>
-    <loc>https://MiguelRodo.github.io/setupmjr/shell.html</loc>
-    <lastmod>2026-12-04T14:20:36.359Z</lastmod>
-  </url>
-  <url>
-    <loc>https://MiguelRodo.github.io/setupmjr/repo.html</loc>
-    <lastmod>2026-12-04T14:20:36.359Z</lastmod>
+    <loc>https://MiguelRodo.github.io/setupmjr/auth.html</loc>
+    <lastmod>2026-12-04T19:21:41.182Z</lastmod>
   </url>
   <url>
     <loc>https://MiguelRodo.github.io/setupmjr/install.html</loc>
-    <lastmod>2026-12-04T14:20:36.358Z</lastmod>
+    <lastmod>2026-12-04T19:21:41.183Z</lastmod>
+  </url>
+  <url>
+    <loc>https://MiguelRodo.github.io/setupmjr/repo.html</loc>
+    <lastmod>2026-12-04T19:21:41.186Z</lastmod>
+  </url>
+  <url>
+    <loc>https://MiguelRodo.github.io/setupmjr/shell.html</loc>
+    <lastmod>2026-12-04T19:21:41.186Z</lastmod>
+  </url>
+  <url>
+    <loc>https://MiguelRodo.github.io/setupmjr/hpc.html</loc>
+    <lastmod>2026-12-04T19:21:41.183Z</lastmod>
   </url>
   <url>
     <loc>https://MiguelRodo.github.io/setupmjr/git.html</loc>
-    <lastmod>2026-12-04T14:20:36.357Z</lastmod>
+    <lastmod>2026-12-04T19:21:41.183Z</lastmod>
   </url>
   <url>
     <loc>https://MiguelRodo.github.io/setupmjr/agent.html</loc>
-    <lastmod>2026-12-04T14:20:36.357Z</lastmod>
+    <lastmod>2026-12-04T19:21:41.182Z</lastmod>
   </url>
 </urlset>
