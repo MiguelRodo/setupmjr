@@ -51,7 +51,7 @@ func SetupRepoDevcontainer(repo, branch string, build bool) error {
 	if len(repoNameParts) != 2 {
 		return fmt.Errorf("invalid repo format, expected owner/name")
 	}
-	repoDirName := repoNameParts[1] + "-" + branch
+	repoDirName := repoNameParts[1] + "-" + strings.ReplaceAll(branch, "/", "-")
 
 	tmpDir, err := os.MkdirTemp("", "setupmjr-devcontainer-*")
 	if err != nil {
@@ -94,6 +94,9 @@ func SetupRepoDevcontainer(repo, branch string, build bool) error {
 }
 
 func SetupRepoAction(actionName string) error {
+	if actionName == "" || strings.Contains(actionName, "..") || strings.ContainsAny(actionName, `/\ `) {
+		return fmt.Errorf("invalid action name %q", actionName)
+	}
 	if err := sysutil.EnsureDirExists(".github/workflows", 0755); err != nil {
 		return err
 	}
@@ -167,7 +170,7 @@ func SetupRepoInstallRepos() error {
 		}
 
 		extractedBin := filepath.Join(tmpDir, "repos")
-		if err := os.Rename(extractedBin, destPath); err != nil {
+		if err := moveBinary(extractedBin, destPath, 0755); err != nil {
 			return fmt.Errorf("failed to move binary to %s: %w", destPath, err)
 		}
 	} else if ext == "zip" {
@@ -176,15 +179,46 @@ func SetupRepoInstallRepos() error {
 			return fmt.Errorf("unzip failed: %w", err)
 		}
 		extractedBin := filepath.Join(tmpDir, "repos.exe")
-		if err := os.Rename(extractedBin, destPath); err != nil {
+		if err := moveBinary(extractedBin, destPath, 0755); err != nil {
 			return fmt.Errorf("failed to move binary to %s: %w", destPath, err)
 		}
 	}
 
-	if err := os.Chmod(destPath, 0755); err != nil {
-		return fmt.Errorf("failed to make repos executable: %w", err)
-	}
-
 	fmt.Printf("Successfully installed repos to %s\n", destPath)
 	return nil
+}
+
+// moveBinary moves src to dst atomically when on the same filesystem, falling
+// back to a temp-copy + rename in dst's directory across filesystems (EXDEV).
+func moveBinary(src, dst string, mode os.FileMode) error {
+	if err := os.Chmod(src, mode); err != nil {
+		return err
+	}
+	if err := os.Rename(src, dst); err == nil {
+		return nil
+	}
+	in, err := os.Open(src)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+
+	tmp, err := os.CreateTemp(filepath.Dir(dst), "."+filepath.Base(dst)+".tmp-*")
+	if err != nil {
+		return err
+	}
+	tmpPath := tmp.Name()
+	defer os.Remove(tmpPath)
+
+	if _, err := io.Copy(tmp, in); err != nil {
+		_ = tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	if err := os.Chmod(tmpPath, mode); err != nil {
+		return err
+	}
+	return os.Rename(tmpPath, dst)
 }

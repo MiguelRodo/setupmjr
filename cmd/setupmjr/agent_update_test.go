@@ -18,6 +18,7 @@ func TestAgentUpdateCommands(t *testing.T) {
 		args                       []string
 		fails                      bool
 	}{
+		{"agy", "/home/me/.local/bin/agy", "linux", "", nil, false},
 		{"claude", "/home/me/.local/share/claude/versions/1", "linux", "", nil, false},
 		{"codex", "/home/me/.local/bin/codex", "linux", "", nil, false},
 		{"copilot", "/usr/local/bin/copilot", "darwin", "", nil, false},
@@ -53,7 +54,7 @@ func TestAgentUpdateAllContinuesAndReports(t *testing.T) {
 		}
 	}
 	codingAgentLookPath = func(name string) (string, error) {
-		if name == "copilot" {
+		if name == "copilot" || name == "agy" {
 			return "", exec.ErrNotFound
 		}
 		return filepath.Join(dir, name), nil

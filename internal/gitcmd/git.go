@@ -17,7 +17,7 @@ import (
 
 const (
 	githubHost       = "github.com"
-	githubHelper     = `!f() { if [ "$1" = "get" ]; then token="$(cat "$HOME/.config/setupmjr/auth/github.token" 2>/dev/null)" || exit 1; printf 'username=x-access-token\npassword=%s\n' "$token"; fi; }; f`
+	githubHelper     = `!f() { if [ "$1" = "get" ]; then token="$(tr -d '\r\n' < "$HOME/.config/setupmjr/auth/github.token" 2>/dev/null)" || exit 1; [ -n "$token" ] || exit 1; printf 'username=x-access-token\npassword=%s\n' "$token"; fi; }; f`
 	githubBlockStart = "# setupmjr-github-token:start"
 	githubBlockEnd   = "# setupmjr-github-token:end"
 )
@@ -157,16 +157,20 @@ func configureGitHubHelper(scope, helper string) error {
 }
 
 func resolveGitHubToken(home string) (string, error) {
-	if token := environmentGitHubToken(); token != "" {
-		return token, nil
+	if token := explicitGitHubTokenEnv(); token != "" {
+		return validateGitHubToken(token)
 	}
 
 	if tokenBytes, err := os.ReadFile(githubTokenPath(home)); err == nil {
 		if token := strings.TrimSpace(string(tokenBytes)); token != "" {
-			return token, nil
+			return validateGitHubToken(token)
 		}
 	} else if !os.IsNotExist(err) {
 		return "", fmt.Errorf("read GitHub token: %w", err)
+	}
+
+	if token := strings.TrimSpace(os.Getenv("GITHUB_TOKEN")); token != "" {
+		return validateGitHubToken(token)
 	}
 
 	fmt.Fprint(os.Stderr, "GitHub token: ")
@@ -186,18 +190,26 @@ func resolveGitHubToken(home string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("read GitHub token: %w", err)
 	}
-	token := strings.TrimSpace(string(tokenBytes))
+	return validateGitHubToken(strings.TrimSpace(string(tokenBytes)))
+}
+
+func explicitGitHubTokenEnv() string {
+	if token := strings.TrimSpace(os.Getenv("GITHUB_PAT")); token != "" {
+		return token
+	}
+	return strings.TrimSpace(os.Getenv("GH_TOKEN"))
+}
+
+func validateGitHubToken(token string) (string, error) {
 	if token == "" {
 		return "", fmt.Errorf("GitHub token cannot be empty")
 	}
-	return token, nil
-}
-
-func environmentGitHubToken() string {
-	if token := strings.TrimSpace(os.Getenv("GH_TOKEN")); token != "" {
-		return token
+	for _, r := range token {
+		if r <= 0x20 || r == 0x7f {
+			return "", fmt.Errorf("GitHub token cannot contain whitespace or control characters")
+		}
 	}
-	return strings.TrimSpace(os.Getenv("GITHUB_TOKEN"))
+	return token, nil
 }
 
 func githubTokenPath(home string) string {
@@ -223,8 +235,13 @@ func storeGitHubToken(home, token string) error {
 }
 
 func wireGitHubTokenEnv(home string) error {
-	block := `if [ -z "${GH_TOKEN:-}" ] && [ -r "$HOME/.config/setupmjr/auth/github.token" ]; then
-    export GH_TOKEN="$(cat "$HOME/.config/setupmjr/auth/github.token")"
+	block := `if [ -r "$HOME/.config/setupmjr/auth/github.token" ]; then
+    _setupmjr_gh_token="$(tr -d '\r\n' < "$HOME/.config/setupmjr/auth/github.token" 2>/dev/null)"
+    if [ -n "$_setupmjr_gh_token" ]; then
+        [ -z "${GH_TOKEN:-}" ] && export GH_TOKEN="$_setupmjr_gh_token"
+        [ -z "${GITHUB_PAT:-}" ] && export GITHUB_PAT="$_setupmjr_gh_token"
+    fi
+    unset _setupmjr_gh_token
 fi`
 
 	for _, shellName := range []string{"bash", "zsh"} {

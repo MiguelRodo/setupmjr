@@ -11,7 +11,7 @@ import (
 	"strings"
 )
 
-const agentUpdateUsage = `Usage: setupmjr agent update <claude|codex|copilot>
+const agentUpdateUsage = `Usage: setupmjr agent update <agy|claude|codex|copilot>
        setupmjr agent update --all
 
 Update the selected CLI, or every supported CLI found on PATH.
@@ -37,8 +37,8 @@ func updateCodingAgents(args []string, goos string, out io.Writer) error {
 	all := args[0] == "--all"
 	agents := []string{args[0]}
 	if all {
-		agents = []string{"claude", "codex", "copilot"}
-	} else if args[0] != "claude" && args[0] != "codex" && args[0] != "copilot" {
+		agents = []string{"agy", "claude", "codex", "copilot"}
+	} else if args[0] != "agy" && args[0] != "claude" && args[0] != "codex" && args[0] != "copilot" {
 		return fmt.Errorf("unknown agent %q\n%s", args[0], agentUpdateUsage)
 	}
 	if goos != "linux" && goos != "darwin" && goos != "windows" {

@@ -17,13 +17,13 @@ func TestInstallCodingAgents(t *testing.T) {
 				t.Cleanup(func() { codingAgentLookPath, codingAgentDownload, codingAgentRun = oldLook, oldDownload, oldRun })
 				installed := map[string]bool{}
 				if scenario == "installed" {
-					installed = map[string]bool{"claude": true, "codex": true, "copilot": true}
+					installed = map[string]bool{"agy": true, "claude": true, "codex": true, "copilot": true}
 				} else if scenario == "mixed" {
 					installed["codex"] = true
 				}
 				codingAgentLookPath = func(name string) (string, error) {
 					switch name {
-					case "claude", "codex", "copilot":
+					case "agy", "claude", "codex", "copilot":
 						if !installed[name] {
 							return "", os.ErrNotExist
 						}
@@ -50,7 +50,7 @@ func TestInstallCodingAgents(t *testing.T) {
 					if !errors.Is(err, installErr) {
 						t.Fatalf("error = %v; want vendor error", err)
 					}
-					for _, agent := range []string{"claude", "codex"} {
+					for _, agent := range []string{"agy", "claude"} {
 						if !strings.Contains(err.Error(), agent) {
 							t.Fatalf("combined error omits %s: %v", agent, err)
 						}
@@ -58,7 +58,7 @@ func TestInstallCodingAgents(t *testing.T) {
 				} else if err != nil {
 					t.Fatal(err)
 				}
-				for i, agent := range []string{"claude", "codex", "copilot"} {
+				for i, agent := range []string{"agy", "claude", "codex", "copilot"} {
 					status := "installer completed."
 					if installed[agent] {
 						status = "already installed at /tools/" + agent + "; skipped."
@@ -100,7 +100,7 @@ func TestHandleInstallAgents(t *testing.T) {
 	if err := handleInstall([]string{"agents"}); err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(checked, []string{"claude", "codex", "copilot"}) {
+	if !reflect.DeepEqual(checked, []string{"agy", "claude", "codex", "copilot"}) {
 		t.Fatalf("checked = %v", checked)
 	}
 	for _, args := range [][]string{{"agents", "--pj"}, {"agents", "claude"}} {

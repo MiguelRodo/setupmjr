@@ -14,16 +14,28 @@ const RequestTimeout = 60 * time.Second
 var Client = &http.Client{Timeout: RequestTimeout}
 
 func Get(url string) (*http.Response, error) {
-	resp, err := Client.Get(url)
-	if err != nil {
-		return nil, fmt.Errorf("GET %s: %w", url, err)
+	const maxAttempts = 3
+	var lastErr error
+	for attempt := 1; attempt <= maxAttempts; attempt++ {
+		resp, err := Client.Get(url)
+		if err != nil {
+			lastErr = fmt.Errorf("GET %s: %w", url, err)
+		} else if resp.StatusCode == http.StatusOK {
+			return resp, nil
+		} else {
+			status := resp.Status
+			code := resp.StatusCode
+			_ = resp.Body.Close()
+			lastErr = fmt.Errorf("GET %s: %s", url, status)
+			if code != http.StatusTooManyRequests && code < 500 {
+				return nil, lastErr
+			}
+		}
+		if attempt < maxAttempts {
+			time.Sleep(time.Duration(attempt) * time.Second)
+		}
 	}
-	if resp.StatusCode != http.StatusOK {
-		status := resp.Status
-		_ = resp.Body.Close()
-		return nil, fmt.Errorf("GET %s: %s", url, status)
-	}
-	return resp, nil
+	return nil, lastErr
 }
 
 func DownloadFile(url, dest string) error {
@@ -32,6 +44,10 @@ func DownloadFile(url, dest string) error {
 		return err
 	}
 	defer resp.Body.Close()
+
+	if err := os.MkdirAll(filepath.Dir(dest), 0755); err != nil {
+		return fmt.Errorf("create parent directory for %s: %w", dest, err)
+	}
 
 	tmp, err := os.CreateTemp(filepath.Dir(dest), "."+filepath.Base(dest)+".tmp-*")
 	if err != nil {

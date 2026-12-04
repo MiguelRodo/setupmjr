@@ -13,6 +13,8 @@ import (
 // Coding-agent installers are owned by their vendors. setupmjr only stages and
 // invokes the documented installers; it does not manage logins or API tokens.
 const (
+	agyUnixInstaller    = "https://antigravity.google/cli/install.sh"
+	agyWinInstaller     = "https://antigravity.google/cli/install.ps1"
 	claudeUnixInstaller = "https://claude.ai/install.sh"
 	codexUnixInstaller  = "https://chatgpt.com/codex/install.sh"
 	codexWinInstaller   = "https://chatgpt.com/codex/install.ps1"
@@ -42,6 +44,8 @@ func codingAgentInstallPlanFor(agent, goos string) (codingAgentInstallPlan, erro
 	switch goos {
 	case "windows":
 		switch agent {
+		case "agy":
+			return codingAgentInstallPlan{command: "powershell.exe", args: []string{"-NoProfile", "-ExecutionPolicy", "Bypass", "-File"}, url: agyWinInstaller, ext: ".ps1"}, nil
 		case "claude":
 			return codingAgentInstallPlan{command: "winget", args: []string{"install", "--id", "Anthropic.ClaudeCode", "--exact", "--source", "winget"}}, nil
 		case "codex":
@@ -51,6 +55,8 @@ func codingAgentInstallPlanFor(agent, goos string) (codingAgentInstallPlan, erro
 		}
 	case "linux", "darwin":
 		switch agent {
+		case "agy":
+			return codingAgentInstallPlan{command: "bash", args: []string{"--noprofile", "--norc"}, url: agyUnixInstaller, ext: ".sh"}, nil
 		case "claude":
 			return codingAgentInstallPlan{command: "bash", args: []string{"--noprofile", "--norc"}, url: claudeUnixInstaller, ext: ".sh"}, nil
 		case "codex":
@@ -61,7 +67,7 @@ func codingAgentInstallPlanFor(agent, goos string) (codingAgentInstallPlan, erro
 	default:
 		return codingAgentInstallPlan{}, fmt.Errorf("coding-agent installation is unsupported on %s", goos)
 	}
-	return codingAgentInstallPlan{}, fmt.Errorf("unknown coding agent %q (choose claude, codex or copilot)", agent)
+	return codingAgentInstallPlan{}, fmt.Errorf("unknown coding agent %q (choose agy, claude, codex or copilot)", agent)
 }
 
 func installCodingAgent(agent string) error {

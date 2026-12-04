@@ -14,7 +14,7 @@ func installCodingAgents() error {
 
 func installCodingAgentsForOS(goos string, out io.Writer) error {
 	var failures []error
-	for _, agent := range []string{"claude", "codex", "copilot"} {
+	for _, agent := range []string{"agy", "claude", "codex", "copilot"} {
 		if path, err := codingAgentLookPath(agent); err == nil {
 			fmt.Fprintf(out, "%s: already installed at %s; skipped.\n", agent, path)
 			continue

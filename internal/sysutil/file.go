@@ -28,7 +28,14 @@ func CopyEmbedFile(vfs fs.FS, src string, dst string, mode os.FileMode) error {
 	defer dstFile.Close()
 
 	if _, err := io.Copy(dstFile, srcFile); err != nil {
+		_ = dstFile.Close()
 		return fmt.Errorf("copy %s to %s: %w", src, dst, err)
+	}
+	if err := dstFile.Close(); err != nil {
+		return fmt.Errorf("close %s: %w", dst, err)
+	}
+	if err := os.Chmod(dst, mode); err != nil {
+		return fmt.Errorf("set permissions on %s: %w", dst, err)
 	}
 
 	return nil

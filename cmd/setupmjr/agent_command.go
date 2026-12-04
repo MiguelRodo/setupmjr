@@ -187,7 +187,7 @@ func normaliseSubagent(value string) (string, error) {
 
 func printAgentUsage() {
 	fmt.Println(`Usage: setupmjr agent [options]
-       setupmjr agent update <claude|codex|copilot>
+       setupmjr agent update <agy|claude|codex|copilot>
        setupmjr agent update --all
        setupmjr agent doctor
        setupmjr agent copilot-status

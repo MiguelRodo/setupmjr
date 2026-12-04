@@ -55,14 +55,17 @@ Use one scope flag for clarity. If both `--system` and `--local` are supplied, t
 
 When no persistent `gh` login is available, setupmjr reuses the first available credential from:
 
-1. `GH_TOKEN`;
-2. `GITHUB_TOKEN`;
+1. `GITHUB_PAT`;
+2. `GH_TOKEN`;
 3. `~/.config/setupmjr/auth/github.token`;
-4. a token entered at the prompt.
+4. `GITHUB_TOKEN`;
+5. a token entered at the prompt.
+
+Because the saved token file takes precedence over `GITHUB_TOKEN`, rerunning `setupmjr git auth text` inside a Codespace preserves your saved durable PAT instead of overwriting it with an ephemeral `GITHUB_TOKEN`.
 
 The auth directory is mode `0700` and `github.token` is mode `0600` on POSIX systems. Git is configured with a host-specific credential helper that reads this file when Git requests a credential; the literal token is not written into Git configuration or shell startup files.
 
-For tools that consume `GH_TOKEN`, setupmjr places a non-secret managed block in Bash and Zsh `login.sh` files. The block reads the protected token file when the shell starts.
+For tools that consume `GH_TOKEN` or `GITHUB_PAT`, setupmjr places a non-secret managed block in Bash and Zsh `login.sh` files. The block reads the protected token file when the shell starts and exports both variables if unset.
 
 `setupmjr git auth text` explicitly selects this fallback. The `text` name remains for backwards compatibility.
 

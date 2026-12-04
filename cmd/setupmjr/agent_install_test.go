@@ -14,6 +14,9 @@ func TestCodingAgentInstallPlans(t *testing.T) {
 		agent, goos string
 		want        codingAgentInstallPlan
 	}{
+		{"agy", "linux", codingAgentInstallPlan{command: "bash", args: []string{"--noprofile", "--norc"}, url: agyUnixInstaller, ext: ".sh"}},
+		{"agy", "darwin", codingAgentInstallPlan{command: "bash", args: []string{"--noprofile", "--norc"}, url: agyUnixInstaller, ext: ".sh"}},
+		{"agy", "windows", codingAgentInstallPlan{command: "powershell.exe", args: []string{"-NoProfile", "-ExecutionPolicy", "Bypass", "-File"}, url: agyWinInstaller, ext: ".ps1"}},
 		{"claude", "linux", codingAgentInstallPlan{command: "bash", args: []string{"--noprofile", "--norc"}, url: claudeUnixInstaller, ext: ".sh"}},
 		{"claude", "darwin", codingAgentInstallPlan{command: "bash", args: []string{"--noprofile", "--norc"}, url: claudeUnixInstaller, ext: ".sh"}},
 		{"codex", "linux", codingAgentInstallPlan{command: "sh", url: codexUnixInstaller, ext: ".sh"}},

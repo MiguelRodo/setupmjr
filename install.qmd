@@ -110,11 +110,12 @@ Install the terminal applications independently of provider selection:
 setupmjr install agents
 ```
 
-This installs Claude Code, Codex and GitHub Copilot in order, skipping each CLI already found on `PATH`. Each agent gets a completion, skip or error result. If an installation fails, the command still attempts the remaining agents and returns an error listing the failures. It does not update already-installed CLIs; ensure their installation directories are on `PATH` before running it again.
+This installs Antigravity CLI (`agy`), Claude Code, Codex and GitHub Copilot in order, skipping each CLI already found on `PATH`. Each agent gets a completion, skip or error result. If an installation fails, the command still attempts the remaining agents and returns an error listing the failures. It does not update already-installed CLIs; ensure their installation directories are on `PATH` before running it again.
 
 To run an individual installer instead:
 
 ```bash
+setupmjr install agy
 setupmjr install claude
 setupmjr install codex
 setupmjr install copilot

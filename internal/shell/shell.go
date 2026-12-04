@@ -22,7 +22,7 @@ func SetupShellRCD(shellName string) error {
 
 	// 1. Add sourcing block to ~/.<shell>rc
 	rcPath := filepath.Join(home, rcFile)
-	sourcingBlock := fmt.Sprintf(`for i in $HOME/%s/*; do [ -r "$i" ] && source "$i"; done`, rcDir)
+	sourcingBlock := fmt.Sprintf(`for i in "$HOME/%s/"*; do [ -f "$i" ] && [ -r "$i" ] && source "$i"; done`, rcDir)
 
 	b, err := os.ReadFile(rcPath)
 	if err != nil && !os.IsNotExist(err) {

@@ -14,6 +14,7 @@ func TestSetupGitAuthTextStoresOneProtectedTokenWithoutLeakingIt(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Setenv("USERPROFILE", home)
 	}
+	t.Setenv("GITHUB_PAT", "")
 	t.Setenv("GH_TOKEN", "ghp-unit-secret")
 	t.Setenv("GITHUB_TOKEN", "")
 	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
@@ -183,5 +184,46 @@ func TestWithoutGitHubTokenEnvRemovesOnlyGitHubTokens(t *testing.T) {
 		if !strings.Contains(joined, want) {
 			t.Fatalf("unrelated environment variable missing: %s", want)
 		}
+	}
+}
+
+func TestResolveGitHubTokenPrecedencePreservesSavedTokenOverGitHubToken(t *testing.T) {
+	home := t.TempDir()
+	if err := storeGitHubToken(home, "saved-durable-pat"); err != nil {
+		t.Fatal(err)
+	}
+
+	// Saved durable token wins over Codespaces-style GITHUB_TOKEN.
+	t.Setenv("GITHUB_PAT", "")
+	t.Setenv("GH_TOKEN", "")
+	t.Setenv("GITHUB_TOKEN", "ephemeral-codespace-token")
+	got, err := resolveGitHubToken(home)
+	if err != nil {
+		t.Fatalf("resolveGitHubToken: %v", err)
+	}
+	if got != "saved-durable-pat" {
+		t.Fatalf("got %q, want saved-durable-pat", got)
+	}
+
+	// Explicit GITHUB_PAT wins over GH_TOKEN and saved file.
+	t.Setenv("GITHUB_PAT", "explicit-pat")
+	t.Setenv("GH_TOKEN", "explicit-gh")
+	got, err = resolveGitHubToken(home)
+	if err != nil {
+		t.Fatalf("resolveGitHubToken: %v", err)
+	}
+	if got != "explicit-pat" {
+		t.Fatalf("got %q, want explicit-pat", got)
+	}
+}
+
+func TestValidateGitHubTokenRejectsWhitespaceAndControlChars(t *testing.T) {
+	for _, bad := range []string{"", "has space", "line1\nline2", "tab\there"} {
+		if _, err := validateGitHubToken(bad); err == nil {
+			t.Fatalf("expected error for token %q", bad)
+		}
+	}
+	if got, err := validateGitHubToken("ghp_valid123"); err != nil || got != "ghp_valid123" {
+		t.Fatalf("valid token rejected: %q, %v", got, err)
 	}
 }
