@@ -1,0 +1,35 @@
+---
+title: "auth"
+toc: true
+---
+
+The `auth` subcommand configures authentication for GitHub, Hugging Face, and Zenodo across WSL, HPC, local Dev Containers, and GitHub Codespaces.
+
+## Command
+
+```text
+setupmjr auth [--env <wsl|hpc|devcontainer|codespace>] [--suffix <NAME>] [-g|--github] [-f|--hf] [-z|--zenodo] [-ghz] [--non-interactive] [--system|--local] [gh|hf|zenodo ...]
+```
+
+If no service flag is specified, all three services are offered (pressing Enter on an empty prompt skips that service in interactive mode; missing tokens are skipped in non-interactive mode).
+
+If `--env` is omitted, `setupmjr` auto-detects the environment (`codespace`, `devcontainer`, `wsl`, or `hpc`) and confirms it interactively.
+
+## Project-scoped tokens (`--suffix`)
+
+Use `--suffix <NAME>` for project-scoped tokens (for example, `setupmjr auth --hf --suffix PROJR`):
+
+- Stores the token in `~/.config/setupmjr/auth/<service>_<suffix>.token` (`0600`).
+- Exports `<VAR>_<SUFFIX>` (e.g. `HF_TOKEN_PROJR` and `HF_PAT_PROJR`, `ZENODO_TOKEN_PROJR`, `GH_TOKEN_PROJR` and `GITHUB_PAT_PROJR`) in its own managed block in `login.sh`, coexisting with the default unscoped tokens.
+- Suffixed GitHub tokens do not overwrite the global `github.com` Git credential helper.
+
+## Behaviour by environment
+
+- **`hpc`**: Stores tokens under `~/.config/setupmjr/auth/` (`github.token`, `huggingface.token`, `zenodo.token`) with `0700`/`0600` permissions and wires non-secret managed loader blocks into `~/.bashrc.d/login.sh` and `~/.zshrc.d/login.sh` (ensuring shell `rc.d` and profile sourcing are configured).
+- **`codespace`**: Wires `login.sh` so `GITHUB_PAT` falls back to `GH_TOKEN` then `GITHUB_TOKEN`, and `GH_TOKEN` falls back to `GITHUB_PAT` then `GITHUB_TOKEN`. Resets Codespaces' repo-scoped Git credential helper so Git uses the active token. Reuses `HF_TOKEN`/`HF_PAT` and `ZENODO_TOKEN` from the environment when present.
+- **`wsl`**: Configures Git to use Windows Git Credential Manager when installed, otherwise falls back to `gh auth login` or a protected token file. Stores Hugging Face and Zenodo tokens under `~/.config/setupmjr/auth/`.
+- **`devcontainer`**: Reuses forwarded GitHub environment variables when present (same fallback wiring as `codespace`), otherwise falls back to `gh auth login` or `~/.config/setupmjr/auth/`.
+
+## Non-interactive mode
+
+Pass `--non-interactive` (or run without a TTY) to skip prompts and read tokens from existing environment variables (`GITHUB_PAT`, `GH_TOKEN`, `GITHUB_TOKEN`, `HF_TOKEN`, `HF_PAT`, `ZENODO_TOKEN`) or existing `~/.config/setupmjr/auth/*.token` files.
