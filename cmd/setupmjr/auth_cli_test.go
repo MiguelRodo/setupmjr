@@ -24,3 +24,24 @@ func TestParseAuthArgs(t *testing.T) {
 		t.Fatalf("unexpected positional opts: %+v", opts)
 	}
 }
+
+func TestParseS3AuthArgs(t *testing.T) {
+	for _, args := range [][]string{
+		{"--s3", "--profile", "hf"},
+		{"s3", "--profile=hf"},
+	} {
+		opts, help, err := parseAuthArgs(args)
+		if err != nil || help || !opts.S3 || opts.Profile != "hf" || opts.HF || opts.GitHub || opts.Zenodo {
+			t.Fatalf("unexpected S3 options: %+v, help=%v, err=%v", opts, help, err)
+		}
+	}
+	for _, args := range [][]string{
+		{"--profile", "hf"},
+		{"--s3", "--profile"},
+		{"--s3", "--profile="},
+	} {
+		if _, _, err := parseAuthArgs(args); err == nil {
+			t.Fatalf("expected an error for %v", args)
+		}
+	}
+}

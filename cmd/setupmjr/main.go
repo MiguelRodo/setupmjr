@@ -108,7 +108,7 @@ Commands:
   git
   git profile
   git auth [text|cache|mngr] [--system|--local] [--remove]
-  auth [--env <wsl|hpc|devcontainer|codespace>] [--suffix <NAME>] [-g|--github] [-f|--hf] [-z|--zenodo] [-ghz] [--non-interactive] [--system|--local]
+  auth [--env <wsl|hpc|devcontainer|codespace>] [--suffix <NAME>] [-g|--github] [-f|--hf] [-z|--zenodo] [--s3 [--profile NAME]] [-ghz] [--non-interactive] [--system|--local]
   repo readme
   repo devcontainer [--repo <owner/repo>@<branch>] [--build]
   repo action <action-name>
@@ -256,11 +256,12 @@ func handleAuth(args []string) error {
 	}
 	if showHelp {
 		fmt.Println(`Usage:
-  setupmjr auth [--env <wsl|hpc|devcontainer|codespace>] [--suffix <NAME>] [-g|--github] [-f|--hf] [-z|--zenodo] [-ghz] [--non-interactive] [--system|--local] [gh|hf|zenodo ...]
+  setupmjr auth [--env <wsl|hpc|devcontainer|codespace>] [--suffix <NAME>] [-g|--github] [-f|--hf] [-z|--zenodo] [--s3 [--profile NAME]] [-ghz] [--non-interactive] [--system|--local] [gh|hf|zenodo|s3 ...]
 
-Configure authentication for GitHub, Hugging Face, and Zenodo.
+Configure authentication for GitHub, Hugging Face, Zenodo, and S3.
 Use --suffix <NAME> for project-scoped tokens (e.g. --hf --suffix PROJR -> HF_TOKEN_PROJR).
-If no service flag is specified, all three are offered (blank skips in interactive mode).`)
+Use --s3 --profile NAME to save AWS-compatible credentials (default profile: default).
+If no service flag is specified, only GitHub, Hugging Face, and Zenodo are offered (blank skips in interactive mode).`)
 		return nil
 	}
 	return auth.SetupAuth(opts)
@@ -285,6 +286,19 @@ func parseAuthArgs(args []string) (auth.Options, bool, error) {
 			opts.HF = true
 		case arg == "--zenodo":
 			opts.Zenodo = true
+		case arg == "--s3":
+			opts.S3 = true
+		case arg == "--profile":
+			if i+1 >= len(args) || strings.HasPrefix(args[i+1], "-") || args[i+1] == "" {
+				return opts, false, fmt.Errorf("--profile requires a name")
+			}
+			i++
+			opts.Profile = args[i]
+		case strings.HasPrefix(arg, "--profile="):
+			opts.Profile = strings.TrimPrefix(arg, "--profile=")
+			if opts.Profile == "" {
+				return opts, false, fmt.Errorf("--profile requires a name")
+			}
 		case arg == "--env":
 			if i+1 >= len(args) {
 				return opts, false, fmt.Errorf("--env requires a value (wsl, hpc, devcontainer, or codespace)")
@@ -322,12 +336,17 @@ func parseAuthArgs(args []string) (auth.Options, bool, error) {
 				opts.HF = true
 			case "zen", "zenodo":
 				opts.Zenodo = true
+			case "s3":
+				opts.S3 = true
 			default:
-				return opts, false, fmt.Errorf("unknown auth service: %s (expected github, hf, or zenodo)", arg)
+				return opts, false, fmt.Errorf("unknown auth service: %s (expected github, hf, zenodo, or s3)", arg)
 			}
 		default:
 			return opts, false, fmt.Errorf("unknown auth flag: %s", arg)
 		}
+	}
+	if opts.Profile != "" && !opts.S3 {
+		return opts, false, fmt.Errorf("--profile requires --s3")
 	}
 	return opts, false, nil
 }

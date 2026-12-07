@@ -33,6 +33,8 @@ type Options struct {
 	GitHub         bool
 	HF             bool
 	Zenodo         bool
+	S3             bool
+	Profile        string
 	Suffix         string
 	NonInteractive bool
 	Scope          string
@@ -81,12 +83,27 @@ func ValidateEnvironment(env string) (string, error) {
 	}
 }
 
-// SetupAuth configures authentication for GitHub, Hugging Face, and/or Zenodo.
+// SetupAuth configures authentication for GitHub, Hugging Face, Zenodo, and/or S3.
 func SetupAuth(opts Options) error {
 	if opts.Scope == "" {
 		opts.Scope = "--global"
 	}
 	interactive := !opts.NonInteractive && sysutil.IsInteractive()
+	if opts.Profile != "" && !opts.S3 {
+		return fmt.Errorf("--profile requires --s3")
+	}
+	if opts.S3 {
+		if opts.Profile == "" {
+			opts.Profile = "default"
+		}
+		if err := validateS3Profile(opts.Profile); err != nil {
+			return err
+		}
+		// S3 uses the same credentials file in every environment.
+		if !opts.GitHub && !opts.HF && !opts.Zenodo && opts.Env == "" {
+			opts.Env = DetectEnvironment()
+		}
+	}
 
 	env := strings.TrimSpace(opts.Env)
 	if env == "" {
@@ -108,7 +125,7 @@ func SetupAuth(opts Options) error {
 		return err
 	}
 
-	explicit := opts.GitHub || opts.HF || opts.Zenodo
+	explicit := opts.GitHub || opts.HF || opts.Zenodo || opts.S3
 	if !explicit {
 		opts.GitHub = true
 		opts.HF = true
@@ -134,6 +151,9 @@ func SetupAuth(opts Options) error {
 		if err := setupZenodo(home, env, suffix, interactive, explicit); err != nil {
 			return err
 		}
+	}
+	if opts.S3 {
+		return setupS3(home, opts.Profile, interactive)
 	}
 	return nil
 }
