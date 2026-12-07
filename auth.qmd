@@ -3,15 +3,15 @@ title: "auth"
 toc: true
 ---
 
-The `auth` subcommand configures authentication for GitHub, Hugging Face, and Zenodo across WSL, HPC, local Dev Containers, and GitHub Codespaces.
+The `auth` subcommand configures authentication for GitHub, Hugging Face, Zenodo, and S3-compatible object storage across WSL, HPC, local Dev Containers, and GitHub Codespaces.
 
 ## Command
 
 ```text
-setupmjr auth [--env <wsl|hpc|devcontainer|codespace>] [--suffix <NAME>] [-g|--github] [-f|--hf] [-z|--zenodo] [-ghz] [--non-interactive] [--system|--local] [gh|hf|zenodo ...]
+setupmjr auth [--env <wsl|hpc|devcontainer|codespace>] [--suffix <NAME>] [-g|--github] [-f|--hf] [-z|--zenodo] [--s3 [--profile NAME]] [-ghz] [--non-interactive] [--system|--local] [gh|hf|zenodo|s3 ...]
 ```
 
-If no service flag is specified, all three services are offered (pressing Enter on an empty prompt skips that service in interactive mode; missing tokens are skipped in non-interactive mode).
+If no service flag is specified, the three token services (GitHub, Hugging Face, and Zenodo) are offered (pressing Enter on an empty prompt skips that service in interactive mode; missing tokens are skipped in non-interactive mode).
 
 If `--env` is omitted, `setupmjr` auto-detects the environment (`codespace`, `devcontainer`, `wsl`, or `hpc`) and confirms it interactively.
 
@@ -33,3 +33,16 @@ Use `--suffix <NAME>` for project-scoped tokens (for example, `setupmjr auth --h
 ## Non-interactive mode
 
 Pass `--non-interactive` (or run without a TTY) to skip prompts and read tokens from existing environment variables (`GITHUB_PAT`, `GH_TOKEN`, `GITHUB_TOKEN`, `HF_TOKEN`, `HF_PAT`, `ZENODO_TOKEN`) or existing `~/.config/setupmjr/auth/*.token` files.
+
+## S3-compatible storage (`--s3`)
+
+```bash
+setupmjr auth --s3 --profile hf
+setupmjr auth --s3 --profile cloudflare
+```
+
+S3 is opt-in. The profile defaults to `default` when `--profile` is omitted; profile names may contain letters, digits, periods, underscores, and hyphens. Interactive mode prompts without echoing the access key ID, secret access key, and optional session token. Non-interactive mode reads `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and optionally `AWS_SESSION_TOKEN`. Both access and secret keys are required. Obtain the pair from your S3 provider (for example, generate S3 credentials from a Hugging Face token with bucket permissions).
+
+The command updates the selected profile in `~/.aws/credentials` (or `AWS_SHARED_CREDENTIALS_FILE` when set), preserving unrelated profiles and settings. Omit the session token when rotating to long-lived credentials to remove the previous token. The file is replaced with mode `0600` on POSIX systems; on Windows the new file inherits the directory's access controls, so use a private user directory. Symlink credentials files are not supported; set `AWS_SHARED_CREDENTIALS_FILE` to the real file if needed.
+
+No credentials are written to shell startup files. Use `AWS_PROFILE=hf` with compatible tools, or `aws-profile: hf` in a projr S3 remote. Bucket names, regions, and endpoints remain in the consuming tool's configuration. `--suffix` applies only to the token services, not S3.
