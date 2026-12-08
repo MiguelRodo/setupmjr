@@ -144,7 +144,8 @@ func SetupRepoInstallRepos() error {
 	defer os.RemoveAll(tmpDir)
 
 	tmpFile := filepath.Join(tmpDir, assetName)
-	if err := netutil.DownloadFile(url, tmpFile); err != nil {
+	fmt.Printf("repos: downloading %s\n", url)
+	if err := netutil.DownloadFileWithProgress(url, tmpFile, netutil.ProgressPrinter(os.Stdout, "repos")); err != nil {
 		return fmt.Errorf("failed to download %s: %w", url, err)
 	}
 

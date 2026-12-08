@@ -34,12 +34,16 @@ func installPj() error {
 	}
 	defer os.RemoveAll(tmpDir)
 
-	if err := runExternalCommand("git", "clone", "--depth", "1", "https://github.com/MiguelRodo/pj.git", "--branch", "v0", "--single-branch", tmpDir); err != nil {
+	if err := runInstallStage(os.Stdout, "pj", "cloning release", func() error {
+		return runExternalCommand("git", "clone", "--depth", "1", "https://github.com/MiguelRodo/pj.git", "--branch", "v0", "--single-branch", tmpDir)
+	}); err != nil {
 		return fmt.Errorf("clone pj release: %w", err)
 	}
 
 	installScript := filepath.Join(tmpDir, "install.sh")
-	if err := runExternalCommand("bash", installScript); err != nil {
+	if err := runInstallStage(os.Stdout, "pj", "running installer", func() error {
+		return runExternalCommand("bash", installScript)
+	}); err != nil {
 		return fmt.Errorf("run pj install.sh: %w", err)
 	}
 	return nil

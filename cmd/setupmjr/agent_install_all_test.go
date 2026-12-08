@@ -31,7 +31,7 @@ func TestInstallCodingAgents(t *testing.T) {
 					return "/tools/" + name, nil
 				}
 				var downloads, wantDownloads []string
-				codingAgentDownload = func(url, path string) error {
+				codingAgentDownload = func(url, path string, _ func(int64, int64)) error {
 					downloads = append(downloads, url)
 					return os.WriteFile(path, []byte("vendor installer"), 0600)
 				}
@@ -95,7 +95,7 @@ func TestHandleInstallAgents(t *testing.T) {
 		checked = append(checked, name)
 		return "/tools/" + name, nil
 	}
-	codingAgentDownload = func(string, string) error { t.Fatal("downloaded installed agent"); return nil }
+	codingAgentDownload = func(string, string, func(int64, int64)) error { t.Fatal("downloaded installed agent"); return nil }
 	codingAgentRun = func(string, ...string) error { t.Fatal("ran installer for installed agent"); return nil }
 	if err := handleInstall([]string{"agents"}); err != nil {
 		t.Fatal(err)

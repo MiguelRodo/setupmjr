@@ -3,6 +3,7 @@ package main
 import (
 	"flag"
 	"fmt"
+	"os"
 	"strings"
 
 	"github.com/MiguelRodo/setupmjr/internal/repo"
@@ -47,17 +48,19 @@ func handleInstall(args []string) error {
 	}
 
 	if *reposFlag {
+		fmt.Println("repos: installing latest release from MiguelRodo/repos...")
 		if err := installRepos(); err != nil {
 			return fmt.Errorf("install repos: %w", err)
 		}
 	}
 	if *ghSkill {
-		if err := installGhSkill(); err != nil {
+		if err := runInstallStage(os.Stdout, "github-projects skill", "installing with gh skill", installGhSkill); err != nil {
 			return fmt.Errorf("install github-projects skill: %w", err)
 		}
 		fmt.Println("Installed github-projects at universal user scope.")
 	}
 	if *pj {
+		fmt.Println("pj: cloning MiguelRodo/pj and running its installer...")
 		if err := installPj(); err != nil {
 			return fmt.Errorf("install pj launcher: %w", err)
 		}

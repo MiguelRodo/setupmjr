@@ -19,7 +19,7 @@ func installCodingAgentsForOS(goos string, out io.Writer) error {
 			fmt.Fprintf(out, "%s: already installed at %s; skipped.\n", agent, path)
 			continue
 		}
-		if err := installCodingAgentForOS(agent, goos); err != nil {
+		if err := installCodingAgentForOS(agent, goos, out); err != nil {
 			fmt.Fprintf(out, "%s: failed: %v\n", agent, err)
 			failures = append(failures, err)
 			continue

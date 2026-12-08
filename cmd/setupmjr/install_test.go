@@ -1,29 +1,45 @@
 package main
 
 import (
+	"bufio"
 	"errors"
+	"fmt"
+	"io"
+	"os"
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestHandleInstallDispatchesAllTargetsInOrder(t *testing.T) {
 	originalInstallRepos := installRepos
 	originalRunner := runExternalCommand
+	originalStdout := os.Stdout
+	read, write, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	os.Stdout = write
 	defer func() {
 		installRepos = originalInstallRepos
 		runExternalCommand = originalRunner
+		os.Stdout = originalStdout
+		read.Close()
+		write.Close()
 	}()
 
 	var calls []string
 	installRepos = func() error {
 		calls = append(calls, "repos")
+		fmt.Println("starting repos")
 		return nil
 	}
 	runExternalCommand = func(name string, args ...string) error {
 		switch name {
 		case "gh":
 			calls = append(calls, "gh-skill")
+			fmt.Println("starting gh-skill")
 			want := []string{
 				"skill", "install",
 				"MiguelRodo/github-projects-skill", "github-projects",
@@ -37,12 +53,14 @@ func TestHandleInstallDispatchesAllTargetsInOrder(t *testing.T) {
 			}
 		case "git":
 			calls = append(calls, "pj-clone")
+			fmt.Println("starting pj-clone")
 			joined := strings.Join(args, " ")
 			if !strings.Contains(joined, "https://github.com/MiguelRodo/pj.git") || !strings.Contains(joined, "--branch v0") {
 				t.Fatalf("pj clone did not preserve canonical v0 release semantics: %q", joined)
 			}
 		case "bash":
 			calls = append(calls, "pj-install")
+			fmt.Println("starting pj-install")
 		default:
 			t.Fatalf("unexpected command %q", name)
 		}
@@ -52,10 +70,90 @@ func TestHandleInstallDispatchesAllTargetsInOrder(t *testing.T) {
 	if err := handleInstall([]string{"--pj", "--repos", "--gh-skill"}); err != nil {
 		t.Fatalf("handleInstall failed: %v", err)
 	}
+	write.Close()
+	os.Stdout = originalStdout
+	output, err := io.ReadAll(read)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(output)
+	for _, pair := range [][2]string{
+		{"repos: installing latest release", "starting repos"},
+		{"github-projects skill: installing with gh skill", "starting gh-skill"},
+		{"pj: cloning MiguelRodo/pj", "starting pj-clone"},
+		{"pj: cloning release", "starting pj-clone"},
+		{"pj: running installer", "starting pj-install"},
+	} {
+		stage, start := strings.Index(text, pair[0]), strings.Index(text, pair[1])
+		if stage < 0 || start < 0 || stage > start {
+			t.Fatalf("missing or late stage %q before %q in %q", pair[0], pair[1], text)
+		}
+	}
 
 	want := []string{"repos", "gh-skill", "pj-clone", "pj-install"}
 	if !reflect.DeepEqual(calls, want) {
 		t.Fatalf("calls = %#v, want %#v", calls, want)
+	}
+}
+
+func TestFlagInstallReportsSlowStages(t *testing.T) {
+	oldRunner, oldStdout, oldHeartbeat := runExternalCommand, os.Stdout, installHeartbeat
+	read, write, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	os.Stdout, installHeartbeat = write, 5*time.Millisecond
+	defer func() {
+		runExternalCommand, os.Stdout, installHeartbeat = oldRunner, oldStdout, oldHeartbeat
+		read.Close()
+		write.Close()
+	}()
+
+	lines := make(chan string, 1)
+	scanned := make(chan struct{})
+	go func() {
+		defer close(scanned)
+		scanner := bufio.NewScanner(read)
+		for scanner.Scan() {
+			if strings.Contains(scanner.Text(), ": still ") {
+				select {
+				case lines <- scanner.Text():
+				default:
+				}
+			}
+		}
+	}()
+	runExternalCommand = func(name string, args ...string) error {
+		var want string
+		switch name {
+		case "gh":
+			want = "github-projects skill: still installing with gh skill"
+		case "git":
+			want = "pj: still cloning release"
+		case "bash":
+			want = "pj: still running installer"
+		default:
+			return fmt.Errorf("unexpected command %s", name)
+		}
+		timer := time.NewTimer(5 * time.Second)
+		defer timer.Stop()
+		for {
+			select {
+			case line := <-lines:
+				if strings.Contains(line, want) {
+					return nil
+				}
+			case <-timer.C:
+				return fmt.Errorf("timed out waiting for %s heartbeat", name)
+			}
+		}
+	}
+
+	err = handleInstall([]string{"--gh-skill", "--pj"})
+	write.Close()
+	<-scanned
+	if err != nil {
+		t.Fatal(err)
 	}
 }
 
