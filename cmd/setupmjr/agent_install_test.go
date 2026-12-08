@@ -1,12 +1,15 @@
 package main
 
 import (
+	"bytes"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestCodingAgentInstallPlans(t *testing.T) {
@@ -50,7 +53,7 @@ func TestCodingAgentInstallerStagesCompleteScript(t *testing.T) {
 	t.Cleanup(func() { codingAgentLookPath, codingAgentDownload, codingAgentRun = oldLook, oldDownload, oldRun })
 	codingAgentLookPath = func(name string) (string, error) { return name, nil }
 	var stagedPath, executedCommand string
-	codingAgentDownload = func(url, path string) error {
+	codingAgentDownload = func(url, path string, _ func(int64, int64)) error {
 		if url != codexUnixInstaller {
 			t.Fatalf("unexpected installer URL %q", url)
 		}
@@ -68,7 +71,7 @@ func TestCodingAgentInstallerStagesCompleteScript(t *testing.T) {
 		}
 		return nil
 	}
-	if err := installCodingAgentForOS("codex", "linux"); err != nil {
+	if err := installCodingAgentForOS("codex", "linux", io.Discard); err != nil {
 		t.Fatal(err)
 	}
 	if executedCommand != "sh" {
@@ -79,13 +82,41 @@ func TestCodingAgentInstallerStagesCompleteScript(t *testing.T) {
 	}
 }
 
+func TestCodingAgentInstallerReportsProgress(t *testing.T) {
+	oldLook, oldDownload, oldRun, oldBeat := codingAgentLookPath, codingAgentDownload, codingAgentRun, codingAgentHeartbeat
+	t.Cleanup(func() {
+		codingAgentLookPath, codingAgentDownload, codingAgentRun, codingAgentHeartbeat = oldLook, oldDownload, oldRun, oldBeat
+	})
+	codingAgentLookPath = func(name string) (string, error) { return name, nil }
+	codingAgentDownload = func(url, path string, progress func(int64, int64)) error {
+		progress(512, 1024)
+		return os.WriteFile(path, nil, 0600)
+	}
+	codingAgentHeartbeat = 5 * time.Millisecond
+	codingAgentRun = func(string, ...string) error { time.Sleep(30 * time.Millisecond); return nil }
+	var out bytes.Buffer
+	if err := installCodingAgentForOS("claude", "linux", &out); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		"claude: downloading installer from " + claudeUnixInstaller,
+		"claude: downloaded 512 B of 1.0 KiB (50%)",
+		"claude: running vendor installer...",
+		"claude: still running vendor installer (",
+	} {
+		if !strings.Contains(out.String(), want) {
+			t.Fatalf("output missing %q:\n%s", want, out.String())
+		}
+	}
+}
+
 func TestCodingAgentInstallerRefusesFailedDownload(t *testing.T) {
 	oldLook, oldDownload, oldRun := codingAgentLookPath, codingAgentDownload, codingAgentRun
 	t.Cleanup(func() { codingAgentLookPath, codingAgentDownload, codingAgentRun = oldLook, oldDownload, oldRun })
 	codingAgentLookPath = func(name string) (string, error) { return name, nil }
-	codingAgentDownload = func(string, string) error { return errors.New("network unavailable") }
+	codingAgentDownload = func(string, string, func(int64, int64)) error { return errors.New("network unavailable") }
 	codingAgentRun = func(string, ...string) error { t.Fatal("installer ran after download failed"); return nil }
-	err := installCodingAgentForOS("claude", "linux")
+	err := installCodingAgentForOS("claude", "linux", io.Discard)
 	if err == nil || !strings.Contains(err.Error(), "download claude installer") {
 		t.Fatalf("expected download error, got %v", err)
 	}
@@ -95,8 +126,8 @@ func TestCodingAgentInstallerRequiresCommandBeforeDownload(t *testing.T) {
 	oldLook, oldDownload := codingAgentLookPath, codingAgentDownload
 	t.Cleanup(func() { codingAgentLookPath, codingAgentDownload = oldLook, oldDownload })
 	codingAgentLookPath = func(name string) (string, error) { return "", os.ErrNotExist }
-	codingAgentDownload = func(string, string) error { t.Fatal("downloaded without required command"); return nil }
-	err := installCodingAgentForOS("copilot", "windows")
+	codingAgentDownload = func(string, string, func(int64, int64)) error { t.Fatal("downloaded without required command"); return nil }
+	err := installCodingAgentForOS("copilot", "windows", io.Discard)
 	if err == nil || !strings.Contains(err.Error(), "winget is required") {
 		t.Fatalf("unexpected prerequisite error: %v", err)
 	}
@@ -112,7 +143,7 @@ func TestCodingAgentPackageManagerInstallation(t *testing.T) {
 		}
 		return nil
 	}
-	if err := installCodingAgentForOS("copilot", "windows"); err != nil {
+	if err := installCodingAgentForOS("copilot", "windows", io.Discard); err != nil {
 		t.Fatal(err)
 	}
 }

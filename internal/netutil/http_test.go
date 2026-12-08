@@ -105,3 +105,18 @@ func TestDownloadFileReplacesExistingDestination(t *testing.T) {
 		t.Fatalf("destination = %q, want new content", got)
 	}
 }
+
+func TestDownloadFileWithProgressReportsBytes(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte("0123456789"))
+	}))
+	defer server.Close()
+
+	var out strings.Builder
+	if err := DownloadFileWithProgress(server.URL, filepath.Join(t.TempDir(), "f"), ProgressPrinter(&out, "tool")); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasSuffix(out.String(), "tool: downloaded 10 B of 10 B (100%)\n") {
+		t.Fatalf("progress output = %q", out.String())
+	}
+}

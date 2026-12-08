@@ -2,10 +2,12 @@ package main
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"time"
 
 	"github.com/MiguelRodo/setupmjr/internal/netutil"
 )
@@ -29,9 +31,10 @@ type codingAgentInstallPlan struct {
 }
 
 var (
-	codingAgentDownload = netutil.DownloadFile
-	codingAgentLookPath = exec.LookPath
-	codingAgentRun      = func(name string, args ...string) error {
+	codingAgentDownload  = netutil.DownloadFileWithProgress
+	codingAgentHeartbeat = 15 * time.Second
+	codingAgentLookPath  = exec.LookPath
+	codingAgentRun       = func(name string, args ...string) error {
 		cmd := exec.Command(name, args...)
 		cmd.Stdin = os.Stdin
 		cmd.Stdout = os.Stdout
@@ -71,10 +74,10 @@ func codingAgentInstallPlanFor(agent, goos string) (codingAgentInstallPlan, erro
 }
 
 func installCodingAgent(agent string) error {
-	return installCodingAgentForOS(agent, runtime.GOOS)
+	return installCodingAgentForOS(agent, runtime.GOOS, os.Stdout)
 }
 
-func installCodingAgentForOS(agent, goos string) error {
+func installCodingAgentForOS(agent, goos string, out io.Writer) error {
 	plan, err := codingAgentInstallPlanFor(agent, goos)
 	if err != nil {
 		return err
@@ -85,7 +88,7 @@ func installCodingAgentForOS(agent, goos string) error {
 
 	// WinGet is responsible for fetching and validating its signed packages.
 	if plan.url == "" {
-		if err := codingAgentRun(plan.command, plan.args...); err != nil {
+		if err := runCodingAgentInstaller(out, agent, "installing with "+plan.command, plan.command, plan.args...); err != nil {
 			return fmt.Errorf("install %s using %s: %w", agent, plan.command, err)
 		}
 		return nil
@@ -99,12 +102,38 @@ func installCodingAgentForOS(agent, goos string) error {
 	}
 	defer os.RemoveAll(tempDir)
 	script := filepath.Join(tempDir, "install"+plan.ext)
-	if err := codingAgentDownload(plan.url, script); err != nil {
+	fmt.Fprintf(out, "%s: downloading installer from %s\n", agent, plan.url)
+	if err := codingAgentDownload(plan.url, script, netutil.ProgressPrinter(out, agent)); err != nil {
 		return fmt.Errorf("download %s installer: %w", agent, err)
 	}
 	args := append(append([]string(nil), plan.args...), script)
-	if err := codingAgentRun(plan.command, args...); err != nil {
+	if err := runCodingAgentInstaller(out, agent, "running vendor installer", plan.command, args...); err != nil {
 		return fmt.Errorf("run %s installer: %w", agent, err)
 	}
 	return nil
+}
+
+// Vendor installers may download large binaries silently (Claude Code's is
+// hundreds of MB), so report elapsed time until the installer exits.
+func runCodingAgentInstaller(out io.Writer, agent, stage, name string, args ...string) error {
+	fmt.Fprintf(out, "%s: %s...\n", agent, stage)
+	start := time.Now()
+	stop, stopped := make(chan struct{}), make(chan struct{})
+	go func() {
+		defer close(stopped)
+		ticker := time.NewTicker(codingAgentHeartbeat)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-stop:
+				return
+			case <-ticker.C:
+				fmt.Fprintf(out, "%s: still %s (%s elapsed)\n", agent, stage, time.Since(start).Round(time.Second))
+			}
+		}
+	}()
+	err := codingAgentRun(name, args...)
+	close(stop)
+	<-stopped
+	return err
 }
