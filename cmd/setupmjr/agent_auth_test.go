@@ -266,3 +266,24 @@ func TestParseCopilotOpenAISuffix(t *testing.T) {
 		}
 	}
 }
+
+func TestParseCopilotOpenAIModelAndEffort(t *testing.T) {
+	opts, err := parseAgentArgs([]string{"-p", "openai", "--suffix", "pro", "--model", "gpt-example", "--reasoning-effort", "xhigh"})
+	if err != nil || opts.copilotModel != "gpt-example" || opts.copilotEffort != "xhigh" || opts.copilotSuffix != "PRO" {
+		t.Fatalf("unexpected options: %+v, err=%v", opts, err)
+	}
+	for _, args := range [][]string{
+		{"-p", "github", "--model", "gpt-example"},
+		{"-p", "deepseek", "--effort", "high"},
+		{"-p", "openai", "--model", "auto"},
+		{"-p", "openai", "--model", "gpt;echo unsafe"},
+		{"-p", "openai", "--model", "gpt\nunsafe"},
+		{"-p", "openai", "--model"},
+		{"-p", "openai", "--effort", "unknown"},
+		{"-p", "openai", "--effort", ""},
+	} {
+		if _, err := parseAgentArgs(args); err == nil {
+			t.Fatalf("expected error for %v", args)
+		}
+	}
+}

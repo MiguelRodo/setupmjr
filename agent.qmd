@@ -129,7 +129,7 @@ setupmjr agent copilot-status
 copilot
 ```
 
-Check that `type copilot` resolves to the setupmjr-managed function, and status reports `openai`, the Responses endpoint and a present API key. A missing key or unsupported CLI causes launch to fail rather than fall back to GitHub. The default direct model is `gpt-6.1-sol` at medium reasoning.
+Check that `type copilot` resolves to the setupmjr-managed function, and status reports `openai`, the Responses endpoint and a present API key. A missing key stops launch before Copilot runs. Copilot validates its own API configuration; use a current version that supports Responses BYOK (such as 1.0.122). The default direct model is `gpt-6.1-sol` at medium reasoning.
 
 To verify billing, optionally make one small request and inspect [OpenAI usage](https://platform.openai.com/usage) and the linked organisation's [credit balance](https://platform.openai.com/settings/organization/billing/overview). This is a real request and can incur charges. Local status is not a billing receipt, and the grant rules do not explicitly certify Copilot BYOK. Purchased API credits may be used after the subscription credits are exhausted; check your billing and auto-recharge settings.
 
@@ -147,7 +147,7 @@ copilot
 
 If GitHub authentication is not configured, run `copilot login` in the GitHub route. You do not need to source the wrapper again or sign out of GitHub to use OpenAI. GitHub mode clears the managed BYOK variables in the child process; it does not erase your parent terminal's key. Run `unset OPENAI_API_KEY OPENAI_KEY OPENAI_API_KEY_PRO` if you also want to remove those variables from your current shell. The protected credential files remain available for future launches.
 
-### OpenAI API: Sol 6.1
+### OpenAI API: select model and reasoning effort
 
 The default route reads `OPENAI_API_KEY`, then `OPENAI_KEY`, then the shared protected `~/.config/setupmjr/auth/openai.token` file. With `--suffix PRO`, it reads only `OPENAI_API_KEY_PRO` or `openai_pro.token`; it never falls back to a different key or to GitHub allowances. The file fallback also works in an already-open terminal without sourcing the auth loader. No key is embedded in the provider selection or shell startup files.
 
@@ -162,11 +162,18 @@ copilot
 
 Use the same source command with `-p github` or `-p deepseek` to switch again. No special launch command is required. Any earlier placeholder provider registry is left untouched and unused.
 
-OpenAI uses `https://api.openai.com/v1`, provider type `openai`, wire API `responses`, and `gpt-6.1-sol` with medium reasoning. Sol needs Responses for tool calling. The prompt budget is 272,000 tokens to stay within its standard input-price threshold; output is capped at 128,000. The installed Ubuntu/WSL Copilot CLI 1.0.91's local help was checked for the provider, wire API, model and reasoning flags. Launches disable automatic CLI updates.
+OpenAI uses `https://api.openai.com/v1`, provider type `openai`, and wire API `responses`. Choose an explicit API model ID and reasoning effort when selecting the route:
+
+```bash
+setupmjr agent -p openai --suffix PRO --model gpt-6.1-sol --effort high
+copilot
+```
+
+`--model` defaults to `gpt-6.1-sol`; `--effort` (alias `--reasoning-effort`) defaults to `medium` and accepts `low`, `medium`, `high`, `xhigh` or `max`. Copilot and the API determine which efforts a particular model supports. Each selection sets the supplied values or their defaults. For Sol 6.1 only, the prompt budget remains 272,000 tokens and output is capped at 128,000. Other models use Copilot’s own model-specific limits or defaults. Launches disable automatic CLI updates.
 
 DeepSeek reads an exported `DEEPSEEK_API_KEY`, otherwise the existing private credential created by `setupmjr agent --auth deepseek`. It uses the Flash model through `https://api.deepseek.com/anthropic` with wire type `anthropic`. Selecting a provider does not create or copy any API credential.
 
-Before API launches, credential-free local help checks reject an installed CLI that does not advertise the required BYOK/Responses options and model flags. Every invocation clears stale provider endpoints, keys, bearer tokens, key commands, headers, transports, model overrides and OpenAI SDK routing overrides inside the child environment. An empty null-device named registry prevents saved registries from overriding the selected route. Returning to `github` clears BYOK routing so the CLI uses GitHub-managed access. The original OpenAI (including managed suffixed exports) and DeepSeek key variables are removed from the child after assigning the selected provider key. Parent-shell environment and unrelated startup content are preserved. As with any environment authentication, the running child holds its selected key; the integration disables shell tracing before expanding credentials.
+There are no runtime help-text probes. Each launch clears inherited provider overrides, keys, headers, model overrides and OpenAI SDK routing overrides inside the child environment. The empty null-device registry prevents saved providers from overriding the selected route. For `openai` and `deepseek`, `COPILOT_OFFLINE=true` disables GitHub-hosted model access and telemetry while allowing requests to the selected remote provider. GitHub-hosted features (including cloud delegation and GitHub code search) may be unavailable in API mode. Returning to `github` clears BYOK routing and offline mode so the CLI uses GitHub-managed access and its usual model settings. GitHub documents that invalid BYOK configurations fail rather than falling back to GitHub-hosted models. The original OpenAI (including managed suffixed exports) and DeepSeek key variables are removed from the child after assigning the selected provider key. Parent-shell environment and unrelated startup content are preserved. As with any environment authentication, the running child holds its selected key; the integration disables shell tracing before expanding credentials.
 
 ### Inspect the selected route
 
@@ -180,7 +187,7 @@ Status shows the configured provider, OpenAI credential suffix, endpoint, wire A
 
 OpenAI's grant guide covers eligible organization-billed API usage and excludes Codex usage through API keys. It does not explicitly certify this Copilot integration. Use a project key from the organization linked to the grant. Purchased API credits can be consumed after a grant runs out. No account linking, credit claiming, paid probe or ledger verification occurs during setup or status checks.
 
-Official references (checked 2026-10-29): [Copilot model providers](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-llm-models), [Sol 6.1](https://developers.openai.com/api/docs/models/gpt-6.1-sol), [API credit rules](https://developers.openai.com/api/docs/guides/chatgpt-api-credits). The installed CLI's `copilot help providers` is the checked source for environment-based BYOK.
+Official references (checked 2026-12-08): [Copilot model providers](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-llm-models), [Sol 6.1](https://developers.openai.com/api/docs/models/gpt-6.1-sol), [API credit rules](https://developers.openai.com/api/docs/guides/chatgpt-api-credits). See also [Copilot provider and offline-mode authentication](https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/authenticate-copilot-cli). Copilot 1.0.122 documents legacy environment-based BYOK under `copilot help providers-env`; setupmjr no longer depends on that help text.
 
 ## Codex provider
 

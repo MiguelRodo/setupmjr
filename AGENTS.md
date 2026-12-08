@@ -34,7 +34,7 @@ Before adding or copying behaviour from one of those projects, inspect the canon
 - Extend the existing provider-switch workflow, following the DeepSeek pattern: `setupmjr` selects the provider and ordinary `copilot` remains the normal launch command.
 - Do not require provider-specific launch commands or introduce a redundant provider framework.
 - Consume API keys from the launching environment rather than embedding credentials in managed configuration. Preserve existing protected credential sources where already supported.
-- Verify the installed CLI's actual provider and protocol capabilities before claiming the integration works; a model name alone does not establish its billing route.
+- Use documented provider and protocol configuration; let the CLI validate its own options rather than parsing help on every launch. A model name alone does not establish the billing route; verify actual requests before claiming the integration works.
 
 ## User environment changes
 

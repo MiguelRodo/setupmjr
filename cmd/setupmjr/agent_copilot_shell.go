@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"regexp"
 	"strings"
 
 	"github.com/MiguelRodo/setupmjr/internal/auth"
@@ -11,7 +12,8 @@ import (
 
 // This non-secret selection is sourced inside a subshell on every invocation.
 // Clear stale helpers/tokens/headers as well as endpoints before selecting a route.
-const copilotCleanEnvironment = `unset SETUPMJR_COPILOT_ROUTE SETUPMJR_COPILOT_OPENAI_SUFFIX
+const copilotCleanEnvironment = `unset SETUPMJR_COPILOT_ROUTE SETUPMJR_COPILOT_OPENAI_SUFFIX SETUPMJR_COPILOT_OPENAI_EFFORT
+unset COPILOT_OFFLINE
 unset COPILOT_PROVIDER_TYPE
 unset COPILOT_PROVIDER_BASE_URL
 unset COPILOT_PROVIDER_API_KEY
@@ -25,6 +27,7 @@ unset COPILOT_PROVIDER_WIRE_MODEL
 unset COPILOT_PROVIDER_AZURE_API_VERSION
 unset COPILOT_PROVIDER_MAX_PROMPT_TOKENS
 unset COPILOT_PROVIDER_MAX_OUTPUT_TOKENS
+unset COPILOT_PROVIDER_VISION
 unset COPILOT_MODEL
 unset OPENAI_BASE_URL OPENAI_ORG_ID OPENAI_PROJECT_ID
 export COPILOT_PROVIDERS_CONFIG=/dev/null
@@ -44,9 +47,20 @@ else
                 printf 'setupmjr: Copilot provider selection missing; run setupmjr agent -p github.\n' >&2
                 return 1
             fi
-            unset SETUPMJR_COPILOT_ROUTE
+            # Clear inherited provider overrides before sourcing even an older selection.
+            _setupmjr_provider_names="$(env | sed -n 's/^\(COPILOT_PROVIDER_[A-Za-z0-9_]*\)=.*/\1/p')" || return 1
+            while IFS= read -r _setupmjr_provider_name; do
+                if [ -n "$_setupmjr_provider_name" ]; then
+                    unset "$_setupmjr_provider_name" || return 1
+                fi
+            done <<EOF_SETUPMJR_PROVIDER_NAMES
+$_setupmjr_provider_names
+EOF_SETUPMJR_PROVIDER_NAMES
+            unset SETUPMJR_COPILOT_ROUTE SETUPMJR_COPILOT_OPENAI_EFFORT COPILOT_OFFLINE COPILOT_PROVIDERS_CONFIG || return 1
             . "$HOME/.config/setupmjr/agent/copilot.env" || return 1
-            # Strip all shared OpenAI credential exports before probes and launch.
+            # Empty registry prevents saved custom providers from taking precedence.
+            export COPILOT_PROVIDERS_CONFIG=/dev/null || return 1
+            # Strip all shared OpenAI credential exports before launch.
             # Only the selected provider key is passed to the API process.
             _setupmjr_openai_names="$(env | sed -n 's/^\(OPENAI_API_KEY_[A-Z0-9_][A-Z0-9_]*\)=.*/\1/p')" || return 1
             while IFS= read -r _setupmjr_openai_name; do
@@ -56,44 +70,20 @@ else
             done <<EOF_SETUPMJR_OPENAI_NAMES
 $_setupmjr_openai_names
 EOF_SETUPMJR_OPENAI_NAMES
-            unset OPENAI_API_KEY OPENAI_KEY DEEPSEEK_API_KEY
-            function _setupmjr_copilot_help {
-                (
-                    unset COPILOT_PROVIDER_API_KEY OPENAI_API_KEY OPENAI_KEY DEEPSEEK_API_KEY
-                    command copilot --no-auto-update "$@" 2>/dev/null
-                )
-            }
+            unset OPENAI_API_KEY OPENAI_KEY DEEPSEEK_API_KEY || return 1
+            # Copilot validates the provider itself; do not parse CLI help on launch.
             case "${SETUPMJR_COPILOT_ROUTE:-}" in
                 openai|deepseek)
-                    _setupmjr_help="$(_setupmjr_copilot_help help providers)" || {
-                        printf 'setupmjr: Copilot provider help failed; refusing API launch.\n' >&2; return 1;
-                    }
-                    for _setupmjr_required in COPILOT_PROVIDER_BASE_URL COPILOT_PROVIDER_API_KEY COPILOT_PROVIDER_TYPE; do
-                        case "$_setupmjr_help" in
-                            *"$_setupmjr_required"*) ;;
-                            *) printf 'setupmjr: installed Copilot does not advertise BYOK; refusing API launch.\n' >&2; return 1 ;;
-                        esac
-                    done
-                    if [ "$SETUPMJR_COPILOT_ROUTE" = openai ]; then
-                        for _setupmjr_required in COPILOT_PROVIDER_WIRE_API responses; do
-                            case "$_setupmjr_help" in
-                                *"$_setupmjr_required"*) ;;
-                                *) printf 'setupmjr: installed Copilot lacks Responses support; refusing API launch.\n' >&2; return 1 ;;
-                            esac
-                        done
-                        _setupmjr_help="$(_setupmjr_copilot_help --help)" || return 1
-                        for _setupmjr_required in --model --reasoning-effort --no-auto-update; do
-                            case "$_setupmjr_help" in
-                                *"$_setupmjr_required"*) ;;
-                                *) printf 'setupmjr: installed Copilot lacks required launch flags; refusing API launch.\n' >&2; return 1 ;;
-                            esac
-                        done
+                    if [ -z "${COPILOT_PROVIDER_BASE_URL:-}" ] || [ -z "${COPILOT_PROVIDER_TYPE:-}" ] || [ -z "${COPILOT_PROVIDER_API_KEY:-}" ]; then
+                        printf 'setupmjr: incomplete Copilot API provider configuration; refusing to launch.\n' >&2; return 1
                     fi
+                    # Offline mode means no GitHub-hosted model requests; the API endpoint is still remote.
+                    export COPILOT_OFFLINE=true || return 1
                     ;;
+                github) unset COPILOT_OFFLINE || return 1 ;;
             esac
-            unset OPENAI_API_KEY OPENAI_KEY DEEPSEEK_API_KEY
             case "${SETUPMJR_COPILOT_ROUTE:-}" in
-                openai) command copilot --no-auto-update --model gpt-6.1-sol --reasoning-effort medium "$@" ;;
+                openai) command copilot --no-auto-update --model "${COPILOT_MODEL:-gpt-6.1-sol}" --reasoning-effort "${SETUPMJR_COPILOT_OPENAI_EFFORT:-medium}" "$@" ;;
                 github|deepseek) command copilot --no-auto-update "$@" ;;
                 *) printf 'setupmjr: invalid Copilot provider selection; refusing to launch.\n' >&2; return 1 ;;
             esac
@@ -108,7 +98,40 @@ func configureCopilotOpenAI(home string) error {
 }
 
 func configureCopilotOpenAIWithSuffix(home, suffix string) error {
-	suffix, err := auth.NormalizeSuffix(suffix)
+	return configureCopilotOpenAISelection(home, suffix, "", "")
+}
+
+const (
+	copilotOpenAIDefaultModel  = "gpt-6.1-sol"
+	copilotOpenAIDefaultEffort = "medium"
+)
+
+var copilotOpenAIModelPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:-]*$`)
+
+func normaliseCopilotOpenAIOptions(model, effort string) (string, string, error) {
+	if model == "" {
+		model = copilotOpenAIDefaultModel
+	}
+	if !copilotOpenAIModelPattern.MatchString(model) || strings.EqualFold(model, "auto") {
+		return "", "", fmt.Errorf("invalid OpenAI API model ID %q; specify an explicit model", model)
+	}
+	if effort == "" {
+		effort = copilotOpenAIDefaultEffort
+	}
+	switch effort {
+	case "low", "medium", "high", "xhigh", "max":
+	default:
+		return "", "", fmt.Errorf("invalid reasoning effort %q; use low, medium, high, xhigh or max", effort)
+	}
+	return model, effort, nil
+}
+
+func configureCopilotOpenAISelection(home, suffix, model, effort string) error {
+	model, effort, err := normaliseCopilotOpenAIOptions(model, effort)
+	if err != nil {
+		return err
+	}
+	suffix, err = auth.NormalizeSuffix(suffix)
 	if err != nil {
 		return err
 	}
@@ -118,10 +141,14 @@ SETUPMJR_COPILOT_ROUTE=openai
 export COPILOT_PROVIDER_TYPE='openai'
 export COPILOT_PROVIDER_BASE_URL='https://api.openai.com/v1'
 export COPILOT_PROVIDER_WIRE_API='responses'
-export COPILOT_MODEL='gpt-6.1-sol'
-export COPILOT_PROVIDER_MAX_PROMPT_TOKENS='272000'
+`
+	content += "export COPILOT_MODEL=" + shellQuote(model) + "\n"
+	content += "SETUPMJR_COPILOT_OPENAI_EFFORT=" + shellQuote(effort) + "\n"
+	if model == copilotOpenAIDefaultModel {
+		content += `export COPILOT_PROVIDER_MAX_PROMPT_TOKENS='272000'
 export COPILOT_PROVIDER_MAX_OUTPUT_TOKENS='128000'
 `
+	}
 	content += "SETUPMJR_COPILOT_OPENAI_SUFFIX=" + suffix + "\n"
 	content += fmt.Sprintf(`case "${%s:-}" in
     *[![:space:]]*) export COPILOT_PROVIDER_API_KEY="$%s" ;;
@@ -149,7 +176,7 @@ esac
 	if err := wireCopilotEnv(home); err != nil {
 		return err
 	}
-	fmt.Println("Copilot provider selected: OpenAI API, Responses, Sol 6.1 (medium). No credential was changed.")
+	fmt.Printf("Copilot provider selected: OpenAI API, Responses, %s (%s). No credential was changed.\n", model, effort)
 	printCopilotShellInstructions()
 	return nil
 }
@@ -204,12 +231,35 @@ func copilotKeyPresent(home, provider string) bool {
 	}
 }
 
+// Read only the validated, non-secret model and effort from the managed selection.
+func currentCopilotOpenAIOptions(home string) (string, string, error) {
+	content, err := os.ReadFile(copilotEnvPath(home))
+	if err != nil {
+		return "", "", err
+	}
+	var model, effort string
+	for _, line := range strings.Split(string(content), "\n") {
+		if value, ok := strings.CutPrefix(line, "export COPILOT_MODEL="); ok {
+			model = strings.Trim(value, "'")
+		}
+		if value, ok := strings.CutPrefix(line, "SETUPMJR_COPILOT_OPENAI_EFFORT="); ok {
+			effort = strings.Trim(value, "'")
+		}
+	}
+	return normaliseCopilotOpenAIOptions(model, effort)
+}
+
 func printCopilotStatus(home string) {
 	provider := currentCopilotProvider(home)
 	fmt.Printf("Copilot provider: %s (configured route)\n", provider)
 	switch provider {
 	case "openai":
-		fmt.Println("Endpoint: https://api.openai.com/v1; wire API: responses; model: gpt-6.1-sol; reasoning: medium")
+		if model, effort, err := currentCopilotOpenAIOptions(home); err != nil {
+			fmt.Println("OpenAI model or reasoning effort: invalid or unreadable")
+		} else {
+			fmt.Printf("Endpoint: https://api.openai.com/v1; wire API: responses; model: %s; reasoning: %s\n", model, effort)
+		}
+		fmt.Println("GitHub offline mode: enabled for API launches")
 		if suffix, err := currentCopilotOpenAISuffix(home); err != nil {
 			fmt.Println("OpenAI credential suffix: invalid or unreadable")
 		} else if suffix == "" {
@@ -219,6 +269,7 @@ func printCopilotStatus(home string) {
 		}
 	case "deepseek":
 		fmt.Printf("Endpoint: %s; wire API: anthropic; model: %s\n", copilotDeepSeekBaseURL, copilotDeepSeekModel)
+		fmt.Println("GitHub offline mode: enabled for API launches")
 	case "github":
 		fmt.Println("Endpoint/wire API: GitHub-managed; model: Copilot default or your explicit selection; route: Copilot allowances")
 	default:
