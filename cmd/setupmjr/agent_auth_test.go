@@ -254,3 +254,15 @@ func TestDeepSeekAPIKeyReadsManagedCredential(t *testing.T) {
 		t.Fatalf("deepSeekAPIKey = %q, want sk-managed", got)
 	}
 }
+
+func TestParseCopilotOpenAISuffix(t *testing.T) {
+	opts, err := parseAgentArgs([]string{"-p", "openai", "--suffix", "pro"})
+	if err != nil || opts.copilotSuffix != "PRO" {
+		t.Fatalf("unexpected options: %+v, err=%v", opts, err)
+	}
+	for _, args := range [][]string{{"-p", "github", "--suffix", "PRO"}, {"--suffix", "PRO"}, {"-p", "openai", "--suffix", "../other"}, {"-p", "openai", "--suffix"}, {"-p", "openai", "--suffix", ""}} {
+		if _, err := parseAgentArgs(args); err == nil {
+			t.Fatalf("expected error for %v", args)
+		}
+	}
+}

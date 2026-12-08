@@ -44,7 +44,7 @@ set -eu
 for expected do :; done
 test "${COPILOT_PROVIDERS_CONFIG:-}" = /dev/null
 test -z "${COPILOT_PROVIDER_BEARER_TOKEN:-}${COPILOT_PROVIDER_API_KEY_COMMAND:-}${COPILOT_PROVIDER_HEADERS:-}${COPILOT_PROVIDER_TRANSPORT:-}${OPENAI_ORG_ID:-}${OPENAI_PROJECT_ID:-}${OPENAI_BASE_URL:-}"
-test -z "${OPENAI_API_KEY:-}${OPENAI_KEY:-}${DEEPSEEK_API_KEY:-}"
+test -z "${OPENAI_API_KEY:-}${OPENAI_KEY:-}${OPENAI_API_KEY_PRO:-}${OPENAI_API_KEY_RESEARCH:-}${DEEPSEEK_API_KEY:-}"
 case "$expected" in
 providers|--help)
     test -z "${COPILOT_PROVIDER_API_KEY:-}"
@@ -111,7 +111,7 @@ if copilot github; then exit 34; fi
 `
 	cmd := exec.Command(bash, "--noprofile", "--norc", "-c", script)
 	cmd.Env = append(copilotShellTestEnvironment(), "HOME="+home, "PATH="+bin+":"+os.Getenv("PATH"),
-		"OPENAI_KEY=fake-openai-key", "DEEPSEEK_API_KEY=fake-deepseek-key", "COPILOT_PROVIDER_BASE_URL=parent-stale-endpoint",
+		"OPENAI_KEY=fake-openai-key", "OPENAI_API_KEY_PRO=fake-pro-key", "OPENAI_API_KEY_RESEARCH=fake-research-key", "DEEPSEEK_API_KEY=fake-deepseek-key", "COPILOT_PROVIDER_BASE_URL=parent-stale-endpoint",
 		"COPILOT_PROVIDER_API_KEY=parent-stale-key", "COPILOT_PROVIDER_BEARER_TOKEN=stale", "COPILOT_PROVIDER_API_KEY_COMMAND=stale",
 		"COPILOT_PROVIDER_HEADERS=stale", "COPILOT_PROVIDER_TRANSPORT=websockets", "COPILOT_PROVIDERS_CONFIG=stale",
 		"OPENAI_ORG_ID=stale", "OPENAI_PROJECT_ID=stale", "OPENAI_BASE_URL=stale")
@@ -203,5 +203,63 @@ func TestCopilotManagedFileRejectsSymlinkAndUsesPrivateMode(t *testing.T) {
 	data, err := os.ReadFile(target)
 	if err != nil || string(data) != "preserve" {
 		t.Fatal("modified unrelated symlink target")
+	}
+}
+
+func TestCopilotOpenAISuffixUsesOnlySelectedCredential(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("POSIX shell integration")
+	}
+	bash, err := exec.LookPath("bash")
+	if err != nil {
+		t.Skip("Bash unavailable")
+	}
+	home := t.TempDir()
+	if err := configureCopilotOpenAIWithSuffix(home, "pro"); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := currentCopilotOpenAISuffix(home); err != nil || got != "PRO" {
+		t.Fatalf("suffix = %q, err = %v", got, err)
+	}
+	authDir := filepath.Join(home, ".config", "setupmjr", "auth")
+	if err := os.MkdirAll(authDir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	for name, key := range map[string]string{"openai.token": "fake-default", "openai_pro.token": "fake-pro-file"} {
+		if err := os.WriteFile(filepath.Join(authDir, name), []byte(key+"\n"), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	bin := filepath.Join(home, "bin")
+	if err := os.Mkdir(bin, 0700); err != nil {
+		t.Fatal(err)
+	}
+	fake := `#!/bin/sh
+set -eu
+test -z "${OPENAI_API_KEY:-}${OPENAI_KEY:-}${OPENAI_API_KEY_PRO:-}${OPENAI_API_KEY_RESEARCH:-}"
+case "$*" in
+    *"help providers"*|*"--help"*) test -z "${COPILOT_PROVIDER_API_KEY:-}"; printf '%s\n' '--model --reasoning-effort --no-auto-update COPILOT_PROVIDER_TYPE COPILOT_PROVIDER_BASE_URL COPILOT_PROVIDER_API_KEY COPILOT_PROVIDER_WIRE_API responses' ;;
+    *) test "$COPILOT_PROVIDER_API_KEY" = "$EXPECTED_KEY"; printf 'OK\n' ;;
+esac
+`
+	if err := os.WriteFile(filepath.Join(bin, "copilot"), []byte(fake), 0700); err != nil {
+		t.Fatal(err)
+	}
+	script := `set -eu
+. "$HOME/.config/setupmjr/agent/copilot.sh"
+export EXPECTED_KEY=fake-pro-env OPENAI_API_KEY_PRO=fake-pro-env
+copilot
+unset OPENAI_API_KEY_PRO
+export EXPECTED_KEY=fake-pro-file
+copilot
+rm "$HOME/.config/setupmjr/auth/openai_pro.token"
+if copilot; then exit 32; fi
+test "$OPENAI_API_KEY" = fake-default
+test "$OPENAI_API_KEY_RESEARCH" = fake-other
+`
+	cmd := exec.Command(bash, "--noprofile", "--norc", "-c", script)
+	cmd.Env = append(copilotShellTestEnvironment(), "HOME="+home, "PATH="+bin+":"+os.Getenv("PATH"), "OPENAI_API_KEY=fake-default", "OPENAI_API_KEY_RESEARCH=fake-other")
+	if out, err := cmd.CombinedOutput(); err != nil || strings.Count(string(out), "OK\n") != 2 {
+		t.Fatalf("suffix route failed: %v\n%s", err, out)
 	}
 }

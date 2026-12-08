@@ -33,6 +33,7 @@ type Options struct {
 	GitHub         bool
 	HF             bool
 	Zenodo         bool
+	OpenAI         bool
 	S3             bool
 	Profile        string
 	Suffix         string
@@ -83,7 +84,7 @@ func ValidateEnvironment(env string) (string, error) {
 	}
 }
 
-// SetupAuth configures authentication for GitHub, Hugging Face, Zenodo, and/or S3.
+// SetupAuth configures authentication for GitHub, Hugging Face, Zenodo, OpenAI, and/or S3.
 func SetupAuth(opts Options) error {
 	if opts.Scope == "" {
 		opts.Scope = "--global"
@@ -100,7 +101,7 @@ func SetupAuth(opts Options) error {
 			return err
 		}
 		// S3 uses the same credentials file in every environment.
-		if !opts.GitHub && !opts.HF && !opts.Zenodo && opts.Env == "" {
+		if !opts.GitHub && !opts.HF && !opts.Zenodo && !opts.OpenAI && opts.Env == "" {
 			opts.Env = DetectEnvironment()
 		}
 	}
@@ -125,7 +126,7 @@ func SetupAuth(opts Options) error {
 		return err
 	}
 
-	explicit := opts.GitHub || opts.HF || opts.Zenodo || opts.S3
+	explicit := opts.GitHub || opts.HF || opts.Zenodo || opts.OpenAI || opts.S3
 	if !explicit {
 		opts.GitHub = true
 		opts.HF = true
@@ -149,6 +150,11 @@ func SetupAuth(opts Options) error {
 	}
 	if opts.Zenodo {
 		if err := setupZenodo(home, env, suffix, interactive, explicit); err != nil {
+			return err
+		}
+	}
+	if opts.OpenAI {
+		if err := setupOpenAI(home, suffix, interactive); err != nil {
 			return err
 		}
 	}
@@ -412,6 +418,59 @@ fi`, filename, filename, tokVar, tokVar)
 		return err
 	}
 	fmt.Printf("Configured %s using %s\n", label, gitcmd.TokenPath(home, filename))
+	return nil
+}
+
+// OpenAICredential identifies the environment variable and shared token file
+// for a normalized suffix. The default credential has no suffix.
+func OpenAICredential(suffix string) (envVar, filename string) {
+	return suffixedEnv("OPENAI_API_KEY", suffix), suffixedFile("openai", suffix)
+}
+
+func setupOpenAI(home, suffix string, interactive bool) error {
+	tokVar, filename := OpenAICredential(suffix)
+	label := "OpenAI API key"
+	if suffix != "" {
+		label += " (" + suffix + ")"
+	}
+	envVars := []string{tokVar}
+	if suffix == "" {
+		envVars = append(envVars, "OPENAI_KEY")
+	}
+	path := gitcmd.TokenPath(home, filename)
+	if info, err := os.Lstat(path); err == nil && !info.Mode().IsRegular() {
+		return fmt.Errorf("OpenAI credential must be a regular file: %s", filename)
+	} else if err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	token, _, err := resolveToken(home, label, filename, envVars, interactive, true)
+	if err != nil {
+		return err
+	}
+	if err := gitcmd.StoreTokenFile(home, filename, token); err != nil {
+		return err
+	}
+	startMarker, endMarker := suffixedMarkers("openai", suffix)
+	// Disable shell tracing while reading/exporting the credential, restoring it afterwards.
+	block := fmt.Sprintf(`case $- in *x*) set +x; _setupmjr_openai_trace=1 ;; *) _setupmjr_openai_trace=0 ;; esac
+if [ -z "${%s:-}" ] && [ -f "$HOME/.config/setupmjr/auth/%s" ] && [ ! -L "$HOME/.config/setupmjr/auth/%s" ] && [ -r "$HOME/.config/setupmjr/auth/%s" ]; then
+    _setupmjr_openai_token="$(cat "$HOME/.config/setupmjr/auth/%s")" || _setupmjr_openai_token=""
+    if [ -n "$_setupmjr_openai_token" ]; then
+        export %s="$_setupmjr_openai_token"
+    fi
+    unset _setupmjr_openai_token
+fi
+if [ "$_setupmjr_openai_trace" = 1 ]; then unset _setupmjr_openai_trace; set -x; else unset _setupmjr_openai_trace; fi`, tokVar, filename, filename, filename, filename, tokVar)
+	if suffix == "" {
+		// Preserve the legacy alias before falling back to the stored default key.
+		block = strings.Replace(block, "\n", "\n"+`if [ -z "${OPENAI_API_KEY:-}" ] && [ -n "${OPENAI_KEY:-}" ]; then
+    export OPENAI_API_KEY="$OPENAI_KEY"
+fi`+"\n", 1)
+	}
+	if err := wireTokenBlock(home, startMarker, endMarker, block); err != nil {
+		return err
+	}
+	fmt.Printf("Configured %s using %s\n", label, path)
 	return nil
 }
 

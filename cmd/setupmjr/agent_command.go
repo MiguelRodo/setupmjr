@@ -6,11 +6,14 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"github.com/MiguelRodo/setupmjr/internal/auth"
 )
 
 type agentOptions struct {
 	codexProvider   string
 	copilotProvider string
+	copilotSuffix   string
 	subagent        string
 	authEndpoint    string
 	showConfig      bool
@@ -60,7 +63,11 @@ func handleAgent(args []string) error {
 		}
 	}
 	if opts.copilotProvider != "" {
-		if err := switchCopilotProvider(home, opts.copilotProvider); err != nil {
+		if opts.copilotProvider == "openai" {
+			if err := configureCopilotOpenAIWithSuffix(home, opts.copilotSuffix); err != nil {
+				return err
+			}
+		} else if err := switchCopilotProvider(home, opts.copilotProvider); err != nil {
 			return err
 		}
 		if _, err := exec.LookPath("copilot"); err != nil {
@@ -101,6 +108,7 @@ func handleAgent(args []string) error {
 
 func parseAgentArgs(args []string) (agentOptions, error) {
 	var opts agentOptions
+	var suffixSpecified bool
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
 		switch arg {
@@ -131,6 +139,20 @@ func parseAgentArgs(args []string) (agentOptions, error) {
 				return agentOptions{}, err
 			}
 			opts.copilotProvider = normalised
+		case "--suffix":
+			if i+1 >= len(args) || strings.HasPrefix(args[i+1], "-") {
+				return agentOptions{}, fmt.Errorf("--suffix requires a name")
+			}
+			i++
+			var err error
+			opts.copilotSuffix, err = auth.NormalizeSuffix(args[i])
+			if err != nil {
+				return agentOptions{}, err
+			}
+			if opts.copilotSuffix == "" {
+				return agentOptions{}, fmt.Errorf("--suffix requires a nonempty name")
+			}
+			suffixSpecified = true
 		case "-c", "--codex-provider":
 			value := "openai"
 			if i+1 < len(args) && !strings.HasPrefix(args[i+1], "-") {
@@ -159,6 +181,9 @@ func parseAgentArgs(args []string) (agentOptions, error) {
 		default:
 			return agentOptions{}, fmt.Errorf("unknown agent option: %s", arg)
 		}
+	}
+	if suffixSpecified && opts.copilotProvider != "openai" {
+		return agentOptions{}, fmt.Errorf("--suffix requires --copilot-provider openai")
 	}
 	return opts, nil
 }
@@ -200,6 +225,7 @@ Commands:
 Options:
   -a, --auth <endpoint>              Store authentication for an endpoint.
   -p, --copilot-provider [provider]  Select provider for plain copilot. Defaults to github.
+      --suffix <NAME>                Select a named OpenAI credential with -p openai.
   -c, --codex-provider [provider]    Switch Codex provider. Defaults to openai when omitted.
   -s, --subagent [subagent]          Configure opt-in subagent. Defaults to agy when omitted.
       --config                       Show the current effective agent configuration.
@@ -209,7 +235,9 @@ Options:
 Examples:
   setupmjr agent --auth deepseek     Store the DeepSeek API credential
   setupmjr agent -p d                Switch Copilot to DeepSeek
+  setupmjr auth --openai             Store the default OpenAI API key
   setupmjr agent -p openai           Select OpenAI API for plain copilot
+  setupmjr agent -p openai --suffix PRO  Select a named OpenAI credential
   setupmjr agent -p                  Switch Copilot back to GitHub-managed models
   setupmjr agent -c                  Switch Codex back to OpenAI/ChatGPT
   setupmjr agent -c d                Switch Codex to DeepSeek
@@ -224,7 +252,7 @@ func printAgentList() {
 Copilot providers:
   g, github, default   GitHub-managed Copilot models (default for -p)
   d, deepseek          DeepSeek Flash via DeepSeek's Anthropic-compatible endpoint
-  o, openai            OpenAI Responses API, Sol 6.1 (medium), key from current environment
+  o, openai            OpenAI Responses API, Sol 6.1 (medium), key from environment or shared auth file
 
 Codex providers:
   o, openai, chatgpt   OpenAI/ChatGPT (default for -c)

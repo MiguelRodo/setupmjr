@@ -197,3 +197,65 @@ func TestSetupAuthSuffixedTokenCoexistsWithDefault(t *testing.T) {
 		t.Fatalf("expected HF_TOKEN_PROJR export in login.sh:\n%s", text)
 	}
 }
+
+func TestSetupOpenAISharedCredentials(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	if runtime.GOOS == "windows" {
+		t.Setenv("USERPROFILE", home)
+	}
+	t.Setenv("OPENAI_API_KEY", "fake-default-key")
+	t.Setenv("OPENAI_API_KEY_PRO", "fake-pro-key")
+	t.Setenv("OPENAI_API_KEY_MISSING", "")
+	for _, suffix := range []string{"", "pro", "pro"} {
+		if err := SetupAuth(Options{Env: EnvHPC, OpenAI: true, Suffix: suffix, NonInteractive: true}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := SetupAuth(Options{Env: EnvHPC, OpenAI: true, Suffix: "missing", NonInteractive: true}); err == nil {
+		t.Fatal("missing suffix accepted the default key")
+	}
+	for name, want := range map[string]string{"openai.token": "fake-default-key", "openai_pro.token": "fake-pro-key"} {
+		path := filepath.Join(home, ".config", "setupmjr", "auth", name)
+		b, err := os.ReadFile(path)
+		if err != nil || strings.TrimSpace(string(b)) != want {
+			t.Fatalf("incorrect credential in %s: %v", name, err)
+		}
+		if runtime.GOOS != "windows" {
+			info, err := os.Stat(path)
+			if err != nil || info.Mode().Perm() != 0600 {
+				t.Fatalf("credential %s must have mode 0600", name)
+			}
+		}
+	}
+	for _, shellName := range []string{"bash", "zsh"} {
+		path := filepath.Join(home, "."+shellName+"rc.d", "login.sh")
+		b, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		content := string(b)
+		for _, marker := range []string{"# setupmjr-openai-token:start", "# setupmjr-openai-token-pro:start"} {
+			if strings.Count(content, marker) != 1 {
+				t.Fatalf("missing or duplicated marker %s", marker)
+			}
+		}
+		if strings.Contains(content, "fake-default-key") || strings.Contains(content, "fake-pro-key") {
+			t.Fatal("literal credential in shell startup")
+		}
+		if shellName == "bash" && runtime.GOOS != "windows" {
+			if _, err := exec.LookPath("bash"); err == nil {
+				cmd := exec.Command("bash", "--noprofile", "--norc", "-c", `. "$1"; test "$OPENAI_API_KEY" = fake-default-key && test "$OPENAI_API_KEY_PRO" = fake-pro-key`, "_", path)
+				cmd.Env = []string{"HOME=" + home, "PATH=" + os.Getenv("PATH")}
+				if out, err := cmd.CombinedOutput(); err != nil {
+					t.Fatalf("loader failed: %v (%s)", err, out)
+				}
+				cmd = exec.Command("bash", "--noprofile", "--norc", "-c", `. "$1"; test "$OPENAI_API_KEY" = fake-alias && test "$OPENAI_API_KEY_PRO" = fake-pro-key`, "_", path)
+				cmd.Env = []string{"HOME=" + home, "PATH=" + os.Getenv("PATH"), "OPENAI_KEY=fake-alias"}
+				if out, err := cmd.CombinedOutput(); err != nil {
+					t.Fatalf("alias precedence failed: %v (%s)", err, out)
+				}
+			}
+		}
+	}
+}
