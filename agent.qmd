@@ -102,6 +102,57 @@ The first selection installs a managed Bash/Zsh function named `copilot` through
 
 The non-secret selection is stored in `~/.config/setupmjr/agent/copilot.env`, with the function in `copilot.sh`. Both files are mode `0600` in the managed `0700` directory on POSIX. Selection writes are atomic, and non-regular file targets are rejected. The binary is never replaced. Do not source `copilot.env` directly; it is read inside the function's isolated child environment.
 
+### Quick start: OpenAI API credits {#copilot-openai-quickstart}
+
+Use the same Copilot CLI harness for both billing routes: `openai` sends model requests to the OpenAI API with your project key; `github` uses GitHub-managed models and your Copilot allowance. These instructions are for Bash/Zsh (Linux, macOS or WSL), not native PowerShell or the VS Code extension.
+
+**1. Obtain the correct key.** If using API credits included with ChatGPT Pro or Business, first claim them in [API billing](https://platform.openai.com/settings/organization/billing/overview) and check that the receiving organisation has the expected balance. In that organisation, select a project and create a user-owned [project API key](https://platform.openai.com/api-keys). The key must belong to the organisation receiving the credits, not an unrelated organisation. The subscription credit benefit excludes Codex usage through API keys; this guide uses Copilot CLI with the direct Responses API instead.
+
+**2. Authenticate in the terminal.** If the correct `OPENAI_API_KEY` is already exported, skip this block. Otherwise, run it in your interactive Bash/Zsh terminal and paste the key when prompted (input is hidden):
+
+```bash
+set +x
+unset OPENAI_API_KEY OPENAI_KEY
+printf 'OpenAI project API key: ' >&2
+if IFS= read -r -s OPENAI_API_KEY && [ -n "$OPENAI_API_KEY" ]; then
+    export OPENAI_API_KEY
+else
+    unset OPENAI_API_KEY
+fi
+printf '\n' >&2
+```
+
+Do not paste the literal key into a command, startup file or repository. This prompt does not save the key to disk or put its value in shell history. Repeat it in each new terminal that does not already have the correct exported key, or load the key from your existing OS credential manager. No `codex login` is needed for this route.
+
+**3. Select OpenAI and launch Copilot.**
+
+```bash
+setupmjr agent -p openai
+# Only on first setup in an already-open terminal:
+source ~/.config/setupmjr/agent/copilot.sh
+type copilot
+setupmjr agent copilot-status
+copilot
+```
+
+Check that `type copilot` resolves to the setupmjr-managed function, and status reports `openai`, the Responses endpoint and a present API key. A missing key or unsupported CLI causes launch to fail rather than fall back to GitHub. The default direct model is `gpt-6.1-sol` at medium reasoning.
+
+To verify billing, optionally make one small request and inspect [OpenAI usage](https://platform.openai.com/usage) and the linked organisation's [credit balance](https://platform.openai.com/settings/organization/billing/overview). This is a real request and can incur charges. Local status is not a billing receipt, and the grant rules do not explicitly certify Copilot BYOK. Purchased API credits may be used after the subscription credits are exhausted; check your billing and auto-recharge settings.
+
+**4. Switch back to your Copilot allowance, or return to OpenAI.** Exit any running Copilot session before switching; the selection applies to subsequent launches, not existing processes.
+
+```bash
+setupmjr agent -p github     # GitHub Copilot subscription / credits
+setupmjr agent copilot-status
+copilot
+# Later, after exiting Copilot:
+setupmjr agent -p openai     # OpenAI API (key must still be exported)
+setupmjr agent copilot-status
+copilot
+```
+
+If GitHub authentication is not configured, run `copilot login` in the GitHub route. You do not need to source the wrapper again or sign out of GitHub to use OpenAI. GitHub mode clears the managed BYOK variables in the child process; it does not erase your parent terminal's key. Run `unset OPENAI_API_KEY OPENAI_KEY` if you also want to remove those variables from your current shell. The key is never stored by setupmjr for OpenAI.
+
 ### OpenAI API: Sol 6.1
 
 The function reads an exported `OPENAI_API_KEY` or `OPENAI_KEY` from the terminal that runs `copilot`; `OPENAI_API_KEY` takes precedence when nonempty. If your key is already exported, no additional export is needed. For an existing shell-local variable, use `export OPENAI_KEY` without pasting its value into a command. No key is copied to a setupmjr configuration or shell file. Missing keys stop launch without falling back to Copilot allowances.
