@@ -35,7 +35,7 @@ cd setupmjr
 bash install-local.sh
 ```
 
-The user-local installer defaults to `~/.local/bin` and requires SHA-256 verification before replacing the binary. See [Installation](install.qmd) for prerequisites, explicit installation directories, migration from older locations, Windows installer usage, source builds and release assets.
+The user-local installer prefers existing conventional user binary directories on PATH (`~/.local/bin`, `~/bin`, `~/.bin`), falls back to `~/.local/bin`, and requires SHA-256 verification before replacing the binary. See [Installation](install.qmd) for prerequisites, explicit installation directories, migration from older locations, Windows installer usage, source builds and release assets.
 
 ## Quick start
 

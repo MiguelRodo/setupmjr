@@ -11,7 +11,7 @@ NC='\033[0m'
 RELEASE_REPO="${SETUPMJR_RELEASE_REPO:-MiguelRodo/setupmjr}"
 BINARY_NAME="${SETUPMJR_BINARY_NAME:-setupmjr}"
 DOWNLOAD_BASE_URL="${SETUPMJR_DOWNLOAD_BASE_URL:-}"
-INSTALL_DIR="${SETUPMJR_INSTALL_DIR:-$HOME/.local/bin}"
+INSTALL_DIR="${SETUPMJR_INSTALL_DIR:-}"
 STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/setupmjr"
 STATE_FILE="${STATE_DIR}/install-dir"
 
@@ -37,6 +37,26 @@ map_arch() {
   esac
 }
 
+choose_user_bin() {
+  local dir
+  local -a path_entries
+  IFS=':' read -r -a path_entries <<< "$PATH"
+  for dir in "${path_entries[@]}"; do
+    # Only conventional user bin directories, never arbitrary writable PATH entries.
+    dir="${dir/#\~/$HOME}"
+    while [[ "$dir" == */ && "$dir" != / ]]; do dir="${dir%/}"; done
+    case "$dir" in
+      "$HOME/.local/bin"|"$HOME/bin"|"$HOME/.bin")
+        if [ -d "$dir" ] && [ -w "$dir" ] && [ -x "$dir" ]; then
+          printf '%s\n' "$dir"
+          return
+        fi
+        ;;
+    esac
+  done
+  printf '%s\n' "$HOME/.local/bin"
+}
+
 echo -e "${GREEN}Installing setupmjr CLI...${NC}"
 echo
 
@@ -54,6 +74,9 @@ else
   exit 1
 fi
 
+if [ -z "$INSTALL_DIR" ]; then
+  INSTALL_DIR="$(choose_user_bin)"
+fi
 case "$INSTALL_DIR" in
   /*) ;;
   *) echo 'Error: SETUPMJR_INSTALL_DIR must be an absolute path.' >&2; exit 1 ;;

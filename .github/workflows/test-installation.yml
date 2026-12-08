@@ -98,6 +98,34 @@ jobs:
           test ! -e "$random_bin/setupmjr"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
+      - name: Prefer conventional user bin directories already on PATH
+        env:
+          SETUPMJR_DOWNLOAD_BASE_URL: "file:///tmp/fake-release"
+        run: |
+          original_path="$PATH"
+          original_home="$HOME"
+          for scenario in bin dot-bin local-bin fallback; do
+            export HOME="$RUNNER_TEMP/user-bin-$scenario"
+            export XDG_STATE_HOME="$HOME/state"
+            mkdir -p "$HOME/editor/bundled/bin"
+            case "$scenario" in
+              bin) preferred="$HOME/bin" ;;
+              dot-bin) preferred="$HOME/.bin" ;;
+              local-bin|fallback) preferred="$HOME/.local/bin" ;;
+            esac
+            if [ "$scenario" = fallback ]; then
+              export PATH="$HOME/editor/bundled/bin:$original_home/.local/bin:$original_path"
+            else
+              mkdir -p "$preferred" "$HOME/.local/bin"
+              export PATH="$HOME/editor/bundled/bin:$preferred:$HOME/.local/bin:$original_home/.local/bin:$original_path"
+            fi
+            bash install-local.sh
+            test -x "$preferred/setupmjr"
+            test ! -e "$HOME/editor/bundled/bin/setupmjr"
+            test "$(cat "$XDG_STATE_HOME/setupmjr/install-dir")" = "$preferred"
+            if [ "$preferred" != "$HOME/.local/bin" ]; then test ! -e "$HOME/.local/bin/setupmjr"; fi
+          done
+
       - name: Reject invalid release checksums without replacing installed binary
         env:
           SETUPMJR_DOWNLOAD_BASE_URL: "file:///tmp/fake-release"
@@ -269,6 +297,24 @@ jobs:
           $env:SETUPMJR_DOWNLOAD_BASE_URL = "file:///$($fakeRelease -replace '\\', '/')"
           .\install.ps1
           if (Test-Path (Join-Path $randomBin "setupmjr.exe")) { throw "Installed into unrelated PATH directory" }
+
+      - name: Prefer conventional Windows user bin directories on PATH
+        shell: pwsh
+        run: |
+          $originalPath = $env:Path
+          $fakeRelease = Join-Path $env:TEMP "fake-release"
+          $env:SETUPMJR_DOWNLOAD_BASE_URL = "file:///$($fakeRelease -replace '\\', '/')"
+          $env:LOCALAPPDATA = Join-Path $env:TEMP "user-bin-test-state"
+          $randomBin = Join-Path $env:TEMP "editor-extension\bundled\bin"
+          foreach ($name in @("bin", ".bin")) {
+            $preferred = Join-Path $HOME $name
+            New-Item -ItemType Directory -Path $preferred -Force | Out-Null
+            $env:Path = "$randomBin;$preferred;$originalPath"
+            .\install.ps1
+            if (-not (Test-Path -LiteralPath (Join-Path $preferred "setupmjr.exe") -PathType Leaf)) { throw "Preferred user bin directory was ignored: $preferred" }
+            if ((Get-Content (Join-Path $env:LOCALAPPDATA "setupmjr\install-dir.txt") -TotalCount 1) -ne $preferred) { throw "Wrong recorded installation directory" }
+            Remove-Item -LiteralPath (Join-Path $preferred "setupmjr.exe") -Force
+          }
 
       - name: Reject missing or incorrect Windows checksums
         shell: pwsh

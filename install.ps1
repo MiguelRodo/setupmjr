@@ -58,8 +58,26 @@ $releaseRepo = if ($env:SETUPMJR_RELEASE_REPO) { $env:SETUPMJR_RELEASE_REPO } el
 $binaryName = if ($env:SETUPMJR_BINARY_NAME) { $env:SETUPMJR_BINARY_NAME } else { "setupmjr" }
 $osName = "windows"
 $archName = Get-ArchName
-if (-not $InstallDir) { $InstallDir = Join-Path $HOME ".local\bin" }
-if (-not [System.IO.Path]::IsPathRooted($InstallDir)) { throw "InstallDir must be an absolute path." }
+function Get-UserBinDirectory {
+    $allowed = @(".local\bin", "bin", ".bin") | ForEach-Object {
+        [System.IO.Path]::GetFullPath((Join-Path $HOME $_))
+    }
+    foreach ($entry in ($env:Path -split ";")) {
+        if (-not $entry -or -not [System.IO.Path]::IsPathFullyQualified($entry)) { continue }
+        try {
+            $dir = [System.IO.Path]::TrimEndingDirectorySeparator([System.IO.Path]::GetFullPath($entry))
+            if ($allowed -notcontains $dir -or -not (Test-Path -LiteralPath $dir -PathType Container)) { continue }
+            $probe = Join-Path $dir ".setupmjr-write-test-$([guid]::NewGuid()).tmp"
+            New-Item -ItemType File -Path $probe -ErrorAction Stop | Out-Null
+            Remove-Item -LiteralPath $probe -Force -ErrorAction Stop
+            return $dir
+        } catch {
+            continue
+        }
+    }
+    return (Join-Path $HOME ".local\bin")
+}
+if ($InstallDir -and -not [System.IO.Path]::IsPathFullyQualified($InstallDir)) { throw "InstallDir must be an absolute path." }
 if ($releaseRepo -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$' -or $binaryName -notmatch '^[A-Za-z0-9_-]+$') {
     throw "Invalid release repository or binary name."
 }
@@ -136,6 +154,7 @@ try {
     }
     Write-Host "Verified SHA-256 for $downloadedAsset."
 
+    if (-not $InstallDir) { $InstallDir = Get-UserBinDirectory }
     New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
     $target = Join-Path $InstallDir "$binaryName.exe"
     if (Test-Path -LiteralPath $target) {
