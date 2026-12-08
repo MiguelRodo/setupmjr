@@ -309,7 +309,8 @@ jobs:
           foreach ($name in @("bin", ".bin")) {
             $preferred = Join-Path $HOME $name
             New-Item -ItemType Directory -Path $preferred -Force | Out-Null
-            $env:Path = "$randomBin;$preferred;$originalPath"
+            $fallbackBin = Join-Path $HOME ".local\bin"
+            $env:Path = "$randomBin;$preferred;$fallbackBin;$originalPath"
             .\install.ps1
             if (-not (Test-Path -LiteralPath (Join-Path $preferred "setupmjr.exe") -PathType Leaf)) { throw "Preferred user bin directory was ignored: $preferred" }
             if ((Get-Content (Join-Path $env:LOCALAPPDATA "setupmjr\install-dir.txt") -TotalCount 1) -ne $preferred) { throw "Wrong recorded installation directory" }
