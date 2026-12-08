@@ -47,7 +47,9 @@ cd setupmjr
 bash install-local.sh
 ```
 
-The installer downloads the latest release binary, verifies it against `checksums.txt` when SHA-256 tooling is available, and writes to the first writable directory already on `PATH`. If none is writable, it falls back to `~/.local/bin` and prints the required `PATH` instruction. If `repos` is missing, the installed binary runs `setupmjr install --repos`.
+The installer defaults to `~/.local/bin` on every run, regardless of which directories happen to be writable on `PATH`. Set `SETUPMJR_INSTALL_DIR=/absolute/path` before running it to deliberately install elsewhere. If an older installer recorded another location, the new installer warns but does not remove that binary; check `type -a setupmjr` and move or remove the old copy yourself if appropriate. Put the chosen directory ahead of older copies on `PATH`. If `repos` is missing, the installed binary runs `setupmjr install --repos`.
+
+The installer requires `curl`, `sha256sum` or `shasum`, and (for GitHub release metadata) `jq` or `python3`. It resolves the latest release once via the GitHub API, downloads the exact asset from that release tag, and verifies the GitHub-published SHA-256 asset digest before writing or executing the binary. Missing or invalid digests and mismatches fail closed; an existing binary is not replaced. Explicit `SETUPMJR_DOWNLOAD_BASE_URL` mirrors must provide a `checksums.txt` containing one exact-name SHA-256 entry per binary. This override should point to a fixed release, not a mutable latest alias. Hash verification checks integrity against GitHub/mirror metadata, not an independent publisher signature.
 
 The installer supports both `amd64` and `arm64` release binaries.
 
@@ -78,7 +80,9 @@ cd setupmjr
 .\install.ps1
 ```
 
-The script downloads the latest release binary into the first writable directory already on `Path`. If `repos` is missing, it runs `setupmjr install --repos` and fails if that dependency installation fails.
+The script defaults to `$HOME\.local\bin`; pass `-InstallDir C:\path\to\bin` or set `SETUPMJR_INSTALL_DIR` to deliberately install elsewhere. It does not choose arbitrary writable `Path` entries. Old recorded copies are left untouched with a warning; check `Get-Command setupmjr -All` and place the intended directory first on your user Path.
+
+As on Linux/macOS, the script resolves one GitHub release and verifies the exact binary against its SHA-256 digest using `Get-FileHash`; explicit mirrors require `checksums.txt`. Missing, invalid or mismatched hashes stop installation. If `repos` is missing, it runs `setupmjr install --repos` and fails if that dependency installation fails.
 
 To uninstall the recorded installation:
 

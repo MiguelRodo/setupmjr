@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# install-local.sh - Install setupmjr CLI to a writable directory already in PATH, or fallback to ~/.local/bin
+# install-local.sh - Install setupmjr CLI to a predictable user-local directory.
 
 set -euo pipefail
 
@@ -10,7 +10,8 @@ NC='\033[0m'
 
 RELEASE_REPO="${SETUPMJR_RELEASE_REPO:-MiguelRodo/setupmjr}"
 BINARY_NAME="${SETUPMJR_BINARY_NAME:-setupmjr}"
-DOWNLOAD_BASE_URL="${SETUPMJR_DOWNLOAD_BASE_URL:-https://github.com/${RELEASE_REPO}/releases/latest/download}"
+DOWNLOAD_BASE_URL="${SETUPMJR_DOWNLOAD_BASE_URL:-}"
+INSTALL_DIR="${SETUPMJR_INSTALL_DIR:-$HOME/.local/bin}"
 STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/setupmjr"
 STATE_FILE="${STATE_DIR}/install-dir"
 
@@ -36,36 +37,6 @@ map_arch() {
   esac
 }
 
-find_writable_path_dir() {
-  local dir probe_file
-  IFS=':' read -r -a path_entries <<< "$PATH"
-  for dir in "${path_entries[@]}"; do
-    [ -n "$dir" ] || continue
-    
-    # Expand tilde (~) to $HOME if present
-    dir="${dir/#\~/$HOME}"
-
-    # Ensure absolute path
-    case "$dir" in
-      /*) ;;
-      *) continue ;;
-    esac
-    
-    # Ensure it exists, is searchable, and is writable by current user
-    [ -d "$dir" ] || continue
-    [ -x "$dir" ] || continue
-    [ -w "$dir" ] || continue
-    
-    probe_file="$(mktemp "${dir}/.setupmjr-write-test.XXXXXX" 2>/dev/null || true)"
-    [ -n "$probe_file" ] || continue
-    rm -f "$probe_file"
-    
-    echo "$dir"
-    return 0
-  done
-  return 1
-}
-
 echo -e "${GREEN}Installing setupmjr CLI...${NC}"
 echo
 
@@ -74,42 +45,25 @@ if ! command -v curl >/dev/null 2>&1; then
   exit 1
 fi
 
-sha256_tool=""
 if command -v sha256sum >/dev/null 2>&1; then
-  sha256_tool="sha256sum"
+  sha256_tool=(sha256sum)
 elif command -v shasum >/dev/null 2>&1; then
-  sha256_tool="shasum -a 256"
+  sha256_tool=(shasum -a 256)
+else
+  echo 'Error: sha256sum or shasum is required; refusing unverified installation.' >&2
+  exit 1
 fi
 
+case "$INSTALL_DIR" in
+  /*) ;;
+  *) echo 'Error: SETUPMJR_INSTALL_DIR must be an absolute path.' >&2; exit 1 ;;
+esac
+if [[ ! "$RELEASE_REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ || ! "$BINARY_NAME" =~ ^[A-Za-z0-9_-]+$ ]]; then
+  echo 'Error: invalid release repository or binary name.' >&2
+  exit 1
+fi
 OS_NAME="$(map_os)"
 ARCH_NAME="$(map_arch)"
-
-NEEDS_PATH_UPDATE=0
-
-# Add fallback
-if INSTALL_DIR="$(find_writable_path_dir)"; then
-  echo "Found writable directory in PATH: ${INSTALL_DIR}"
-else
-  echo -e "${YELLOW}Notice: No writable directory found in PATH.${NC}"
-  INSTALL_DIR="$HOME/.local/bin"
-  echo "Falling back to ${INSTALL_DIR}..."
-  
-  # Ensure the directory exists
-  mkdir -p "$INSTALL_DIR" || {
-    echo -e "${RED}Error: Failed to create fallback directory ${INSTALL_DIR}${NC}" >&2
-    exit 1
-  }
-  
-  # Double-check it is actually writable after creation
-  if [ ! -w "$INSTALL_DIR" ]; then
-    echo -e "${RED}Error: Cannot write to fallback directory ${INSTALL_DIR}${NC}" >&2
-    exit 1
-  fi
-  
-  NEEDS_PATH_UPDATE=1
-fi
-# -------------------------------
-
 echo "Detected platform: ${OS_NAME}/${ARCH_NAME}"
 echo "Install directory: ${INSTALL_DIR}"
 
@@ -118,48 +72,94 @@ ASSET_CANDIDATES=(
   "${BINARY_NAME}-${OS_NAME}-${ARCH_NAME}"
 )
 
-TMP_BIN="$(mktemp "${TMPDIR:-/tmp}/setupmjr-install.XXXXXX")"
-TMP_SUM="$(mktemp "${TMPDIR:-/tmp}/setupmjr-install-sum.XXXXXX")"
-trap 'rm -f "$TMP_BIN" "$TMP_SUM"' EXIT
-
+TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/setupmjr-install.XXXXXX")"
+trap 'rm -rf "$TMP_DIR"' EXIT
+TMP_BIN="$TMP_DIR/binary"
+TMP_SUM="$TMP_DIR/checksums.txt"
 DOWNLOADED_ASSET=""
-for asset in "${ASSET_CANDIDATES[@]}"; do
-  url="${DOWNLOAD_BASE_URL}/${asset}"
-  echo "Trying ${url}..."
-  if curl -fsSL "$url" -o "$TMP_BIN"; then
-    DOWNLOADED_ASSET="$asset"
-    break
-  fi
-done
+expected_sum=""
 
-if [ -z "$DOWNLOADED_ASSET" ]; then
-  echo -e "${RED}Error: Could not download a release asset for ${OS_NAME}/${ARCH_NAME}.${NC}" >&2
-  echo "Tried: ${ASSET_CANDIDATES[*]}" >&2
-  echo "From: ${DOWNLOAD_BASE_URL}" >&2
+# Resolve latest once. The tag and digest come from the same GitHub release
+# metadata response; the actual binary is fetched from that tag, not latest.
+if [ -z "$DOWNLOAD_BASE_URL" ]; then
+  curl -fsSL "https://api.github.com/repos/${RELEASE_REPO}/releases/latest" -o "$TMP_DIR/release.json"
+  if command -v jq >/dev/null 2>&1; then
+    selection="$(jq -er --arg first "${ASSET_CANDIDATES[0]}" --arg second "${ASSET_CANDIDATES[1]}" '
+      . as $release |
+      ([.assets[] | select(.name == $first)] | if length == 0 then [$release.assets[] | select(.name == $second)] else . end) |
+      if length != 1 then error("expected exactly one release asset") else .[0] end |
+      [$release.tag_name, .name, .digest] | @tsv' "$TMP_DIR/release.json")"
+  elif command -v python3 >/dev/null 2>&1; then
+    selection="$(python3 - "$TMP_DIR/release.json" "${ASSET_CANDIDATES[@]}" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding='utf-8') as source:
+    release = json.load(source)
+for name in sys.argv[2:]:
+    matches = [asset for asset in release['assets'] if asset['name'] == name]
+    if matches:
+        if len(matches) != 1:
+            sys.exit('Error: duplicate release asset')
+        print(release['tag_name'], name, matches[0].get('digest') or '', sep='\t')
+        break
+else:
+    sys.exit('Error: release binary not found')
+PY
+    )"
+  else
+    echo 'Error: jq or python3 is required to read GitHub release digests.' >&2
+    exit 1
+  fi
+  IFS=$'\t' read -r tag DOWNLOADED_ASSET digest <<< "$selection"
+  if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ || ! "$digest" =~ ^sha256:[0-9a-fA-F]{64}$ ]] ||
+     [[ "$DOWNLOADED_ASSET" != "${ASSET_CANDIDATES[0]}" && "$DOWNLOADED_ASSET" != "${ASSET_CANDIDATES[1]}" ]]; then
+    echo 'Error: missing or invalid release tag, asset or SHA-256 digest; refusing installation.' >&2
+    exit 1
+  fi
+  expected_sum="${digest#sha256:}"
+  DOWNLOAD_BASE_URL="https://github.com/${RELEASE_REPO}/releases/download/${tag}"
+  curl -fsSL "${DOWNLOAD_BASE_URL}/${DOWNLOADED_ASSET}" -o "$TMP_BIN"
+else
+  # Explicit mirror/fixture URLs must supply checksums.txt for their exact assets.
+  for asset in "${ASSET_CANDIDATES[@]}"; do
+    if curl -fsSL "${DOWNLOAD_BASE_URL}/${asset}" -o "$TMP_BIN"; then
+      DOWNLOADED_ASSET="$asset"
+      break
+    fi
+  done
+  if [ -z "$DOWNLOADED_ASSET" ]; then
+    echo 'Error: release binary not found.' >&2
+    exit 1
+  fi
+  curl -fsSL "${DOWNLOAD_BASE_URL}/checksums.txt" -o "$TMP_SUM"
+  expected_sum="$(awk -v asset="$DOWNLOADED_ASSET" '$2 == asset || $2 == "*" asset {print $1}' "$TMP_SUM")"
+fi
+
+if [[ ! "$expected_sum" =~ ^[0-9a-fA-F]{64}$ ]]; then
+  echo 'Error: expected exactly one valid SHA-256 checksum; refusing installation.' >&2
   exit 1
 fi
+actual_sum="$("${sha256_tool[@]}" "$TMP_BIN" | awk '{print $1}')"
+if [[ "$(printf '%s' "$expected_sum" | tr A-F a-f)" != "$actual_sum" ]]; then
+  echo "Error: checksum verification failed for ${DOWNLOADED_ASSET}." >&2
+  exit 1
+fi
+echo "Verified SHA-256 for ${DOWNLOADED_ASSET}."
 
-if [ -n "$sha256_tool" ]; then
-  if curl -fsSL "${DOWNLOAD_BASE_URL}/checksums.txt" -o "$TMP_SUM"; then
-    expected_sum="$(grep -F "${DOWNLOADED_ASSET}" "$TMP_SUM" | awk '{print $1}')"
-    if [ -z "$expected_sum" ]; then
-      echo -e "${RED}Error: Checksum for ${DOWNLOADED_ASSET} not found in checksums.txt.${NC}" >&2
-      exit 1
-    fi
-    if ! [[ "$expected_sum" =~ ^[0-9a-fA-F]{64}$ ]]; then
-      echo -e "${RED}Error: Downloaded checksum format was invalid.${NC}" >&2
-      exit 1
-    fi
-    actual_sum="$($sha256_tool "$TMP_BIN" | awk '{print $1}')"
-    if [ "$expected_sum" != "$actual_sum" ]; then
-      echo -e "${RED}Error: Checksum verification failed for ${DOWNLOADED_ASSET}.${NC}" >&2
-      exit 1
-    fi
-  else
-    echo "Warning: checksums.txt not available; skipping verification." >&2
+# Only touch the installation after integrity verification succeeds.
+mkdir -p "$INSTALL_DIR"
+if [ -L "${INSTALL_DIR}/${BINARY_NAME}" ] || [ -d "${INSTALL_DIR}/${BINARY_NAME}" ]; then
+  echo 'Error: installation target is a symlink or directory; choose a different location.' >&2
+  exit 1
+fi
+if [ -f "$STATE_FILE" ]; then
+  previous_dir="$(head -n 1 "$STATE_FILE")"
+  if [ -n "$previous_dir" ] && [ "$previous_dir" != "$INSTALL_DIR" ]; then
+    echo "Notice: previous recorded install directory: ${previous_dir}" >&2
+    echo "Its binary has not been removed; check type -a ${BINARY_NAME} and remove the old copy manually if appropriate." >&2
   fi
 fi
-
 if command -v install >/dev/null 2>&1; then
   install -m 0755 "$TMP_BIN" "${INSTALL_DIR}/${BINARY_NAME}"
 else
@@ -180,19 +180,10 @@ fi
 
 echo "Run: ${BINARY_NAME} --help"
 
-# --- USER PATH INSTRUCTIONS ---
-if [ "$NEEDS_PATH_UPDATE" -eq 1 ]; then
-  echo
-  echo -e "${YELLOW}======================================================================${NC}"
-  echo -e "${YELLOW}                             ACTION REQUIRED                          ${NC}"
-  echo -e "${YELLOW}======================================================================${NC}"
-  echo -e "The binary was installed to ${INSTALL_DIR}, which is not in your PATH."
-  echo -e "To use the '${BINARY_NAME}' command globally, add this to your ~/.bashrc"
-  echo -e "(or ~/.zshrc if you use zsh):"
-  echo
-  echo -e "  ${GREEN}export PATH=\"\$HOME/.local/bin:\$PATH\"${NC}"
-  echo
-  echo -e "Then reload your terminal or run:"
-  echo -e "  ${GREEN}source ~/.bashrc${NC}"
-  echo -e "${YELLOW}======================================================================${NC}"
+# Report shadowing as well as a missing PATH entry. Never edit shell startup files.
+resolved="$(type -P "$BINARY_NAME" || true)"
+if [ "$resolved" != "${INSTALL_DIR}/${BINARY_NAME}" ]; then
+  echo "Notice: ${BINARY_NAME} does not resolve to the newly installed binary." >&2
+  [ -z "$resolved" ] || echo "Currently resolves to: ${resolved}" >&2
+  printf 'Add this to your shell startup file (then reload the shell):\n  export PATH=%q:"$PATH"\n' "$INSTALL_DIR"
 fi

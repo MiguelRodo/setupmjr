@@ -1,8 +1,9 @@
 #!/usr/bin/env pwsh
-# install.ps1 - Install setupmjr CLI binary into a writable directory already in PATH
+# install.ps1 - Install setupmjr CLI into a predictable user-local directory.
 
 param(
-    [switch]$Uninstall
+    [switch]$Uninstall,
+    [string]$InstallDir = $env:SETUPMJR_INSTALL_DIR
 )
 
 $ErrorActionPreference = "Stop"
@@ -23,34 +24,6 @@ function Get-ArchName {
         "Arm64" { return "arm64" }
         default { throw "Unsupported architecture: $arch" }
     }
-}
-
-function Test-WritableDirectory([string]$PathEntry) {
-    if (
-        [string]::IsNullOrWhiteSpace($PathEntry) -or
-        -not [System.IO.Path]::IsPathRooted($PathEntry) -or
-        -not (Test-Path -LiteralPath $PathEntry -PathType Container)
-    ) {
-        return $false
-    }
-    try {
-        $probe = Join-Path $PathEntry ".setupmjr-write-test-$([guid]::NewGuid().ToString()).tmp"
-        Set-Content -LiteralPath $probe -Value "ok" -Encoding ascii
-        Remove-Item -LiteralPath $probe -Force
-        return $true
-    } catch {
-        return $false
-    }
-}
-
-function Get-WritablePathDirectory {
-    $pathEntries = $env:Path -split ';'
-    foreach ($entry in $pathEntries) {
-        if (Test-WritableDirectory $entry) {
-            return $entry
-        }
-    }
-    throw "No writable directory found in PATH."
 }
 
 if ($Uninstall) {
@@ -85,19 +58,16 @@ $releaseRepo = if ($env:SETUPMJR_RELEASE_REPO) { $env:SETUPMJR_RELEASE_REPO } el
 $binaryName = if ($env:SETUPMJR_BINARY_NAME) { $env:SETUPMJR_BINARY_NAME } else { "setupmjr" }
 $osName = "windows"
 $archName = Get-ArchName
-$installDir = Get-WritablePathDirectory
-$downloadBase = if ($env:SETUPMJR_DOWNLOAD_BASE_URL) {
-    $env:SETUPMJR_DOWNLOAD_BASE_URL
-} else {
-    "https://github.com/$releaseRepo/releases/latest/download"
+if (-not $InstallDir) { $InstallDir = Join-Path $HOME ".local\bin" }
+if (-not [System.IO.Path]::IsPathRooted($InstallDir)) { throw "InstallDir must be an absolute path." }
+if ($releaseRepo -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$' -or $binaryName -notmatch '^[A-Za-z0-9_-]+$') {
+    throw "Invalid release repository or binary name."
 }
-$tmpFile = Join-Path ([System.IO.Path]::GetTempPath()) "$binaryName-$PID.exe"
-
+$downloadBase = $env:SETUPMJR_DOWNLOAD_BASE_URL
 $assets = @(
     "${binaryName}_${osName}_${archName}.exe",
     "${binaryName}-${osName}-${archName}.exe"
 )
-
 function Invoke-DownloadAsset([string]$Url, [string]$OutFile) {
     if ($Url -match '^file:///(.+)$') {
         # Convert forward slashes to OS path separators and handle Windows drive
@@ -109,37 +79,84 @@ function Invoke-DownloadAsset([string]$Url, [string]$OutFile) {
     Invoke-WebRequest -Uri $Url -OutFile $OutFile
 }
 
-$downloadedAsset = $null
-foreach ($asset in $assets) {
-    $url = "$downloadBase/$asset"
-    Write-Host "Trying $url..."
-    try {
-        Invoke-DownloadAsset -Url $url -OutFile $tmpFile
-        $downloadedAsset = $asset
-        break
-    } catch {
-        $statusCode = $null
-        if ($_.Exception.Response -and $_.Exception.Response.StatusCode) {
-            $statusCode = [int]$_.Exception.Response.StatusCode
+$tmpDir = Join-Path ([System.IO.Path]::GetTempPath()) "setupmjr-$([guid]::NewGuid().ToString())"
+New-Item -ItemType Directory -Path $tmpDir | Out-Null
+$tmpFile = Join-Path $tmpDir "binary.exe"
+try {
+    $downloadedAsset = $null
+    $expectedSum = $null
+    if (-not $downloadBase) {
+        # Resolve latest once; bind the selected asset and hash to that tag.
+        $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$releaseRepo/releases/latest"
+        $tag = $release.tag_name
+        if ($tag -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') { throw "Invalid release tag." }
+        foreach ($asset in $assets) {
+            $matching = @($release.assets | Where-Object { $_.name -ceq $asset })
+            if ($matching.Count -eq 0) { continue }
+            if ($matching.Count -ne 1 -or $matching[0].digest -notmatch '^sha256:([0-9a-fA-F]{64})$') {
+                throw "Missing, duplicate or invalid SHA-256 release digest; refusing installation."
+            }
+            $expectedSum = $Matches[1]
+            $downloadedAsset = $asset
+            break
         }
-        $message = $_.Exception.Message
-        if ($statusCode -eq 404 -or $message -match '404') {
-            Write-Warning "Asset ${asset} not found at ${url}"
-            continue
+        if (-not $downloadedAsset) { throw "Release binary not found." }
+        $downloadBase = "https://github.com/$releaseRepo/releases/download/$tag"
+        Invoke-DownloadAsset -Url "$downloadBase/$downloadedAsset" -OutFile $tmpFile
+    } else {
+        # An explicit mirror/fixture must supply exact-name checksums.txt.
+        foreach ($asset in $assets) {
+            try {
+                Invoke-DownloadAsset -Url "$downloadBase/$asset" -OutFile $tmpFile
+                $downloadedAsset = $asset
+                break
+            } catch {
+                $statusCode = $null
+                if ($_.Exception.Response -and $_.Exception.Response.StatusCode) {
+                    $statusCode = [int]$_.Exception.Response.StatusCode
+                }
+                if ($statusCode -eq 404 -or $_.Exception.Message -match '404' -or
+                    $_.Exception -is [System.Management.Automation.ItemNotFoundException]) { continue }
+                throw
+            }
         }
-        throw "Download failed for ${url}: $message"
+        if (-not $downloadedAsset) { throw "Release binary not found." }
+        $manifest = Join-Path $tmpDir "checksums.txt"
+        Invoke-DownloadAsset -Url "$downloadBase/checksums.txt" -OutFile $manifest
+        $hashes = @(Get-Content -LiteralPath $manifest | ForEach-Object {
+            $fields = $_.Trim() -split '\s+'
+            if ($fields.Count -eq 2 -and $fields[1].TrimStart('*') -ceq $downloadedAsset) { $fields[0] }
+        })
+        if ($hashes.Count -ne 1) { throw "Expected exactly one checksum for $downloadedAsset." }
+        $expectedSum = $hashes[0]
     }
-}
+    if ($expectedSum -notmatch '^[0-9a-fA-F]{64}$' -or
+        (Get-FileHash -LiteralPath $tmpFile -Algorithm SHA256).Hash -ne $expectedSum) {
+        throw "Checksum verification failed for $downloadedAsset; refusing installation."
+    }
+    Write-Host "Verified SHA-256 for $downloadedAsset."
 
-if (-not $downloadedAsset) {
-    throw "Could not download a release asset for $osName/$archName. Tried: $($assets -join ', ') from $downloadBase"
+    New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
+    $target = Join-Path $InstallDir "$binaryName.exe"
+    if (Test-Path -LiteralPath $target) {
+        $existing = Get-Item -LiteralPath $target -Force
+        if ($existing.PSIsContainer -or ($existing.Attributes -band [System.IO.FileAttributes]::ReparsePoint)) {
+            throw "Installation target is a directory or reparse point."
+        }
+    }
+    if (Test-Path -LiteralPath $stateFile -PathType Leaf) {
+        $previousDir = Get-Content -LiteralPath $stateFile -TotalCount 1
+        if ($previousDir -and $previousDir -ne $InstallDir) {
+            Write-Warning "Previous recorded install directory: $previousDir. Its binary was not removed; check Get-Command $binaryName -All."
+        }
+    }
+    Move-Item -LiteralPath $tmpFile -Destination $target -Force
+    New-Item -ItemType Directory -Path $stateDir -Force | Out-Null
+    Set-Content -LiteralPath $stateFile -Value $InstallDir -Encoding utf8
+    Write-Host "Installed $binaryName ($downloadedAsset) to $target" -ForegroundColor Green
+} finally {
+    Remove-Item -LiteralPath $tmpDir -Recurse -Force -ErrorAction SilentlyContinue
 }
-
-$target = Join-Path $installDir "$binaryName.exe"
-Move-Item -LiteralPath $tmpFile -Destination $target -Force
-New-Item -ItemType Directory -Path $stateDir -Force | Out-Null
-Set-Content -LiteralPath $stateFile -Value $installDir -Encoding ascii
-Write-Host "Installed $binaryName ($downloadedAsset) to $target" -ForegroundColor Green
 
 Write-Host "Installing bundled dependencies..."
 if (!(Get-Command repos -ErrorAction SilentlyContinue)) {
@@ -148,5 +165,8 @@ if (!(Get-Command repos -ErrorAction SilentlyContinue)) {
         throw "Failed to install repos dependency (exit code $LASTEXITCODE)."
     }
 }
-
+$resolved = Get-Command $binaryName -ErrorAction SilentlyContinue
+if (-not $resolved -or $resolved.Source -ne $target) {
+    Write-Warning "The command does not resolve to $target. Add $InstallDir to your user PATH ahead of old copies, then open a new terminal."
+}
 Write-Host "Run: $binaryName --help"
