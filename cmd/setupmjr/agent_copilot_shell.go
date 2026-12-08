@@ -56,10 +56,10 @@ else
             done <<EOF_SETUPMJR_PROVIDER_NAMES
 $_setupmjr_provider_names
 EOF_SETUPMJR_PROVIDER_NAMES
-            unset SETUPMJR_COPILOT_ROUTE SETUPMJR_COPILOT_OPENAI_EFFORT COPILOT_OFFLINE COPILOT_PROVIDERS_CONFIG
+            unset SETUPMJR_COPILOT_ROUTE SETUPMJR_COPILOT_OPENAI_EFFORT COPILOT_OFFLINE COPILOT_PROVIDERS_CONFIG || return 1
             . "$HOME/.config/setupmjr/agent/copilot.env" || return 1
             # Empty registry prevents saved custom providers from taking precedence.
-            export COPILOT_PROVIDERS_CONFIG=/dev/null
+            export COPILOT_PROVIDERS_CONFIG=/dev/null || return 1
             # Strip all shared OpenAI credential exports before launch.
             # Only the selected provider key is passed to the API process.
             _setupmjr_openai_names="$(env | sed -n 's/^\(OPENAI_API_KEY_[A-Z0-9_][A-Z0-9_]*\)=.*/\1/p')" || return 1
@@ -70,7 +70,7 @@ EOF_SETUPMJR_PROVIDER_NAMES
             done <<EOF_SETUPMJR_OPENAI_NAMES
 $_setupmjr_openai_names
 EOF_SETUPMJR_OPENAI_NAMES
-            unset OPENAI_API_KEY OPENAI_KEY DEEPSEEK_API_KEY
+            unset OPENAI_API_KEY OPENAI_KEY DEEPSEEK_API_KEY || return 1
             # Copilot validates the provider itself; do not parse CLI help on launch.
             case "${SETUPMJR_COPILOT_ROUTE:-}" in
                 openai|deepseek)
@@ -78,9 +78,9 @@ EOF_SETUPMJR_OPENAI_NAMES
                         printf 'setupmjr: incomplete Copilot API provider configuration; refusing to launch.\n' >&2; return 1
                     fi
                     # Offline mode means no GitHub-hosted model requests; the API endpoint is still remote.
-                    export COPILOT_OFFLINE=true
+                    export COPILOT_OFFLINE=true || return 1
                     ;;
-                github) unset COPILOT_OFFLINE ;;
+                github) unset COPILOT_OFFLINE || return 1 ;;
             esac
             case "${SETUPMJR_COPILOT_ROUTE:-}" in
                 openai) command copilot --no-auto-update --model "${COPILOT_MODEL:-gpt-6.1-sol}" --reasoning-effort "${SETUPMJR_COPILOT_OPENAI_EFFORT:-medium}" "$@" ;;
@@ -269,6 +269,7 @@ func printCopilotStatus(home string) {
 		}
 	case "deepseek":
 		fmt.Printf("Endpoint: %s; wire API: anthropic; model: %s\n", copilotDeepSeekBaseURL, copilotDeepSeekModel)
+		fmt.Println("GitHub offline mode: enabled for API launches")
 	case "github":
 		fmt.Println("Endpoint/wire API: GitHub-managed; model: Copilot default or your explicit selection; route: Copilot allowances")
 	default:
