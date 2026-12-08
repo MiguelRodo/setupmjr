@@ -248,7 +248,7 @@ Options:
   -a, --auth <endpoint>              Store authentication for an endpoint.
   -p, --copilot-provider [provider]  Select provider for plain copilot. Defaults to github.
       --suffix <NAME>                Select a named OpenAI credential with -p openai.
-      --model <ID>                   OpenAI API model (default gpt-6.1-sol).
+      --model <ID>                   OpenAI API model (default gpt-6.2-sol).
       --effort <LEVEL>                OpenAI reasoning effort (default medium); alias --reasoning-effort.
   -c, --codex-provider [provider]    Switch Codex provider. Defaults to openai when omitted.
   -s, --subagent [subagent]          Configure opt-in subagent. Defaults to agy when omitted.
@@ -261,7 +261,7 @@ Examples:
   setupmjr agent -p d                Switch Copilot to DeepSeek
   setupmjr auth --openai             Store the default OpenAI API key
   setupmjr agent -p openai           Select OpenAI API for plain copilot
-  setupmjr agent -p openai --suffix PRO --model gpt-6.1-sol --effort high
+  setupmjr agent -p openai --suffix PRO --model gpt-6.2-sol --effort high
   setupmjr agent -p                  Switch Copilot back to GitHub-managed models
   setupmjr agent -c                  Switch Codex back to OpenAI/ChatGPT
   setupmjr agent -c d                Switch Codex to DeepSeek
@@ -276,7 +276,7 @@ func printAgentList() {
 Copilot providers:
   g, github, default   GitHub-managed Copilot models (default for -p)
   d, deepseek          DeepSeek Flash via DeepSeek's Anthropic-compatible endpoint
-  o, openai            OpenAI Responses API, configurable model/effort (default Sol 6.1/medium), key from environment or shared auth file
+  o, openai            OpenAI Responses API, configurable model/effort (default Sol 6.2/medium), key from environment or shared auth file
 
 Codex providers:
   o, openai, chatgpt   OpenAI/ChatGPT (default for -c)

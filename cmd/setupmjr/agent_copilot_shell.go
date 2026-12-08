@@ -83,7 +83,7 @@ EOF_SETUPMJR_OPENAI_NAMES
                 github) unset COPILOT_OFFLINE || return 1 ;;
             esac
             case "${SETUPMJR_COPILOT_ROUTE:-}" in
-                openai) command copilot --no-auto-update --model "${COPILOT_MODEL:-gpt-6.1-sol}" --reasoning-effort "${SETUPMJR_COPILOT_OPENAI_EFFORT:-medium}" "$@" ;;
+                openai) command copilot --no-auto-update --model "${COPILOT_MODEL:-gpt-6.2-sol}" --reasoning-effort "${SETUPMJR_COPILOT_OPENAI_EFFORT:-medium}" "$@" ;;
                 github|deepseek) command copilot --no-auto-update "$@" ;;
                 *) printf 'setupmjr: invalid Copilot provider selection; refusing to launch.\n' >&2; return 1 ;;
             esac
@@ -102,7 +102,7 @@ func configureCopilotOpenAIWithSuffix(home, suffix string) error {
 }
 
 const (
-	copilotOpenAIDefaultModel  = "gpt-6.1-sol"
+	copilotOpenAIDefaultModel  = "gpt-6.2-sol"
 	copilotOpenAIDefaultEffort = "medium"
 )
 
@@ -144,7 +144,7 @@ export COPILOT_PROVIDER_WIRE_API='responses'
 `
 	content += "export COPILOT_MODEL=" + shellQuote(model) + "\n"
 	content += "SETUPMJR_COPILOT_OPENAI_EFFORT=" + shellQuote(effort) + "\n"
-	if model == copilotOpenAIDefaultModel {
+	if model == "gpt-6.1-sol" || model == "gpt-6.2-sol" {
 		content += `export COPILOT_PROVIDER_MAX_PROMPT_TOKENS='272000'
 export COPILOT_PROVIDER_MAX_OUTPUT_TOKENS='128000'
 `
