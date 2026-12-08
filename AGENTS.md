@@ -57,3 +57,20 @@ Before adding or copying behaviour from one of those projects, inspect the canon
 - Keep diffs narrow and avoid unrelated cleanup.
 - Update documentation when user-visible commands, defaults, storage locations, or ownership boundaries change.
 - Do not silently broaden `setupmjr`'s responsibilities to solve a neighbouring repository's problem.
+
+## Development environment and validation
+
+The root Go module is authoritative for the minimum Go version; CI tests with stable Go on Linux, Windows and macOS. Copilot Actions setup is in `.github/workflows/copilot-setup-steps.yml`. Run from the repository root:
+
+```bash
+go test ./...
+go vet ./...
+go build -o /tmp/setupmjr-agent ./cmd/setupmjr
+shellcheck --severity=warning install-local.sh
+```
+
+Use gofmt on changed Go files. For release, authentication and terminal changes, consult `.github/workflows/test-suite.yml`, `test-installation.yml` and `test-git-auth.yml` for fixture-based checks (including `.github/scripts/test-release-workflow.sh`, `test-readme-pty.py` and `test-git-auth.sh`). Use temporary HOME/XDG paths and fake release assets; do not install over the agent's real tools, edit its real credentials or use actual secrets in tests. GoReleaser snapshot builds are for testing, not publishing. For Quarto changes run `quarto render` if available. Linux setup is not evidence of native Windows/macOS or HPC validation. Report the commands actually run and any skips or blocked checks.
+
+## Releases
+
+Use `.github/workflows/go-version-release.yml` and the canonical reusable action for release channels (including signed APT publication). Do not change a release version, create a tag, publish a package or bypass the release-publication checks unless explicitly requested. Documentation and agent setup changes alone do not warrant a product release.
