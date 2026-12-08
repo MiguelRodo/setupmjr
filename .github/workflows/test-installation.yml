@@ -61,6 +61,7 @@ jobs:
         run: |
           mkdir -p /tmp/installer-probe-release
           go build -o /tmp/installer-probe-release/setupmjr_linux_amd64 .github/testdata/installer-probe.go
+          (cd /tmp/installer-probe-release && sha256sum setupmjr_linux_amd64 > checksums.txt)
 
       - name: Verify local installer dependency dispatch
         env:
@@ -74,13 +75,14 @@ jobs:
             echo "Unexpected preinstalled repos executable masks dependency dispatch"
             exit 1
           fi
-          PATH="$probe_bin:$PATH" bash install-local.sh
+          SETUPMJR_INSTALL_DIR="$probe_bin" bash install-local.sh
           grep -Fx 'install --repos' "$SETUPMJR_INSTALLER_CALL_LOG"
 
       - name: Build fake release binary
         run: |
           mkdir -p /tmp/fake-release
           go build -o /tmp/fake-release/setupmjr_linux_amd64 ./cmd/setupmjr
+          (cd /tmp/fake-release && sha256sum setupmjr_linux_amd64 > checksums.txt)
 
       - name: Run local installation script
         env:
@@ -89,9 +91,95 @@ jobs:
           mkdir -p "$HOME/.local/bin"
           printf '#!/usr/bin/env bash\nexit 0\n' > "$HOME/.local/bin/repos"
           chmod +x "$HOME/.local/bin/repos"
-          export PATH="$HOME/.local/bin:$PATH"
+          random_bin="$RUNNER_TEMP/code-server/extensions/air/bundled/bin"
+          mkdir -p "$random_bin"
+          export PATH="$random_bin:$HOME/.local/bin:$PATH"
           bash install-local.sh
+          test ! -e "$random_bin/setupmjr"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Prefer conventional user bin directories already on PATH
+        env:
+          SETUPMJR_DOWNLOAD_BASE_URL: "file:///tmp/fake-release"
+        run: |
+          original_path="$PATH"
+          original_home="$HOME"
+          for scenario in bin dot-bin local-bin fallback; do
+            export HOME="$RUNNER_TEMP/user-bin-$scenario"
+            export XDG_STATE_HOME="$HOME/state"
+            mkdir -p "$HOME/editor/bundled/bin"
+            case "$scenario" in
+              bin) preferred="$HOME/bin" ;;
+              dot-bin) preferred="$HOME/.bin" ;;
+              local-bin|fallback) preferred="$HOME/.local/bin" ;;
+            esac
+            if [ "$scenario" = fallback ]; then
+              export PATH="$HOME/editor/bundled/bin:$original_home/.local/bin:$original_path"
+            else
+              mkdir -p "$preferred" "$HOME/.local/bin"
+              export PATH="$HOME/editor/bundled/bin:$preferred:$HOME/.local/bin:$original_home/.local/bin:$original_path"
+            fi
+            bash install-local.sh
+            test -x "$preferred/setupmjr"
+            test ! -e "$HOME/editor/bundled/bin/setupmjr"
+            test "$(cat "$XDG_STATE_HOME/setupmjr/install-dir")" = "$preferred"
+            if [ "$preferred" != "$HOME/.local/bin" ]; then test ! -e "$HOME/.local/bin/setupmjr"; fi
+          done
+
+      - name: Reject invalid release checksums without replacing installed binary
+        env:
+          SETUPMJR_DOWNLOAD_BASE_URL: "file:///tmp/fake-release"
+        run: |
+          target="$HOME/.local/bin/setupmjr"
+          before="$(sha256sum "$target")"
+          for scenario in missing malformed mismatch duplicate; do
+            case "$scenario" in
+              missing) rm -f /tmp/fake-release/checksums.txt ;;
+              malformed) echo "invalid  setupmjr_linux_amd64" > /tmp/fake-release/checksums.txt ;;
+              mismatch) printf "%064d  setupmjr_linux_amd64\n" 0 > /tmp/fake-release/checksums.txt ;;
+              duplicate) (cd /tmp/fake-release && sha256sum setupmjr_linux_amd64 setupmjr_linux_amd64 > checksums.txt) ;;
+            esac
+            if bash install-local.sh; then echo "Accepted $scenario checksum"; exit 1; fi
+            test "$(sha256sum "$target")" = "$before"
+          done
+
+      - name: Verify GitHub release metadata and pinned download
+        env:
+          SETUPMJR_INSTALL_DIR: "${{ runner.temp }}/metadata-install"
+          XDG_STATE_HOME: "${{ runner.temp }}/metadata-state"
+        run: |
+          unset SETUPMJR_DOWNLOAD_BASE_URL
+          export FIXTURE_BIN=/tmp/fake-release/setupmjr_linux_amd64
+          export FIXTURE_DIGEST="$(sha256sum "$FIXTURE_BIN" | awk '{print $1}')"
+          export REQUEST_LOG="$RUNNER_TEMP/metadata-requests.log"
+          curl() {
+            local url="$2" out="$4" digest
+            printf '%s\n' "$url" >> "$REQUEST_LOG"
+            case "$url" in
+              https://api.github.com/repos/MiguelRodo/setupmjr/releases/latest)
+                case "$SCENARIO" in
+                  missing) digest="" ;;
+                  mismatch) digest="sha256:$(printf "%064d" 0)" ;;
+                  *) digest="sha256:$FIXTURE_DIGEST" ;;
+                esac
+                printf '{"tag_name":"v0.12.3","assets":[{"name":"setupmjr_linux_amd64","digest":"%s"}]}\n' "$digest" > "$out"
+                ;;
+              https://github.com/MiguelRodo/setupmjr/releases/download/v0.12.3/setupmjr_linux_amd64)
+                cp "$FIXTURE_BIN" "$out" ;;
+              *) echo "Unexpected request: $url" >&2; return 1 ;;
+            esac
+          }
+          export -f curl
+          export SCENARIO=valid
+          bash install-local.sh
+          target="$SETUPMJR_INSTALL_DIR/setupmjr"
+          test "$(sha256sum "$target" | awk '{print $1}')" = "$FIXTURE_DIGEST"
+          grep -Fx "https://github.com/MiguelRodo/setupmjr/releases/download/v0.12.3/setupmjr_linux_amd64" "$REQUEST_LOG"
+          for SCENARIO in missing mismatch; do
+            export SCENARIO
+            if bash install-local.sh; then echo "Accepted $SCENARIO digest"; exit 1; fi
+            test "$(sha256sum "$target" | awk '{print $1}')" = "$FIXTURE_DIGEST"
+          done
 
       - name: Verify local installation
         run: |
@@ -163,6 +251,8 @@ jobs:
           $env:GOOS = "windows"
           $env:GOARCH = "amd64"
           go build -o (Join-Path $probeRelease "setupmjr_windows_amd64.exe") .github/testdata/installer-probe.go
+          $hash = (Get-FileHash (Join-Path $probeRelease "setupmjr_windows_amd64.exe")).Hash
+          Set-Content -LiteralPath (Join-Path $probeRelease "checksums.txt") -Value "$hash  setupmjr_windows_amd64.exe" -Encoding ascii
 
       - name: Verify Windows installer dependency dispatch
         shell: pwsh
@@ -177,7 +267,7 @@ jobs:
           $env:SETUPMJR_DOWNLOAD_BASE_URL = "file:///$($probeRelease -replace '\\', '/')"
           $env:SETUPMJR_INSTALLER_CALL_LOG = Join-Path $env:TEMP "windows-installer-call.log"
           $env:LOCALAPPDATA = Join-Path $env:TEMP "installer-probe-state"
-          .\install.ps1
+          .\install.ps1 -InstallDir $installDir
           $call = (Get-Content -LiteralPath $env:SETUPMJR_INSTALLER_CALL_LOG -Raw).Trim()
           if ($call -ne "install --repos") {
             throw "Unexpected setupmjr dependency call: $call"
@@ -191,6 +281,8 @@ jobs:
           $env:GOOS = "windows"
           $env:GOARCH = "amd64"
           go build -o (Join-Path $fakeRelease "setupmjr_windows_amd64.exe") ./cmd/setupmjr
+          $hash = (Get-FileHash (Join-Path $fakeRelease "setupmjr_windows_amd64.exe")).Hash
+          Set-Content -LiteralPath (Join-Path $fakeRelease "checksums.txt") -Value "$hash  setupmjr_windows_amd64.exe" -Encoding ascii
 
       - name: Run install.ps1
         shell: pwsh
@@ -198,10 +290,51 @@ jobs:
           $installDir = Join-Path $env:USERPROFILE ".local\bin"
           New-Item -ItemType Directory -Path $installDir -Force | Out-Null
           Set-Content -LiteralPath (Join-Path $installDir "repos.cmd") -Value "@exit /b 0" -Encoding ascii
-          $env:Path = "$installDir;$env:Path"
+          $randomBin = Join-Path $env:TEMP "editor-extension\bundled\bin"
+          New-Item -ItemType Directory -Path $randomBin -Force | Out-Null
+          $env:Path = "$randomBin;$installDir;$env:Path"
           $fakeRelease = Join-Path $env:TEMP "fake-release"
           $env:SETUPMJR_DOWNLOAD_BASE_URL = "file:///$($fakeRelease -replace '\\', '/')"
           .\install.ps1
+          if (Test-Path (Join-Path $randomBin "setupmjr.exe")) { throw "Installed into unrelated PATH directory" }
+
+      - name: Prefer conventional Windows user bin directories on PATH
+        shell: pwsh
+        run: |
+          $originalPath = $env:Path
+          $fakeRelease = Join-Path $env:TEMP "fake-release"
+          $env:SETUPMJR_DOWNLOAD_BASE_URL = "file:///$($fakeRelease -replace '\\', '/')"
+          $env:LOCALAPPDATA = Join-Path $env:TEMP "user-bin-test-state"
+          $randomBin = Join-Path $env:TEMP "editor-extension\bundled\bin"
+          foreach ($name in @("bin", ".bin")) {
+            $preferred = Join-Path $HOME $name
+            New-Item -ItemType Directory -Path $preferred -Force | Out-Null
+            $fallbackBin = Join-Path $HOME ".local\bin"
+            $env:Path = "$randomBin;$preferred;$fallbackBin;$originalPath"
+            .\install.ps1
+            if (-not (Test-Path -LiteralPath (Join-Path $preferred "setupmjr.exe") -PathType Leaf)) { throw "Preferred user bin directory was ignored: $preferred" }
+            if ((Get-Content (Join-Path $env:LOCALAPPDATA "setupmjr\install-dir.txt") -TotalCount 1) -ne $preferred) { throw "Wrong recorded installation directory" }
+            Remove-Item -LiteralPath (Join-Path $preferred "setupmjr.exe") -Force
+          }
+
+      - name: Reject missing or incorrect Windows checksums
+        shell: pwsh
+        run: |
+          $target = Join-Path $env:USERPROFILE ".local\bin\setupmjr.exe"
+          $before = (Get-FileHash $target).Hash
+          $fakeRelease = Join-Path $env:TEMP "fake-release"
+          $env:SETUPMJR_DOWNLOAD_BASE_URL = "file:///$($fakeRelease -replace '\\', '/')"
+          $manifest = Join-Path $fakeRelease "checksums.txt"
+          foreach ($scenario in @("missing", "mismatch", "duplicate")) {
+            switch ($scenario) {
+              missing { Remove-Item $manifest }
+              mismatch { Set-Content $manifest "$('0' * 64)  setupmjr_windows_amd64.exe" }
+              duplicate { Set-Content $manifest @("$before  setupmjr_windows_amd64.exe", "$before  setupmjr_windows_amd64.exe") }
+            }
+            $rejected = $false
+            try { .\install.ps1 } catch { $rejected = $true }
+            if (-not $rejected -or (Get-FileHash $target).Hash -ne $before) { throw "Checksum failure was not safe: $scenario" }
+          }
 
       - name: Verify Windows installation
         shell: pwsh
