@@ -4,11 +4,14 @@ import (
 	"fmt"
 	"os"
 	"strings"
+
+	"github.com/MiguelRodo/setupmjr/internal/auth"
+	"github.com/MiguelRodo/setupmjr/internal/gitcmd"
 )
 
 // This non-secret selection is sourced inside a subshell on every invocation.
 // Clear stale helpers/tokens/headers as well as endpoints before selecting a route.
-const copilotCleanEnvironment = `unset SETUPMJR_COPILOT_ROUTE
+const copilotCleanEnvironment = `unset SETUPMJR_COPILOT_ROUTE SETUPMJR_COPILOT_OPENAI_SUFFIX
 unset COPILOT_PROVIDER_TYPE
 unset COPILOT_PROVIDER_BASE_URL
 unset COPILOT_PROVIDER_API_KEY
@@ -43,6 +46,17 @@ else
             fi
             unset SETUPMJR_COPILOT_ROUTE
             . "$HOME/.config/setupmjr/agent/copilot.env" || return 1
+            # Strip all shared OpenAI credential exports before probes and launch.
+            # Only the selected provider key is passed to the API process.
+            _setupmjr_openai_names="$(env | sed -n 's/^\(OPENAI_API_KEY_[A-Z0-9_][A-Z0-9_]*\)=.*/\1/p')" || return 1
+            while IFS= read -r _setupmjr_openai_name; do
+                if [ -n "$_setupmjr_openai_name" ]; then
+                    unset "$_setupmjr_openai_name" || return 1
+                fi
+            done <<EOF_SETUPMJR_OPENAI_NAMES
+$_setupmjr_openai_names
+EOF_SETUPMJR_OPENAI_NAMES
+            unset OPENAI_API_KEY OPENAI_KEY DEEPSEEK_API_KEY
             function _setupmjr_copilot_help {
                 (
                     unset COPILOT_PROVIDER_API_KEY OPENAI_API_KEY OPENAI_KEY DEEPSEEK_API_KEY
@@ -90,6 +104,15 @@ fi
 `
 
 func configureCopilotOpenAI(home string) error {
+	return configureCopilotOpenAIWithSuffix(home, "")
+}
+
+func configureCopilotOpenAIWithSuffix(home, suffix string) error {
+	suffix, err := auth.NormalizeSuffix(suffix)
+	if err != nil {
+		return err
+	}
+	envVar, filename := auth.OpenAICredential(suffix)
 	content := copilotCleanEnvironment + `# Managed by setupmjr. OpenAI API is the active Copilot model provider.
 SETUPMJR_COPILOT_ROUTE=openai
 export COPILOT_PROVIDER_TYPE='openai'
@@ -98,21 +121,35 @@ export COPILOT_PROVIDER_WIRE_API='responses'
 export COPILOT_MODEL='gpt-6.1-sol'
 export COPILOT_PROVIDER_MAX_PROMPT_TOKENS='272000'
 export COPILOT_PROVIDER_MAX_OUTPUT_TOKENS='128000'
-case "${OPENAI_API_KEY:-}" in
-    *[![:space:]]*) export COPILOT_PROVIDER_API_KEY="$OPENAI_API_KEY" ;;
-    *) case "${OPENAI_KEY:-}" in
-        *[![:space:]]*) export COPILOT_PROVIDER_API_KEY="$OPENAI_KEY" ;;
-        *) printf 'OpenAI key missing; export OPENAI_API_KEY or OPENAI_KEY in this terminal. No fallback to Copilot allowances.\n' >&2; return 1 ;;
-    esac ;;
-esac
 `
+	content += "SETUPMJR_COPILOT_OPENAI_SUFFIX=" + suffix + "\n"
+	content += fmt.Sprintf(`case "${%s:-}" in
+    *[![:space:]]*) export COPILOT_PROVIDER_API_KEY="$%s" ;;
+esac
+`, envVar, envVar)
+	if suffix == "" {
+		content += `if [ -z "${COPILOT_PROVIDER_API_KEY:-}" ]; then
+    case "${OPENAI_KEY:-}" in
+        *[![:space:]]*) export COPILOT_PROVIDER_API_KEY="$OPENAI_KEY" ;;
+    esac
+fi
+`
+	}
+	content += fmt.Sprintf(`if [ -z "${COPILOT_PROVIDER_API_KEY:-}" ] && [ -f "$HOME/.config/setupmjr/auth/%s" ] && [ ! -L "$HOME/.config/setupmjr/auth/%s" ] && [ -r "$HOME/.config/setupmjr/auth/%s" ]; then
+    COPILOT_PROVIDER_API_KEY="$(cat "$HOME/.config/setupmjr/auth/%s")" || return 1
+    export COPILOT_PROVIDER_API_KEY
+fi
+case "${COPILOT_PROVIDER_API_KEY:-}" in
+    ""|*[[:space:]]*) printf 'OpenAI key missing or invalid; configure the selected key with setupmjr auth --openai (and the selected --suffix if any). No fallback to Copilot allowances.\n' >&2; return 1 ;;
+esac
+`, filename, filename, filename, filename)
 	if err := writeCopilotEnv(home, content); err != nil {
 		return err
 	}
 	if err := wireCopilotEnv(home); err != nil {
 		return err
 	}
-	fmt.Println("Copilot provider selected: OpenAI API, Responses, Sol 6.1 (medium). No credential was stored.")
+	fmt.Println("Copilot provider selected: OpenAI API, Responses, Sol 6.1 (medium). No credential was changed.")
 	printCopilotShellInstructions()
 	return nil
 }
@@ -124,10 +161,37 @@ func printCopilotShellInstructions() {
 	fmt.Println("Configured route/status: setupmjr agent copilot-status (actual API billing is not verified).")
 }
 
+// Older managed selections predate suffix support and select the default key.
+func currentCopilotOpenAISuffix(home string) (string, error) {
+	content, err := os.ReadFile(copilotEnvPath(home))
+	if err != nil {
+		return "", err
+	}
+	for _, line := range strings.Split(string(content), "\n") {
+		if value, ok := strings.CutPrefix(line, "SETUPMJR_COPILOT_OPENAI_SUFFIX="); ok {
+			suffix, err := auth.NormalizeSuffix(value)
+			if err != nil || suffix != value {
+				return "", fmt.Errorf("invalid OpenAI credential suffix")
+			}
+			return suffix, nil
+		}
+	}
+	return "", nil
+}
+
 func copilotKeyPresent(home, provider string) bool {
 	switch provider {
 	case "openai":
-		return strings.TrimSpace(os.Getenv("OPENAI_API_KEY")) != "" || strings.TrimSpace(os.Getenv("OPENAI_KEY")) != ""
+		suffix, err := currentCopilotOpenAISuffix(home)
+		if err != nil {
+			return false
+		}
+		envVar, filename := auth.OpenAICredential(suffix)
+		if strings.TrimSpace(os.Getenv(envVar)) != "" || (suffix == "" && strings.TrimSpace(os.Getenv("OPENAI_KEY")) != "") {
+			return true
+		}
+		info, err := os.Lstat(gitcmd.TokenPath(home, filename))
+		return err == nil && info.Mode().IsRegular() && info.Size() > 0
 	case "deepseek":
 		if strings.TrimSpace(os.Getenv("DEEPSEEK_API_KEY")) != "" {
 			return true
@@ -145,6 +209,13 @@ func printCopilotStatus(home string) {
 	switch provider {
 	case "openai":
 		fmt.Println("Endpoint: https://api.openai.com/v1; wire API: responses; model: gpt-6.1-sol; reasoning: medium")
+		if suffix, err := currentCopilotOpenAISuffix(home); err != nil {
+			fmt.Println("OpenAI credential suffix: invalid or unreadable")
+		} else if suffix == "" {
+			fmt.Println("OpenAI credential suffix: (default)")
+		} else {
+			fmt.Printf("OpenAI credential suffix: %s\n", suffix)
+		}
 	case "deepseek":
 		fmt.Printf("Endpoint: %s; wire API: anthropic; model: %s\n", copilotDeepSeekBaseURL, copilotDeepSeekModel)
 	case "github":

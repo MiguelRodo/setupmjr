@@ -45,3 +45,12 @@ func TestParseS3AuthArgs(t *testing.T) {
 		}
 	}
 }
+
+func TestParseOpenAIAuthArgs(t *testing.T) {
+	for _, service := range []string{"--openai", "openai"} {
+		opts, help, err := parseAuthArgs([]string{service, "--suffix", "PRO"})
+		if err != nil || help || !opts.OpenAI || opts.Suffix != "PRO" || opts.GitHub || opts.HF || opts.Zenodo || opts.S3 {
+			t.Fatalf("unexpected OpenAI options: %+v, help=%v, err=%v", opts, help, err)
+		}
+	}
+}

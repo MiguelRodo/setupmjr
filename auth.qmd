@@ -3,12 +3,12 @@ title: "auth"
 toc: true
 ---
 
-The `auth` subcommand configures authentication for GitHub, Hugging Face, Zenodo, and S3-compatible object storage across WSL, HPC, local Dev Containers, and GitHub Codespaces.
+The `auth` subcommand configures authentication for GitHub, Hugging Face, Zenodo, OpenAI, and S3-compatible object storage across WSL, HPC, local Dev Containers, and GitHub Codespaces.
 
 ## Command
 
 ```text
-setupmjr auth [--env <wsl|hpc|devcontainer|codespace>] [--suffix <NAME>] [-g|--github] [-f|--hf] [-z|--zenodo] [--s3 [--profile NAME]] [-ghz] [--non-interactive] [--system|--local] [gh|hf|zenodo|s3 ...]
+setupmjr auth [--env <wsl|hpc|devcontainer|codespace>] [--suffix <NAME>] [-g|--github] [-f|--hf] [-z|--zenodo] [--openai] [--s3 [--profile NAME]] [-ghz] [--non-interactive] [--system|--local] [gh|hf|zenodo|openai|s3 ...]
 ```
 
 If no service flag is specified, the three token services (GitHub, Hugging Face, and Zenodo) are offered (pressing Enter on an empty prompt skips that service in interactive mode; missing tokens are skipped in non-interactive mode).
@@ -32,7 +32,21 @@ Use `--suffix <NAME>` for project-scoped tokens (for example, `setupmjr auth --h
 
 ## Non-interactive mode
 
-Pass `--non-interactive` (or run without a TTY) to skip prompts and read tokens from existing environment variables (`GITHUB_PAT`, `GH_TOKEN`, `GITHUB_TOKEN`, `HF_TOKEN`, `HF_PAT`, `ZENODO_TOKEN`) or existing `~/.config/setupmjr/auth/*.token` files.
+Pass `--non-interactive` (or run without a TTY) to skip prompts and read tokens from existing environment variables (`GITHUB_PAT`, `GH_TOKEN`, `GITHUB_TOKEN`, `HF_TOKEN`, `HF_PAT`, `ZENODO_TOKEN`, `OPENAI_API_KEY`, `OPENAI_KEY`, or the relevant suffixed variable) or existing `~/.config/setupmjr/auth/*.token` files.
+
+## OpenAI API keys (`--openai`) {#openai-auth}
+
+```bash
+setupmjr auth --openai
+setupmjr auth --openai --suffix PRO
+setupmjr auth --openai --suffix RESEARCH
+```
+
+OpenAI is opt-in. Use a project API key from the organisation that should pay for requests. The command follows the shared token convention: `~/.config/setupmjr/auth/openai.token` or `openai_pro.token`, with private POSIX permissions (`0700` directory, `0600` file). It reuses the selected environment variable (`OPENAI_API_KEY` or `OPENAI_API_KEY_PRO`), then the corresponding file, otherwise prompts without echoing. The unsuffixed credential also accepts `OPENAI_KEY`. In non-interactive mode a missing selected credential is an error. Named credentials never fall back to the default key.
+
+Managed Bash/Zsh login blocks load `OPENAI_API_KEY` or `OPENAI_API_KEY_<SUFFIX>` in new shells when not already set. The key is stored only in the protected file, not embedded in startup scripts. Existing exported values take precedence; clear stale variables and restart shells when changing keys. The unsuffixed export may be picked up by other OpenAI clients; use a named suffix to keep a Copilot-specific key separate.
+
+Authentication does not change the selected Copilot provider. Use `setupmjr agent -p openai --suffix PRO` (or omit `--suffix` for the default key), then ordinary `copilot`. See [Copilot provider setup](agent.qmd#copilot-openai-quickstart).
 
 ## S3-compatible storage (`--s3`)
 

@@ -108,7 +108,7 @@ Commands:
   git
   git profile
   git auth [text|cache|mngr] [--system|--local] [--remove]
-  auth [--env <wsl|hpc|devcontainer|codespace>] [--suffix <NAME>] [-g|--github] [-f|--hf] [-z|--zenodo] [--s3 [--profile NAME]] [-ghz] [--non-interactive] [--system|--local]
+  auth [--env <wsl|hpc|devcontainer|codespace>] [--suffix <NAME>] [-g|--github] [-f|--hf] [-z|--zenodo] [--openai] [--s3 [--profile NAME]] [-ghz] [--non-interactive] [--system|--local]
   repo readme
   repo devcontainer [--repo <owner/repo>@<branch>] [--build]
   repo action <action-name>
@@ -256,9 +256,9 @@ func handleAuth(args []string) error {
 	}
 	if showHelp {
 		fmt.Println(`Usage:
-  setupmjr auth [--env <wsl|hpc|devcontainer|codespace>] [--suffix <NAME>] [-g|--github] [-f|--hf] [-z|--zenodo] [--s3 [--profile NAME]] [-ghz] [--non-interactive] [--system|--local] [gh|hf|zenodo|s3 ...]
+  setupmjr auth [--env <wsl|hpc|devcontainer|codespace>] [--suffix <NAME>] [-g|--github] [-f|--hf] [-z|--zenodo] [--openai] [--s3 [--profile NAME]] [-ghz] [--non-interactive] [--system|--local] [gh|hf|zenodo|openai|s3 ...]
 
-Configure authentication for GitHub, Hugging Face, Zenodo, and S3.
+Configure authentication for GitHub, Hugging Face, Zenodo, OpenAI, and S3.
 Use --suffix <NAME> for project-scoped tokens (e.g. --hf --suffix PROJR -> HF_TOKEN_PROJR).
 Use --s3 --profile NAME to save AWS-compatible credentials (default profile: default).
 If no service flag is specified, only GitHub, Hugging Face, and Zenodo are offered (blank skips in interactive mode).`)
@@ -286,6 +286,8 @@ func parseAuthArgs(args []string) (auth.Options, bool, error) {
 			opts.HF = true
 		case arg == "--zenodo":
 			opts.Zenodo = true
+		case arg == "--openai":
+			opts.OpenAI = true
 		case arg == "--s3":
 			opts.S3 = true
 		case arg == "--profile":
@@ -336,10 +338,12 @@ func parseAuthArgs(args []string) (auth.Options, bool, error) {
 				opts.HF = true
 			case "zen", "zenodo":
 				opts.Zenodo = true
+			case "openai":
+				opts.OpenAI = true
 			case "s3":
 				opts.S3 = true
 			default:
-				return opts, false, fmt.Errorf("unknown auth service: %s (expected github, hf, zenodo, or s3)", arg)
+				return opts, false, fmt.Errorf("unknown auth service: %s (expected github, hf, zenodo, openai, or s3)", arg)
 			}
 		default:
 			return opts, false, fmt.Errorf("unknown auth flag: %s", arg)
