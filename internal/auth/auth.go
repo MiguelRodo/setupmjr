@@ -454,13 +454,19 @@ func setupOpenAI(home, suffix string, interactive bool) error {
 	// Disable shell tracing while reading/exporting the credential, restoring it afterwards.
 	block := fmt.Sprintf(`case $- in *x*) set +x; _setupmjr_openai_trace=1 ;; *) _setupmjr_openai_trace=0 ;; esac
 if [ -z "${%s:-}" ] && [ -f "$HOME/.config/setupmjr/auth/%s" ] && [ ! -L "$HOME/.config/setupmjr/auth/%s" ] && [ -r "$HOME/.config/setupmjr/auth/%s" ]; then
-    _setupmjr_openai_token="$(cat "$HOME/.config/setupmjr/auth/%s")"
+    _setupmjr_openai_token="$(cat "$HOME/.config/setupmjr/auth/%s")" || _setupmjr_openai_token=""
     if [ -n "$_setupmjr_openai_token" ]; then
         export %s="$_setupmjr_openai_token"
     fi
     unset _setupmjr_openai_token
 fi
 if [ "$_setupmjr_openai_trace" = 1 ]; then unset _setupmjr_openai_trace; set -x; else unset _setupmjr_openai_trace; fi`, tokVar, filename, filename, filename, filename, tokVar)
+	if suffix == "" {
+		// Preserve the legacy alias before falling back to the stored default key.
+		block = strings.Replace(block, "\n", "\n"+`if [ -z "${OPENAI_API_KEY:-}" ] && [ -n "${OPENAI_KEY:-}" ]; then
+    export OPENAI_API_KEY="$OPENAI_KEY"
+fi`+"\n", 1)
+	}
 	if err := wireTokenBlock(home, startMarker, endMarker, block); err != nil {
 		return err
 	}

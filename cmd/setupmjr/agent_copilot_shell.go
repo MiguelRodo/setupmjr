@@ -157,6 +157,7 @@ esac
 func printCopilotShellInstructions() {
 	fmt.Println("Only if this is your first setup in an already-open Bash/Zsh terminal: source ~/.config/setupmjr/agent/copilot.sh")
 	fmt.Println("No sourcing is needed after provider switches. New terminals load the integration automatically.")
+	fmt.Println("After upgrading setupmjr from an older Copilot integration, open a new terminal once to load the updated function.")
 	fmt.Println("Run copilot normally; the next invocation uses the selected provider.")
 	fmt.Println("Configured route/status: setupmjr agent copilot-status (actual API billing is not verified).")
 }

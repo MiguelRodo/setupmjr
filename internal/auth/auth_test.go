@@ -250,6 +250,11 @@ func TestSetupOpenAISharedCredentials(t *testing.T) {
 				if out, err := cmd.CombinedOutput(); err != nil {
 					t.Fatalf("loader failed: %v (%s)", err, out)
 				}
+				cmd = exec.Command("bash", "--noprofile", "--norc", "-c", `. "$1"; test "$OPENAI_API_KEY" = fake-alias && test "$OPENAI_API_KEY_PRO" = fake-pro-key`, "_", path)
+				cmd.Env = []string{"HOME=" + home, "PATH=" + os.Getenv("PATH"), "OPENAI_KEY=fake-alias"}
+				if out, err := cmd.CombinedOutput(); err != nil {
+					t.Fatalf("alias precedence failed: %v (%s)", err, out)
+				}
 			}
 		}
 	}
