@@ -43,18 +43,13 @@ func TestPlainCopilotAllProviderSwitches(t *testing.T) {
 set -eu
 for expected do :; done
 test "${COPILOT_PROVIDERS_CONFIG:-}" = /dev/null
-test -z "${COPILOT_PROVIDER_BEARER_TOKEN:-}${COPILOT_PROVIDER_API_KEY_COMMAND:-}${COPILOT_PROVIDER_HEADERS:-}${COPILOT_PROVIDER_TRANSPORT:-}${OPENAI_ORG_ID:-}${OPENAI_PROJECT_ID:-}${OPENAI_BASE_URL:-}"
+test -z "${COPILOT_PROVIDER_BEARER_TOKEN:-}${COPILOT_PROVIDER_API_KEY_COMMAND:-}${COPILOT_PROVIDER_HEADERS:-}${COPILOT_PROVIDER_TRANSPORT:-}${COPILOT_PROVIDER_VISION:-}${COPILOT_PROVIDER_FUTURE_OVERRIDE:-}${OPENAI_ORG_ID:-}${OPENAI_PROJECT_ID:-}${OPENAI_BASE_URL:-}"
 test -z "${OPENAI_API_KEY:-}${OPENAI_KEY:-}${OPENAI_API_KEY_PRO:-}${OPENAI_API_KEY_RESEARCH:-}${DEEPSEEK_API_KEY:-}"
-case "$expected" in
-providers|--help)
-    test -z "${COPILOT_PROVIDER_API_KEY:-}"
-    if [ "${SETUPMJR_FAKE_UNSUPPORTED:-}" = 1 ]; then printf unsupported; else
-        printf '%s\n' '--model --reasoning-effort --no-auto-update COPILOT_PROVIDER_TYPE COPILOT_PROVIDER_BASE_URL COPILOT_PROVIDER_API_KEY COPILOT_PROVIDER_WIRE_API responses'
-    fi
-    exit 0 ;;
-esac
+# Any runtime help probe is a regression.
+case "$expected" in providers|providers-env|--help) exit 40 ;; esac
 case "$expected" in
 openai)
+    test "$COPILOT_OFFLINE" = true
     test "$COPILOT_PROVIDER_TYPE" = openai
     test "$COPILOT_PROVIDER_BASE_URL" = https://api.openai.com/v1
     test "$COPILOT_PROVIDER_WIRE_API" = responses
@@ -64,6 +59,7 @@ openai)
     test "$4" = --reasoning-effort && test "$5" = medium
     ;;
 deepseek)
+    test "$COPILOT_OFFLINE" = true
     test "$COPILOT_PROVIDER_TYPE" = anthropic
     test "$COPILOT_PROVIDER_BASE_URL" = https://api.deepseek.com/anthropic
     test "$COPILOT_PROVIDER_API_KEY" = fake-deepseek-key
@@ -71,6 +67,7 @@ deepseek)
     test -z "${COPILOT_PROVIDER_WIRE_API:-}"
     ;;
 github)
+    test -z "${COPILOT_OFFLINE:-}"
     test -z "${COPILOT_PROVIDER_TYPE:-}${COPILOT_PROVIDER_BASE_URL:-}${COPILOT_PROVIDER_API_KEY:-}${COPILOT_MODEL:-}${COPILOT_PROVIDER_WIRE_API:-}"
     ;;
 *) exit 31 ;;
@@ -97,9 +94,6 @@ cp "$HOME/openai.env" "$HOME/.config/setupmjr/agent/copilot.env"
 set -x
 copilot openai
 set +x
-export SETUPMJR_FAKE_UNSUPPORTED=1
-if copilot openai; then exit 35; fi
-unset SETUPMJR_FAKE_UNSUPPORTED
 unset OPENAI_API_KEY OPENAI_KEY
 if copilot openai; then exit 32; fi
 cp "$HOME/deepseek.env" "$HOME/.config/setupmjr/agent/copilot.env"
@@ -114,6 +108,7 @@ if copilot github; then exit 34; fi
 		"OPENAI_KEY=fake-openai-key", "OPENAI_API_KEY_PRO=fake-pro-key", "OPENAI_API_KEY_RESEARCH=fake-research-key", "DEEPSEEK_API_KEY=fake-deepseek-key", "COPILOT_PROVIDER_BASE_URL=parent-stale-endpoint",
 		"COPILOT_PROVIDER_API_KEY=parent-stale-key", "COPILOT_PROVIDER_BEARER_TOKEN=stale", "COPILOT_PROVIDER_API_KEY_COMMAND=stale",
 		"COPILOT_PROVIDER_HEADERS=stale", "COPILOT_PROVIDER_TRANSPORT=websockets", "COPILOT_PROVIDERS_CONFIG=stale",
+		"COPILOT_OFFLINE=true", "COPILOT_PROVIDER_VISION=true", "COPILOT_PROVIDER_FUTURE_OVERRIDE=stale",
 		"OPENAI_ORG_ID=stale", "OPENAI_PROJECT_ID=stale", "OPENAI_BASE_URL=stale")
 	output, err := cmd.CombinedOutput()
 	if err != nil {
@@ -139,7 +134,7 @@ func copilotShellTestEnvironment() []string {
 	var env []string
 	for _, entry := range os.Environ() {
 		name, _, _ := strings.Cut(entry, "=")
-		if strings.HasPrefix(name, "COPILOT_PROVIDER") || strings.HasPrefix(name, "OPENAI_") || name == "DEEPSEEK_API_KEY" || name == "SETUPMJR_COPILOT_WRAPPER" || name == "SETUPMJR_COPILOT_ROUTE" || name == "SETUPMJR_FAKE_UNSUPPORTED" {
+		if strings.HasPrefix(name, "COPILOT_PROVIDER") || strings.HasPrefix(name, "OPENAI_") || name == "DEEPSEEK_API_KEY" || name == "SETUPMJR_COPILOT_WRAPPER" || name == "SETUPMJR_COPILOT_ROUTE" || name == "COPILOT_OFFLINE" {
 			continue
 		}
 		env = append(env, entry)
@@ -215,11 +210,14 @@ func TestCopilotOpenAISuffixUsesOnlySelectedCredential(t *testing.T) {
 		t.Skip("Bash unavailable")
 	}
 	home := t.TempDir()
-	if err := configureCopilotOpenAIWithSuffix(home, "pro"); err != nil {
+	if err := configureCopilotOpenAISelection(home, "pro", "gpt-example", "high"); err != nil {
 		t.Fatal(err)
 	}
 	if got, err := currentCopilotOpenAISuffix(home); err != nil || got != "PRO" {
 		t.Fatalf("suffix = %q, err = %v", got, err)
+	}
+	if model, effort, err := currentCopilotOpenAIOptions(home); err != nil || model != "gpt-example" || effort != "high" {
+		t.Fatalf("model = %q, effort = %q, err = %v", model, effort, err)
 	}
 	authDir := filepath.Join(home, ".config", "setupmjr", "auth")
 	if err := os.MkdirAll(authDir, 0700); err != nil {
@@ -237,10 +235,14 @@ func TestCopilotOpenAISuffixUsesOnlySelectedCredential(t *testing.T) {
 	fake := `#!/bin/sh
 set -eu
 test -z "${OPENAI_API_KEY:-}${OPENAI_KEY:-}${OPENAI_API_KEY_PRO:-}${OPENAI_API_KEY_RESEARCH:-}"
-case "$*" in
-    *"help providers"*|*"--help"*) test -z "${COPILOT_PROVIDER_API_KEY:-}"; printf '%s\n' '--model --reasoning-effort --no-auto-update COPILOT_PROVIDER_TYPE COPILOT_PROVIDER_BASE_URL COPILOT_PROVIDER_API_KEY COPILOT_PROVIDER_WIRE_API responses' ;;
-    *) test "$COPILOT_PROVIDER_API_KEY" = "$EXPECTED_KEY"; printf 'OK\n' ;;
-esac
+test "$COPILOT_OFFLINE" = true
+test "$COPILOT_PROVIDERS_CONFIG" = /dev/null
+test "$COPILOT_PROVIDER_API_KEY" = "$EXPECTED_KEY"
+test "$COPILOT_MODEL" = gpt-example
+test -z "${COPILOT_PROVIDER_MAX_PROMPT_TOKENS:-}${COPILOT_PROVIDER_MAX_OUTPUT_TOKENS:-}"
+test "$2" = --model && test "$3" = gpt-example
+test "$4" = --reasoning-effort && test "$5" = high
+printf 'OK\n'
 `
 	if err := os.WriteFile(filepath.Join(bin, "copilot"), []byte(fake), 0700); err != nil {
 		t.Fatal(err)

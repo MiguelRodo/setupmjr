@@ -14,6 +14,8 @@ type agentOptions struct {
 	codexProvider   string
 	copilotProvider string
 	copilotSuffix   string
+	copilotModel    string
+	copilotEffort   string
 	subagent        string
 	authEndpoint    string
 	showConfig      bool
@@ -64,7 +66,7 @@ func handleAgent(args []string) error {
 	}
 	if opts.copilotProvider != "" {
 		if opts.copilotProvider == "openai" {
-			if err := configureCopilotOpenAIWithSuffix(home, opts.copilotSuffix); err != nil {
+			if err := configureCopilotOpenAISelection(home, opts.copilotSuffix, opts.copilotModel, opts.copilotEffort); err != nil {
 				return err
 			}
 		} else if err := switchCopilotProvider(home, opts.copilotProvider); err != nil {
@@ -139,6 +141,16 @@ func parseAgentArgs(args []string) (agentOptions, error) {
 				return agentOptions{}, err
 			}
 			opts.copilotProvider = normalised
+		case "--model", "--effort", "--reasoning-effort":
+			if i+1 >= len(args) || args[i+1] == "" || strings.HasPrefix(args[i+1], "-") {
+				return agentOptions{}, fmt.Errorf("%s requires a value", arg)
+			}
+			i++
+			if arg == "--model" {
+				opts.copilotModel = args[i]
+			} else {
+				opts.copilotEffort = args[i]
+			}
 		case "--suffix":
 			if i+1 >= len(args) || strings.HasPrefix(args[i+1], "-") {
 				return agentOptions{}, fmt.Errorf("--suffix requires a name")
@@ -185,6 +197,16 @@ func parseAgentArgs(args []string) (agentOptions, error) {
 	if suffixSpecified && opts.copilotProvider != "openai" {
 		return agentOptions{}, fmt.Errorf("--suffix requires --copilot-provider openai")
 	}
+	if opts.copilotModel != "" || opts.copilotEffort != "" {
+		if opts.copilotProvider != "openai" {
+			return agentOptions{}, fmt.Errorf("--model and --effort require --copilot-provider openai")
+		}
+		var err error
+		opts.copilotModel, opts.copilotEffort, err = normaliseCopilotOpenAIOptions(opts.copilotModel, opts.copilotEffort)
+		if err != nil {
+			return agentOptions{}, err
+		}
+	}
 	return opts, nil
 }
 
@@ -226,6 +248,8 @@ Options:
   -a, --auth <endpoint>              Store authentication for an endpoint.
   -p, --copilot-provider [provider]  Select provider for plain copilot. Defaults to github.
       --suffix <NAME>                Select a named OpenAI credential with -p openai.
+      --model <ID>                   OpenAI API model (default gpt-6.1-sol).
+      --effort <LEVEL>                OpenAI reasoning effort (default medium); alias --reasoning-effort.
   -c, --codex-provider [provider]    Switch Codex provider. Defaults to openai when omitted.
   -s, --subagent [subagent]          Configure opt-in subagent. Defaults to agy when omitted.
       --config                       Show the current effective agent configuration.
@@ -237,7 +261,7 @@ Examples:
   setupmjr agent -p d                Switch Copilot to DeepSeek
   setupmjr auth --openai             Store the default OpenAI API key
   setupmjr agent -p openai           Select OpenAI API for plain copilot
-  setupmjr agent -p openai --suffix PRO  Select a named OpenAI credential
+  setupmjr agent -p openai --suffix PRO --model gpt-6.1-sol --effort high
   setupmjr agent -p                  Switch Copilot back to GitHub-managed models
   setupmjr agent -c                  Switch Codex back to OpenAI/ChatGPT
   setupmjr agent -c d                Switch Codex to DeepSeek
@@ -252,7 +276,7 @@ func printAgentList() {
 Copilot providers:
   g, github, default   GitHub-managed Copilot models (default for -p)
   d, deepseek          DeepSeek Flash via DeepSeek's Anthropic-compatible endpoint
-  o, openai            OpenAI Responses API, Sol 6.1 (medium), key from environment or shared auth file
+  o, openai            OpenAI Responses API, configurable model/effort (default Sol 6.1/medium), key from environment or shared auth file
 
 Codex providers:
   o, openai, chatgpt   OpenAI/ChatGPT (default for -c)
