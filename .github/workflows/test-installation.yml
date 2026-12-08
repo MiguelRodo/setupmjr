@@ -115,6 +115,44 @@ jobs:
             test "$(sha256sum "$target")" = "$before"
           done
 
+      - name: Verify GitHub release metadata and pinned download
+        env:
+          SETUPMJR_INSTALL_DIR: "${{ runner.temp }}/metadata-install"
+          XDG_STATE_HOME: "${{ runner.temp }}/metadata-state"
+        run: |
+          unset SETUPMJR_DOWNLOAD_BASE_URL
+          export FIXTURE_BIN=/tmp/fake-release/setupmjr_linux_amd64
+          export FIXTURE_DIGEST="$(sha256sum "$FIXTURE_BIN" | awk '{print $1}')"
+          export REQUEST_LOG="$RUNNER_TEMP/metadata-requests.log"
+          curl() {
+            local url="$2" out="$4" digest
+            printf '%s\n' "$url" >> "$REQUEST_LOG"
+            case "$url" in
+              https://api.github.com/repos/MiguelRodo/setupmjr/releases/latest)
+                case "$SCENARIO" in
+                  missing) digest="" ;;
+                  mismatch) digest="sha256:$(printf "%064d" 0)" ;;
+                  *) digest="sha256:$FIXTURE_DIGEST" ;;
+                esac
+                printf '{"tag_name":"v0.12.3","assets":[{"name":"setupmjr_linux_amd64","digest":"%s"}]}\n' "$digest" > "$out"
+                ;;
+              https://github.com/MiguelRodo/setupmjr/releases/download/v0.12.3/setupmjr_linux_amd64)
+                cp "$FIXTURE_BIN" "$out" ;;
+              *) echo "Unexpected request: $url" >&2; return 1 ;;
+            esac
+          }
+          export -f curl
+          export SCENARIO=valid
+          bash install-local.sh
+          target="$SETUPMJR_INSTALL_DIR/setupmjr"
+          test "$(sha256sum "$target" | awk '{print $1}')" = "$FIXTURE_DIGEST"
+          grep -Fx "https://github.com/MiguelRodo/setupmjr/releases/download/v0.12.3/setupmjr_linux_amd64" "$REQUEST_LOG"
+          for SCENARIO in missing mismatch; do
+            export SCENARIO
+            if bash install-local.sh; then echo "Accepted $SCENARIO digest"; exit 1; fi
+            test "$(sha256sum "$target" | awk '{print $1}')" = "$FIXTURE_DIGEST"
+          done
+
       - name: Verify local installation
         run: |
           command -v setupmjr
