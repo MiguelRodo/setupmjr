@@ -54,8 +54,10 @@ openai)
     test "$COPILOT_PROVIDER_BASE_URL" = https://api.openai.com/v1
     test "$COPILOT_PROVIDER_WIRE_API" = responses
     test "$COPILOT_PROVIDER_API_KEY" = fake-openai-key
-    test "$COPILOT_MODEL" = gpt-6.1-sol
-    test "$2" = --model && test "$3" = gpt-6.1-sol
+    test "$COPILOT_MODEL" = gpt-6.2-sol
+    test "$COPILOT_PROVIDER_MAX_PROMPT_TOKENS" = 272000
+    test "$COPILOT_PROVIDER_MAX_OUTPUT_TOKENS" = 128000
+    test "$2" = --model && test "$3" = gpt-6.2-sol
     test "$4" = --reasoning-effort && test "$5" = medium
     ;;
 deepseek)
@@ -159,7 +161,7 @@ func TestCopilotStatusDoesNotExposeCredential(t *testing.T) {
 	_ = write.Close()
 	output, _ := io.ReadAll(read)
 	_ = read.Close()
-	for _, want := range []string{"openai (configured route)", "https://api.openai.com/v1", "responses", "gpt-6.1-sol", "API key: present", "not a verified request"} {
+	for _, want := range []string{"openai (configured route)", "https://api.openai.com/v1", "responses", "gpt-6.2-sol", "API key: present", "not a verified request"} {
 		if !strings.Contains(string(output), want) {
 			t.Fatalf("status missing %q", want)
 		}
@@ -263,5 +265,25 @@ test "$OPENAI_API_KEY_RESEARCH" = fake-other
 	cmd.Env = append(copilotShellTestEnvironment(), "HOME="+home, "PATH="+bin+":"+os.Getenv("PATH"), "OPENAI_API_KEY=fake-default", "OPENAI_API_KEY_RESEARCH=fake-other")
 	if out, err := cmd.CombinedOutput(); err != nil || strings.Count(string(out), "OK\n") != 2 {
 		t.Fatalf("suffix route failed: %v\n%s", err, out)
+	}
+}
+
+func TestCopilotOpenAISolTokenCaps(t *testing.T) {
+	for _, model := range []string{"gpt-6.1-sol", "gpt-6.2-sol"} {
+		t.Run(model, func(t *testing.T) {
+			home := t.TempDir()
+			if err := configureCopilotOpenAISelection(home, "", model, ""); err != nil {
+				t.Fatal(err)
+			}
+			content, err := os.ReadFile(copilotEnvPath(home))
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, want := range []string{"export COPILOT_PROVIDER_MAX_PROMPT_TOKENS='272000'", "export COPILOT_PROVIDER_MAX_OUTPUT_TOKENS='128000'"} {
+				if !strings.Contains(string(content), want) {
+					t.Fatalf("missing Sol token cap %q", want)
+				}
+			}
+		})
 	}
 }

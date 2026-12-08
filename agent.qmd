@@ -129,7 +129,7 @@ setupmjr agent copilot-status
 copilot
 ```
 
-Check that `type copilot` resolves to the setupmjr-managed function, and status reports `openai`, the Responses endpoint and a present API key. A missing key stops launch before Copilot runs. Copilot validates its own API configuration; use a current version that supports Responses BYOK (such as 1.0.122). The default direct model is `gpt-6.1-sol` at medium reasoning.
+Check that `type copilot` resolves to the setupmjr-managed function, and status reports `openai`, the Responses endpoint and a present API key. A missing key stops launch before Copilot runs. Copilot validates its own API configuration; use a current version that supports Responses BYOK (such as 1.0.122). The default direct model is `gpt-6.2-sol` at medium reasoning.
 
 To verify billing, optionally make one small request and inspect [OpenAI usage](https://platform.openai.com/usage) and the linked organisation's [credit balance](https://platform.openai.com/settings/organization/billing/overview). This is a real request and can incur charges. Local status is not a billing receipt, and the grant rules do not explicitly certify Copilot BYOK. Purchased API credits may be used after the subscription credits are exhausted; check your billing and auto-recharge settings.
 
@@ -165,11 +165,11 @@ Use the same source command with `-p github` or `-p deepseek` to switch again. N
 OpenAI uses `https://api.openai.com/v1`, provider type `openai`, and wire API `responses`. Choose an explicit API model ID and reasoning effort when selecting the route:
 
 ```bash
-setupmjr agent -p openai --suffix PRO --model gpt-6.1-sol --effort high
+setupmjr agent -p openai --suffix PRO --model gpt-6.2-sol --effort high
 copilot
 ```
 
-`--model` defaults to `gpt-6.1-sol`; `--effort` (alias `--reasoning-effort`) defaults to `medium` and accepts `low`, `medium`, `high`, `xhigh` or `max`. Copilot and the API determine which efforts a particular model supports. Each selection sets the supplied values or their defaults. For Sol 6.1 only, the prompt budget remains 272,000 tokens and output is capped at 128,000. Other models use Copilot’s own model-specific limits or defaults. Launches disable automatic CLI updates.
+`--model` defaults to `gpt-6.2-sol`; `--effort` (alias `--reasoning-effort`) defaults to `medium` and accepts `low`, `medium`, `high`, `xhigh` or `max`. Copilot and the API determine which efforts a particular model supports. Each selection sets the supplied values or their defaults. For both Sol 6.2 and the explicitly selected Sol 6.1, the prompt budget is capped at 272,000 tokens to avoid the long-context pricing tier, and output is capped at 128,000. Existing saved selections remain unchanged until you reselect the provider. Other models use Copilot’s own model-specific limits or defaults. Launches disable automatic CLI updates.
 
 DeepSeek reads an exported `DEEPSEEK_API_KEY`, otherwise the existing private credential created by `setupmjr agent --auth deepseek`. It uses the Flash model through `https://api.deepseek.com/anthropic` with wire type `anthropic`. Selecting a provider does not create or copy any API credential.
 
@@ -187,7 +187,7 @@ Status shows the configured provider, OpenAI credential suffix, endpoint, wire A
 
 OpenAI's grant guide covers eligible organization-billed API usage and excludes Codex usage through API keys. It does not explicitly certify this Copilot integration. Use a project key from the organization linked to the grant. Purchased API credits can be consumed after a grant runs out. No account linking, credit claiming, paid probe or ledger verification occurs during setup or status checks.
 
-Official references (checked 2026-12-08): [Copilot model providers](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-llm-models), [Sol 6.1](https://developers.openai.com/api/docs/models/gpt-6.1-sol), [API credit rules](https://developers.openai.com/api/docs/guides/chatgpt-api-credits). See also [Copilot provider and offline-mode authentication](https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/authenticate-copilot-cli). Copilot 1.0.122 documents legacy environment-based BYOK under `copilot help providers-env`; setupmjr no longer depends on that help text.
+Official references (checked 2026-12-08): [Copilot model providers](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-llm-models), [Sol 6.2](https://developers.openai.com/api/docs/models/gpt-6.2-sol), [API credit rules](https://developers.openai.com/api/docs/guides/chatgpt-api-credits). See also [Copilot provider and offline-mode authentication](https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/authenticate-copilot-cli). Copilot 1.0.122 documents legacy environment-based BYOK under `copilot help providers-env`; setupmjr no longer depends on that help text.
 
 ## Codex provider
 
