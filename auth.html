@@ -81,7 +81,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-cb61c712ca1a7fe70a83faed8e4da2d7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-96e7cdb913fa55cb0816f9e453587b79.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -186,6 +186,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <li><a href="#project-scoped-tokens---suffix" id="toc-project-scoped-tokens---suffix" class="nav-link" data-scroll-target="#project-scoped-tokens---suffix">Project-scoped tokens (<code>--suffix</code>)</a></li>
   <li><a href="#behaviour-by-environment" id="toc-behaviour-by-environment" class="nav-link" data-scroll-target="#behaviour-by-environment">Behaviour by environment</a></li>
   <li><a href="#non-interactive-mode" id="toc-non-interactive-mode" class="nav-link" data-scroll-target="#non-interactive-mode">Non-interactive mode</a></li>
+  <li><a href="#openai-auth" id="toc-openai-auth" class="nav-link" data-scroll-target="#openai-auth">OpenAI API keys (<code>--openai</code>)</a></li>
   <li><a href="#s3-compatible-storage---s3" id="toc-s3-compatible-storage---s3" class="nav-link" data-scroll-target="#s3-compatible-storage---s3">S3-compatible storage (<code>--s3</code>)</a></li>
   </ul>
 </nav>
@@ -212,10 +213,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<p>The <code>auth</code> subcommand configures authentication for GitHub, Hugging Face, Zenodo, and S3-compatible object storage across WSL, HPC, local Dev Containers, and GitHub Codespaces.</p>
+<p>The <code>auth</code> subcommand configures authentication for GitHub, Hugging Face, Zenodo, OpenAI, and S3-compatible object storage across WSL, HPC, local Dev Containers, and GitHub Codespaces.</p>
 <section id="command" class="level2">
 <h2 class="anchored" data-anchor-id="command">Command</h2>
-<pre class="text"><code>setupmjr auth [--env &lt;wsl|hpc|devcontainer|codespace&gt;] [--suffix &lt;NAME&gt;] [-g|--github] [-f|--hf] [-z|--zenodo] [--s3 [--profile NAME]] [-ghz] [--non-interactive] [--system|--local] [gh|hf|zenodo|s3 ...]</code></pre>
+<pre class="text"><code>setupmjr auth [--env &lt;wsl|hpc|devcontainer|codespace&gt;] [--suffix &lt;NAME&gt;] [-g|--github] [-f|--hf] [-z|--zenodo] [--openai] [--s3 [--profile NAME]] [-ghz] [--non-interactive] [--system|--local] [gh|hf|zenodo|openai|s3 ...]</code></pre>
 <p>If no service flag is specified, the three token services (GitHub, Hugging Face, and Zenodo) are offered (pressing Enter on an empty prompt skips that service in interactive mode; missing tokens are skipped in non-interactive mode).</p>
 <p>If <code>--env</code> is omitted, <code>setupmjr</code> auto-detects the environment (<code>codespace</code>, <code>devcontainer</code>, <code>wsl</code>, or <code>hpc</code>) and confirms it interactively.</p>
 </section>
@@ -239,12 +240,21 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="non-interactive-mode" class="level2">
 <h2 class="anchored" data-anchor-id="non-interactive-mode">Non-interactive mode</h2>
-<p>Pass <code>--non-interactive</code> (or run without a TTY) to skip prompts and read tokens from existing environment variables (<code>GITHUB_PAT</code>, <code>GH_TOKEN</code>, <code>GITHUB_TOKEN</code>, <code>HF_TOKEN</code>, <code>HF_PAT</code>, <code>ZENODO_TOKEN</code>) or existing <code>~/.config/setupmjr/auth/*.token</code> files.</p>
+<p>Pass <code>--non-interactive</code> (or run without a TTY) to skip prompts and read tokens from existing environment variables (<code>GITHUB_PAT</code>, <code>GH_TOKEN</code>, <code>GITHUB_TOKEN</code>, <code>HF_TOKEN</code>, <code>HF_PAT</code>, <code>ZENODO_TOKEN</code>, <code>OPENAI_API_KEY</code>, <code>OPENAI_KEY</code>, or the relevant suffixed variable) or existing <code>~/.config/setupmjr/auth/*.token</code> files.</p>
+</section>
+<section id="openai-auth" class="level2">
+<h2 class="anchored" data-anchor-id="openai-auth">OpenAI API keys (<code>--openai</code>)</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> auth <span class="at">--openai</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> auth <span class="at">--openai</span> <span class="at">--suffix</span> PRO</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> auth <span class="at">--openai</span> <span class="at">--suffix</span> RESEARCH</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>OpenAI is opt-in. Use a project API key from the organisation that should pay for requests. The command follows the shared token convention: <code>~/.config/setupmjr/auth/openai.token</code> or <code>openai_pro.token</code>, with private POSIX permissions (<code>0700</code> directory, <code>0600</code> file). It reuses the selected environment variable (<code>OPENAI_API_KEY</code> or <code>OPENAI_API_KEY_PRO</code>), then the corresponding file, otherwise prompts without echoing. The unsuffixed credential also accepts <code>OPENAI_KEY</code>. In non-interactive mode a missing selected credential is an error. Named credentials never fall back to the default key.</p>
+<p>Managed Bash/Zsh login blocks load <code>OPENAI_API_KEY</code> or <code>OPENAI_API_KEY_&lt;SUFFIX&gt;</code> in new shells when not already set. The key is stored only in the protected file, not embedded in startup scripts. Existing exported values take precedence; clear stale variables and restart shells when changing keys. The unsuffixed export may be picked up by other OpenAI clients; use a named suffix to keep a Copilot-specific key separate.</p>
+<p>Authentication does not change the selected Copilot provider. Use <code>setupmjr agent -p openai --suffix PRO</code> (or omit <code>--suffix</code> for the default key), then ordinary <code>copilot</code>. See <a href="./agent.html#copilot-openai-quickstart">Copilot provider setup</a>.</p>
 </section>
 <section id="s3-compatible-storage---s3" class="level2">
 <h2 class="anchored" data-anchor-id="s3-compatible-storage---s3">S3-compatible storage (<code>--s3</code>)</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> auth <span class="at">--s3</span> <span class="at">--profile</span> hf</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> auth <span class="at">--s3</span> <span class="at">--profile</span> cloudflare</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> auth <span class="at">--s3</span> <span class="at">--profile</span> hf</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> auth <span class="at">--s3</span> <span class="at">--profile</span> cloudflare</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>S3 is opt-in. The profile defaults to <code>default</code> when <code>--profile</code> is omitted; profile names may contain letters, digits, periods, underscores, and hyphens. Interactive mode prompts without echoing the access key ID, secret access key, and optional session token. Non-interactive mode reads <code>AWS_ACCESS_KEY_ID</code>, <code>AWS_SECRET_ACCESS_KEY</code>, and optionally <code>AWS_SESSION_TOKEN</code>. Both access and secret keys are required. Obtain the pair from your S3 provider (for example, generate S3 credentials from a Hugging Face token with bucket permissions).</p>
 <p>The command updates the selected profile in <code>~/.aws/credentials</code> (or <code>AWS_SHARED_CREDENTIALS_FILE</code> when set), preserving unrelated profiles and settings. Omit the session token when rotating to long-lived credentials to remove the previous token. The file is replaced with mode <code>0600</code> on POSIX systems; on Windows the new file inherits the directory’s access controls, so use a private user directory. Symlink credentials files are not supported; set <code>AWS_SHARED_CREDENTIALS_FILE</code> to the real file if needed.</p>
 <p>No credentials are written to shell startup files. Use <code>AWS_PROFILE=hf</code> with compatible tools, or <code>aws-profile: hf</code> in a projr S3 remote. Bucket names, regions, and endpoints remain in the consuming tool’s configuration. <code>--suffix</code> applies only to the token services, not S3.</p>

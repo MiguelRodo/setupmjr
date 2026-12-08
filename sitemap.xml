@@ -1,39 +1,39 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
+    <loc>https://MiguelRodo.github.io/setupmjr/git.html</loc>
+    <lastmod>2026-12-08T09:59:58.256Z</lastmod>
+  </url>
+  <url>
     <loc>https://MiguelRodo.github.io/setupmjr/r.html</loc>
-    <lastmod>2026-12-08T09:50:11.542Z</lastmod>
-  </url>
-  <url>
-    <loc>https://MiguelRodo.github.io/setupmjr/index.html</loc>
-    <lastmod>2026-12-08T09:50:11.540Z</lastmod>
-  </url>
-  <url>
-    <loc>https://MiguelRodo.github.io/setupmjr/auth.html</loc>
-    <lastmod>2026-12-08T09:50:11.539Z</lastmod>
-  </url>
-  <url>
-    <loc>https://MiguelRodo.github.io/setupmjr/install.html</loc>
-    <lastmod>2026-12-08T09:50:11.540Z</lastmod>
-  </url>
-  <url>
-    <loc>https://MiguelRodo.github.io/setupmjr/repo.html</loc>
-    <lastmod>2026-12-08T09:50:11.542Z</lastmod>
-  </url>
-  <url>
-    <loc>https://MiguelRodo.github.io/setupmjr/shell.html</loc>
-    <lastmod>2026-12-08T09:50:11.542Z</lastmod>
+    <lastmod>2026-12-08T09:59:58.258Z</lastmod>
   </url>
   <url>
     <loc>https://MiguelRodo.github.io/setupmjr/hpc.html</loc>
-    <lastmod>2026-12-08T09:50:11.540Z</lastmod>
+    <lastmod>2026-12-08T09:59:58.256Z</lastmod>
   </url>
   <url>
-    <loc>https://MiguelRodo.github.io/setupmjr/git.html</loc>
-    <lastmod>2026-12-08T09:50:11.540Z</lastmod>
+    <loc>https://MiguelRodo.github.io/setupmjr/install.html</loc>
+    <lastmod>2026-12-08T09:59:58.256Z</lastmod>
+  </url>
+  <url>
+    <loc>https://MiguelRodo.github.io/setupmjr/repo.html</loc>
+    <lastmod>2026-12-08T09:59:58.258Z</lastmod>
+  </url>
+  <url>
+    <loc>https://MiguelRodo.github.io/setupmjr/shell.html</loc>
+    <lastmod>2026-12-08T09:59:58.258Z</lastmod>
+  </url>
+  <url>
+    <loc>https://MiguelRodo.github.io/setupmjr/index.html</loc>
+    <lastmod>2026-12-08T09:59:58.256Z</lastmod>
   </url>
   <url>
     <loc>https://MiguelRodo.github.io/setupmjr/agent.html</loc>
-    <lastmod>2026-12-08T09:50:11.539Z</lastmod>
+    <lastmod>2026-12-08T09:59:58.256Z</lastmod>
+  </url>
+  <url>
+    <loc>https://MiguelRodo.github.io/setupmjr/auth.html</loc>
+    <lastmod>2026-12-08T09:59:58.256Z</lastmod>
   </url>
 </urlset>
