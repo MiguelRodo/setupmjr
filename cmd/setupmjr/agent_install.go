@@ -31,10 +31,10 @@ type codingAgentInstallPlan struct {
 }
 
 var (
-	codingAgentDownload  = netutil.DownloadFileWithProgress
-	codingAgentHeartbeat = 15 * time.Second
-	codingAgentLookPath  = exec.LookPath
-	codingAgentRun       = func(name string, args ...string) error {
+	codingAgentDownload = netutil.DownloadFileWithProgress
+	installHeartbeat    = 15 * time.Second
+	codingAgentLookPath = exec.LookPath
+	codingAgentRun      = func(name string, args ...string) error {
 		cmd := exec.Command(name, args...)
 		cmd.Stdin = os.Stdin
 		cmd.Stdout = os.Stdout
@@ -116,23 +116,29 @@ func installCodingAgentForOS(agent, goos string, out io.Writer) error {
 // Vendor installers may download large binaries silently (Claude Code's is
 // hundreds of MB), so report elapsed time until the installer exits.
 func runCodingAgentInstaller(out io.Writer, agent, stage, name string, args ...string) error {
-	fmt.Fprintf(out, "%s: %s...\n", agent, stage)
+	return runInstallStage(out, agent, stage, func() error {
+		return codingAgentRun(name, args...)
+	})
+}
+
+func runInstallStage(out io.Writer, tool, stage string, run func() error) error {
+	fmt.Fprintf(out, "%s: %s...\n", tool, stage)
 	start := time.Now()
 	stop, stopped := make(chan struct{}), make(chan struct{})
 	go func() {
 		defer close(stopped)
-		ticker := time.NewTicker(codingAgentHeartbeat)
+		ticker := time.NewTicker(installHeartbeat)
 		defer ticker.Stop()
 		for {
 			select {
 			case <-stop:
 				return
 			case <-ticker.C:
-				fmt.Fprintf(out, "%s: still %s (%s elapsed)\n", agent, stage, time.Since(start).Round(time.Second))
+				fmt.Fprintf(out, "%s: still %s (%s elapsed)\n", tool, stage, time.Since(start).Round(time.Second))
 			}
 		}
 	}()
-	err := codingAgentRun(name, args...)
+	err := run()
 	close(stop)
 	<-stopped
 	return err

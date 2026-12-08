@@ -3,6 +3,7 @@ package main
 import (
 	"flag"
 	"fmt"
+	"os"
 	"strings"
 
 	"github.com/MiguelRodo/setupmjr/internal/repo"
@@ -53,8 +54,7 @@ func handleInstall(args []string) error {
 		}
 	}
 	if *ghSkill {
-		fmt.Println("github-projects skill: installing with gh skill...")
-		if err := installGhSkill(); err != nil {
+		if err := runInstallStage(os.Stdout, "github-projects skill", "installing with gh skill", installGhSkill); err != nil {
 			return fmt.Errorf("install github-projects skill: %w", err)
 		}
 		fmt.Println("Installed github-projects at universal user scope.")
