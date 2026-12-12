@@ -3,7 +3,7 @@ title: "Choose an environment"
 description: "Set up R projects, credentials, containers and cluster jobs with the released tools."
 ---
 
-Start with the environment where the work will run. Then install only the command-line tools you need. Check `setupmjr --version` and `setupmjr --help` first. The examples below use the standalone utilities for features that setupmjr 0.12.6 does not include.
+Start with the environment where the work will run. Then install only the command-line tools you need. Check `setupmjr --version` and `setupmjr --help` first. [setupmjr 0.13.0](https://github.com/MiguelRodo/setupmjr/releases/tag/v0.13.0) includes the new Git authentication defaults, arf setup and installers for the optional HPC tools. The standalone utilities also work independently.
 
 ## Local R and Python
 

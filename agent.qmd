@@ -155,16 +155,15 @@ If GitHub authentication is not configured, run `copilot login` in the GitHub ro
 
 The default route reads `OPENAI_API_KEY`, then `OPENAI_KEY`, then the shared protected `~/.config/setupmjr/auth/openai.token` file. With `--suffix PRO`, it reads only `OPENAI_API_KEY_PRO` or `openai_pro.token`; it never falls back to a different key or to GitHub allowances. The file fallback also works in an already-open terminal without sourcing the auth loader. No key is embedded in the provider selection or shell startup files.
 
-For the current source checkout before installation/release:
+To select the OpenAI API in an existing shell, run
 
 ```bash
-cd /home/mrodo/repos/setupmjr
-go run ./cmd/setupmjr agent -p openai
+setupmjr agent -p openai
 source ~/.config/setupmjr/agent/copilot.sh
 copilot
 ```
 
-Use the same source command with `-p github` or `-p deepseek` to switch again. No special launch command is required. Any earlier placeholder provider registry is left untouched and unused.
+Run `setupmjr agent` with `-p github` or `-p deepseek` to switch again. No special launch command is required. Any earlier placeholder provider registry is left untouched and unused.
 
 OpenAI uses `https://api.openai.com/v1`, provider type `openai`, and wire API `responses`. Choose an explicit API model ID and reasoning effort when selecting the route:
 
