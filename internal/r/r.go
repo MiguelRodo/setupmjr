@@ -6,37 +6,37 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-
-	"github.com/MiguelRodo/setupmjr/internal/sysutil"
 )
 
-// SetupR copies or appends to .radian_profile and .lintr in the home directory,
-// and conditionally configures the switch_r script in the current working directory.
-func SetupR(notRadian bool, notLintr bool, switchR bool) error {
-	home, err := sysutil.HomeDir()
-	if err != nil {
-		return err
-	}
-
-	if !notRadian {
-		radianContent := "options(radian.auto_match = FALSE)\n"
-		dstRadian := filepath.Join(home, ".radian_profile")
-		if err := sysutil.AppendToFileIfNotExists(dstRadian, radianContent, 0644); err != nil {
-			return fmt.Errorf("append to .radian_profile: %w", err)
+// SetupR creates console defaults and optionally configures linting and switch_r.
+func SetupR(skipArf, lintr, switchR bool) error {
+	if !skipArf {
+		path, set := os.LookupEnv("ARF_CONFIG")
+		if !set {
+			dir, err := os.UserConfigDir()
+			if err != nil {
+				return err
+			}
+			path = filepath.Join(dir, "arf", "arf.toml")
+		} else if path == "" {
+			return fmt.Errorf("ARF_CONFIG is empty, unset it or specify a configuration file")
 		}
-		fmt.Printf("Configured .radian_profile at %s\n", dstRadian)
+		if err := createConfig(path, "[editor]\nauto_match = false\n"); err != nil {
+			return err
+		}
 	}
-
-	if !notLintr {
-		lintrContent := `linters: linters_with_defaults(
+	if lintr {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return err
+		}
+		const rules = `linters: linters_with_defaults(
     object_length_linter = NULL,
     object_name_linter = NULL)
 `
-		dstLintr := filepath.Join(home, ".lintr")
-		if err := sysutil.AppendToFileIfNotExists(dstLintr, lintrContent, 0644); err != nil {
-			return fmt.Errorf("append to .lintr: %w", err)
+		if err := createConfig(filepath.Join(home, ".lintr"), rules); err != nil {
+			return err
 		}
-		fmt.Printf("Configured .lintr at %s\n", dstLintr)
 	}
 
 	if switchR {
@@ -45,6 +45,37 @@ func SetupR(notRadian bool, notLintr bool, switchR bool) error {
 		}
 	}
 
+	return nil
+}
+
+// Existing TOML and DCF files may already define the same keys.
+func createConfig(path, content string) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+		return err
+	}
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0644)
+	if os.IsExist(err) {
+		info, err := os.Lstat(path)
+		if err != nil {
+			return err
+		}
+		if !info.Mode().IsRegular() {
+			return fmt.Errorf("refusing non-regular config file %s", path)
+		}
+		fmt.Printf("Keeping existing %s\n", path)
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if _, err := f.WriteString(content); err != nil {
+		_ = f.Close()
+		return err
+	}
+	if err := f.Close(); err != nil {
+		return err
+	}
+	fmt.Printf("Created %s\n", path)
 	return nil
 }
 

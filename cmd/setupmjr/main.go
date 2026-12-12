@@ -97,14 +97,14 @@ Commands:
   hpc apptainer
   hpc slurm
   hpc git
-  hpc r [--not-radian] [--not-lintr] [--switch-r]
+  hpc r [--not-arf] [--lintr] [--switch-r]
   shell <bash|zsh> rc.d
   shell <bash|zsh> path
   shell <bash|zsh> login [--not-profile]
   bash rc.d
   bash path
   bash login [--not-profile]
-  r [--not-radian] [--not-lintr] [--switch-r]
+  r [--not-arf] [--lintr] [--switch-r]
   git
   git profile
   git auth [text|cache|mngr] [--system|--local] [--remove]
@@ -182,12 +182,17 @@ func handleShellCmd(args []string, shellName string) error {
 
 func handleR(args []string) error {
 	fs := flag.NewFlagSet("r", flag.ExitOnError)
-	notRadian := fs.Bool("not-radian", false, "Do not configure radian")
-	notLintr := fs.Bool("not-lintr", false, "Do not configure lintr")
+	notArf := fs.Bool("not-arf", false, "Skip arf console configuration")
+	notRadian := fs.Bool("not-radian", false, "Deprecated alias for --not-arf")
+	lintr := fs.Bool("lintr", false, "Create ~/.lintr with relaxed object naming rules if absent")
+	notLintr := fs.Bool("not-lintr", false, "Skip lintr configuration (the default)")
 	switchR := fs.Bool("switch-r", false, "Configure the switch_r script and .Rprofile")
 	fs.Parse(args)
 
-	return r.SetupR(*notRadian, *notLintr, *switchR)
+	if *lintr && *notLintr {
+		return fmt.Errorf("choose either --lintr or --not-lintr")
+	}
+	return r.SetupR(*notArf || *notRadian, *lintr, *switchR)
 }
 
 func handleGit(args []string) error {
