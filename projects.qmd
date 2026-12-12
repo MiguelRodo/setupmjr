@@ -54,3 +54,43 @@ Run one of the following **inside the target Git checkout**.
 For a separate issue store, read the [onboarding guide](https://github.com/MiguelRodo/github-projects-skill/blob/main/skills/github-projects/references/onboarding.md) first. It explains the Python 3 requirement and how to prepare the two checkouts.
 
 The separate [`project-bootstrap` skill](https://miguelrodo.github.io/projects/) coordinates a research or teaching project across Drive, GitHub, the project registry and a ChatGPT handoff. Install it separately if you need that workflow.
+
+## Optional hourly queue
+
+Starting with setupmjr 0.16.0, you can schedule administrative work for the private `MiguelRodo/issues` dispatcher. Use **one scheduler on one computer**. The lock prevents overlap on that computer only. The ordinary installation leaves scheduling off.
+
+Run these commands from the account that will run the task. Use a stable installation path for setupmjr. You need Git, Bash, Python 3 and the three tools installed above. On Windows, run the commands inside your usual WSL distribution.
+
+```bash
+setupmjr install projects
+setupmjr projects auth
+setupmjr projects schedule --check
+```
+
+`auth` uses the active GitHub CLI login for MiguelRodo. It can open a browser for login or refresh to request `project` and `read:org`. If a different user is active, switch accounts deliberately with `gh auth switch --hostname github.com --user MiguelRodo`. The scheduler uses the standard GitHub CLI credential store. It ignores forwarded token variables and saves no additional credentials.
+
+If missing, `auth` clones the issue store into `~/planning/issues_miguel` or `$PJ_WORKSPACE/issues_miguel`. It checks repository write access and update access to every Project listed in the local dispatcher. The read-only check also compares the local routing files to GitHub and runs upstream queue discovery. Neither command edits issues or Project items.
+
+To enable hourly processing, run the following.
+
+```bash
+setupmjr projects schedule
+setupmjr projects status
+```
+
+| Platform | Scheduler |
+| --- | --- |
+| WSL | Windows Task Scheduler, `pj unattended GitHub Projects`, bound to the distribution and user. Sign in to Windows for it to run. |
+| Linux | User systemd timer `setupmjr-projects.timer`. A running user manager is required. |
+| macOS | Login LaunchAgent `io.github.miguelrodo.setupmjr.projects`. Sign in to the graphical session. |
+
+Scheduling repeats the checks before registering the job. Each run checks access and discovery again, then calls `pj -i --repo MiguelRodo/issues --agent never`. The [upstream queue policy](https://github.com/MiguelRodo/github-projects-skill/blob/main/skills/github-projects/references/local-implementation-queue.md) determines which administrative changes can be made. Items needing an agent or review stay queued. Skipped items can be a successful run.
+
+### Inspect or stop the job
+
+`setupmjr projects status` shows the local scheduler and the last result. Use `setupmjr projects unschedule` to remove the trigger. It keeps the checkout, tools, GitHub login and private diagnostics. Let an in-progress run finish before moving the schedule to a different machine.
+
+The runner lives under `~/.local/share/pj-scheduled`. It pins executable paths and checks the contents of pj, projects, gh and the user skill scripts. Review any updates and repeat `setupmjr projects schedule` to accept them. Setup preserves an existing unmanaged `run.sh`. To migrate one, stop its schedule first, inspect and archive the script and keep any review marker in place.
+
+- **Read-only failures** stop before the queue runs. Check connectivity, authentication and local changes. For stale routing files, inspect `git status` in the planning checkout and fast-forward a clean main branch with `git pull --ff-only`. Repeat the read-only check. Discovery and access checks have a four-minute limit.
+- **Queue failures** leave `review-required` and a private receipt under `log/`. The queue has a 20-minute limit. A timeout or missing summary can mean some writes succeeded. Compare the receipt, issue timeline, membership, fields and queue labels with GitHub. Resolve any partial work before archiving the marker outside the runner directory. The next trigger can then run. Keep diagnostic contents private.

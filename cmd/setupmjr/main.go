@@ -64,6 +64,11 @@ func main() {
 			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 			os.Exit(1)
 		}
+	case "projects":
+		if err := handleProjects(os.Args[2:]); err != nil {
+			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+			os.Exit(1)
+		}
 	case "install":
 		if err := handleInstall(os.Args[2:]); err != nil {
 			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
@@ -114,6 +119,7 @@ Commands:
   repo readme
   repo devcontainer [--repo <owner/repo>@<branch>] [--build]
   repo action <action-name>
+  projects auth|schedule [--check]|status|unschedule
   install projects  (projects CLI, github-projects skill and pj)
   install <agents|agy|claude|codex|copilot>
   install [--repos] [--projects-cli] [--pj] [--gh-skill] [--apptainermjr] [--slurmmjr]
