@@ -75,6 +75,7 @@ func setupScratch(migrate bool) error {
 	const src = "bashrc.d/hpc-scratch.sh"
 	const legacy = "5d3b76e86714b2f68c1c78180975d952077776262f0f75c63556a28d536ed5f3"
 	const global = "3794caa653f94ed002ab89a85b4565e6f5d2cec207bf01f7a771c5d43dec68ea"
+	const scoped = "4c61b014e13f75fb4bb8ea4d0b6ea34265d3673349a9812685449d0900290db7"
 	current, err := assets.FS.ReadFile(src)
 	if err != nil {
 		return err
@@ -109,7 +110,7 @@ func setupScratch(migrate bool) error {
 			return err
 		}
 		switch fmt.Sprintf("%x", sha256.Sum256(old)) {
-		case legacy, global:
+		case legacy, global, scoped:
 			if !migrate {
 				fmt.Printf("Keeping %s. Review existing jobs before running setupmjr hpc scratch --migrate.\n", dst)
 				continue
@@ -123,7 +124,7 @@ func setupScratch(migrate bool) error {
 	for _, name := range install {
 		var previous []string
 		if migrate {
-			previous = []string{legacy, global}
+			previous = []string{legacy, global, scoped}
 		} else if err := shell.SetupShellRCD(name); err != nil {
 			return err
 		}
