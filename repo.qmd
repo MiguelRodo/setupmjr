@@ -27,7 +27,7 @@ On POSIX terminals, including Ubuntu/WSL and macOS, interactive input uses line 
 
 An existing `README.md` is never overwritten. Edit an existing README directly; this generator creates new files only. Cancelled or incomplete input creates no README.
 
-## `repo devcontainer`
+## `repo devcontainer` {#repo-devcontainer}
 
 ```bash
 setupmjr repo devcontainer
@@ -41,7 +41,7 @@ The command stages the template and any requested workflow together. It accepts 
 
 ### Using the R cache
 
-The default [comp template](https://github.com/MiguelRodo/comp) pins the renv-cache feature to 1.18.0. Rebuild the container to apply it. The base image ships setupmjr 0.9.3. Check `setupmjr --version` before using newer flags. Projects without R can select a different template with `--repo`.
+The default [comp template](https://github.com/MiguelRodo/comp) uses the [production R and Bioconductor image](https://github.com/MiguelRodo/devcontainers/tree/main) with renv-cache 1.18.0. Rebuild the container after changing the image. Check `setupmjr --version` before using newer flags. Projects without R can select a different template with `--repo`.
 
 In a Dev Container, Codespace or CI job, keep `/renv/cache` visible and use writable storage at `/renv/runtime`. For persistence across rebuilds, mount a private volume there with ownership matching the development user. Check the active profile and lock before restoring. The feature can exit successfully when the lock is missing.
 
