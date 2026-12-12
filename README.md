@@ -51,7 +51,8 @@ setupmjr agent doctor
 Install external tools through the top-level `install` command:
 
 ```bash
-setupmjr install --repos --pj --gh-skill
+setupmjr install --repos
+setupmjr install projects
 setupmjr install --apptainermjr --slurmmjr  # optional on Linux
 setupmjr install agents
 setupmjr install claude
@@ -59,7 +60,9 @@ setupmjr install codex
 setupmjr install copilot
 ```
 
-`setupmjr install agents` installs all three coding-agent CLIs through their native vendor installers, skipping those already on `PATH`. It reports each result, continues after failures and returns an error if any installation fails. Authentication, API credentials and configured model providers are unchanged.
+[GitHub Projects setup](projects.qmd) installs the `projects` CLI, the user-level `github-projects` skill and the `pj` launcher. Use `setupmjr install --projects-cli` for the executable alone. Run `projects contract validate` in an existing configured checkout.
+
+`setupmjr install agents` installs all four coding-agent CLIs through their native vendor installers, skipping those already on `PATH`. It reports each result, continues after failures and returns an error if any installation fails. Authentication, API credentials and configured model providers are unchanged.
 
 `repos`, `pj`, `MiguelRodo/actions` and `github-projects-skill` keep ownership of their own behaviour. `setupmjr` owns the setup and integration glue around them.
 

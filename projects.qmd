@@ -1,0 +1,56 @@
+---
+title: "GitHub Projects"
+description: "Install the projects CLI, the github-projects skill and the pj launcher, then check an existing repository."
+---
+
+## Set up this computer
+
+Use Bash on Linux, macOS or WSL with Git, [GitHub CLI](https://cli.github.com/) 2.96 or newer and [setupmjr](install.qmd). Check that `setupmjr install --help` lists `install projects`. Upgrade if it is missing.
+
+```bash
+gh skill install --help
+gh auth status
+```
+
+If you need to sign in, run `gh auth login --web --scopes project,read:org`. To extend an existing interactive login, run `gh auth refresh --scopes project,read:org`. You still need [access to the Project](git.qmd#github-projects).
+
+```bash
+setupmjr install projects
+```
+
+This installs three tools for your account. It leaves the current repository and live GitHub Projects alone. To install only one component, choose its flag below.
+
+| Component | What it does | Install separately |
+| --- | --- | --- |
+| [`projects`](https://github.com/MiguelRodo/github-projects-skill/blob/main/docs/cli.md) | Validates local configuration and runs supported issue and Project commands. | `setupmjr install --projects-cli` |
+| [`github-projects`](https://github.com/MiguelRodo/github-projects-skill) | Gives agents instructions for working with issues and Projects. | `setupmjr install --gh-skill` |
+| [`pj`](https://github.com/MiguelRodo/pj) | Launches a local coding agent in your planning workspace and helps configure repositories. | `setupmjr install --pj` |
+
+The CLI comes from the latest stable release of `MiguelRodo/github-projects-skill`. The installer checks the archive's SHA-256 digest and puts the executable in `~/.local/bin`. The CLI alone also supports native Windows. Use WSL for the Bash launcher and run the Linux setup commands inside WSL.
+
+The bundle keeps an existing user skill at `~/.agents/skills/github-projects`. The separate `--gh-skill` flag replaces that copy from `main`, including local changes. Neither command updates a repository's own copy.
+
+The `pj` installer follows its `v0` release line. It creates the planning workspace (default `~/planning`), manages sections of the home and workspace `AGENTS.md` files and configures agent instruction links and a Codex rule for `agy`. Set `PJ_WORKSPACE` before installation to choose another workspace. Keep that setting when using `pj`. Installing and signing in to [an agent](agent.qmd) is separate.
+
+## Verify without changing a Project
+
+Open a fresh terminal. If a command is missing, check `command -v projects` and `command -v pj`, then add the directories printed during installation to your [shell path](shell.qmd).
+
+```bash
+projects --version
+pj --show-default
+gh skill list --agent universal --scope user
+```
+
+In a repository that already has `.projects/project.md`, run `projects contract validate`. This checks the local configuration. You can stop here for an existing checkout.
+
+## Connect a new repository
+
+Run one of the following **inside the target Git checkout**.
+
+- `pj --add-skill` installs only the repository's copy at `.agents/skills/github-projects`. It leaves existing copies and Project configuration alone.
+- `pj --init` installs the repository skill if needed and starts guided setup. Have the GitHub Project owner and number ready. This step can edit repository files, create routing labels and configure live Project fields and views. Read the prompts before confirming. Review local changes with `git status` and `git diff`.
+
+For a separate issue store, read the [onboarding guide](https://github.com/MiguelRodo/github-projects-skill/blob/main/skills/github-projects/references/onboarding.md) first. It explains the Python 3 requirement and how to prepare the two checkouts.
+
+The separate [`project-bootstrap` skill](https://miguelrodo.github.io/projects/) coordinates a research or teaching project across Drive, GitHub, the project registry and a ChatGPT handoff. Install it separately if you need that workflow.

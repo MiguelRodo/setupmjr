@@ -6,7 +6,9 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -197,5 +199,51 @@ func TestHandleInstallRequiresTargetAndRejectsPositionals(t *testing.T) {
 func TestRepoInstallReposIsRemoved(t *testing.T) {
 	if err := handleRepo([]string{"install", "repos"}); err == nil {
 		t.Fatal("repo install repos unexpectedly succeeded")
+	}
+}
+
+func TestInstallProjectsBundle(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("POSIX command fixtures")
+	}
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("PATH", home)
+	oldProjects, oldRunner := installProjects, runExternalCommand
+	defer func() { installProjects, runExternalCommand = oldProjects, oldRunner }()
+	var calls []string
+	installProjects = func() error { calls = append(calls, "projects"); return nil }
+	runExternalCommand = func(name string, args ...string) error {
+		calls = append(calls, name)
+		return nil
+	}
+	if err := handleInstall([]string{"--projects-cli"}); err != nil || strings.Join(calls, ",") != "projects" {
+		t.Fatalf("standalone CLI called %v: %v", calls, err)
+	}
+	calls = nil
+	for _, name := range []string{"git", "bash", "gh"} {
+		if err := os.WriteFile(filepath.Join(home, name), []byte("#!/bin/sh\nexit 1\n"), 0755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := handleInstall([]string{"projects"}); err == nil || !strings.Contains(err.Error(), "--projects-cli") || len(calls) > 0 {
+		t.Fatalf("old gh preflight: %v, %v", err, calls)
+	}
+	if err := os.WriteFile(filepath.Join(home, "gh"), []byte("#!/bin/sh\n[ \"$*\" = 'skill install --help' ]\n"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := handleInstall([]string{"projects"}); err != nil || strings.Join(calls, ",") != "projects,gh,git,bash" {
+		t.Fatalf("new bundle: %v, %v", err, calls)
+	}
+	skill := filepath.Join(home, ".agents", "skills", "github-projects")
+	if err := os.MkdirAll(skill, 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(skill, "SKILL.md"), []byte("local"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	calls = nil
+	if err := handleInstall([]string{"projects"}); err != nil || strings.Join(calls, ",") != "projects,git,bash" {
+		t.Fatalf("existing user skill: %v, %v", err, calls)
 	}
 }

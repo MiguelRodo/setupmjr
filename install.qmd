@@ -170,6 +170,8 @@ The top-level `install` command owns installation glue for external tools:
 
 ```bash
 setupmjr install --repos
+setupmjr install projects
+setupmjr install --projects-cli
 setupmjr install --pj
 setupmjr install --gh-skill
 ```
@@ -180,18 +182,21 @@ On Linux, `setupmjr install --apptainermjr --slurmmjr` installs or
 updates the optional [HPC helpers](hpc.qmd#install-or-update-the-helpers).
 You can also select just one. Native Apptainer and Slurm are provided separately.
 
-Flags may be combined. The order is `--repos`, `--gh-skill`, `--pj`,
+Use [GitHub Projects setup](projects.qmd) for prerequisites, installation effects and verification. The `projects` subcommand installs all three components and keeps an existing user skill. Use individual flags to choose which tools to install.
+
+Flags may be combined. The order is `--repos`, `--projects-cli`, `--gh-skill`, `--pj`,
 `--apptainermjr`, then `--slurmmjr`. Installation stops at the first failure.
 
 ```bash
-setupmjr install --repos --gh-skill --pj
+setupmjr install --repos --projects-cli
 ```
 
 - `--repos` installs the latest released `MiguelRodo/repos` binary into `~/.local/bin`; use `repos` directly afterwards.
-- `--gh-skill` installs `github-projects` from `MiguelRodo/github-projects-skill` for universal agents at user scope from `main`.
+- `--projects-cli` installs the latest released `projects` executable into `~/.local/bin`. Both CLI installers verify the release archive against its GitHub SHA-256 digest.
+- `--gh-skill` installs or replaces `github-projects` from `MiguelRodo/github-projects-skill` for universal agents at user scope from `main`.
 - `--pj` installs or updates the launcher from `MiguelRodo/pj` using its floating `v0` release line.
 
-At least one target flag is required.
+Use a subcommand or at least one target flag.
 
 ## Release assets
 

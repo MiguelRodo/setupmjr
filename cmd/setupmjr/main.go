@@ -114,8 +114,9 @@ Commands:
   repo readme
   repo devcontainer [--repo <owner/repo>@<branch>] [--build]
   repo action <action-name>
-  install <agents|claude|codex|copilot>
-  install [--repos] [--pj] [--gh-skill] [--apptainermjr] [--slurmmjr]
+  install projects  (projects CLI, github-projects skill and pj)
+  install <agents|agy|claude|codex|copilot>
+  install [--repos] [--projects-cli] [--pj] [--gh-skill] [--apptainermjr] [--slurmmjr]
   agent [options]
   version
   help
