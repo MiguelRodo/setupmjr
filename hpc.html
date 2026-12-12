@@ -199,7 +199,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <li><a href="#existing-accounts" id="toc-existing-accounts" class="nav-link" data-scroll-target="#existing-accounts">Existing accounts</a></li>
   </ul></li>
   <li><a href="#install-or-update-the-helpers" id="toc-install-or-update-the-helpers" class="nav-link" data-scroll-target="#install-or-update-the-helpers">Install or update the helpers</a></li>
-  <li><a href="#apptainer" id="toc-apptainer" class="nav-link" data-scroll-target="#apptainer">Apptainer</a></li>
+  <li><a href="#apptainer" id="toc-apptainer" class="nav-link" data-scroll-target="#apptainer">Apptainer</a>
+  <ul class="collapse">
+  <li><a href="#choose-the-image-storage-layout" id="toc-choose-the-image-storage-layout" class="nav-link" data-scroll-target="#choose-the-image-storage-layout">Choose the image storage layout</a></li>
+  </ul></li>
   <li><a href="#slurm" id="toc-slurm" class="nav-link" data-scroll-target="#slurm">SLURM</a></li>
   <li><a href="#r" id="toc-r" class="nav-link" data-scroll-target="#r">R</a></li>
   </ul>
@@ -295,16 +298,23 @@ hpc r [--not-arf] [--not-lintr] [--switch-r]</code></pre>
 <h2 class="anchored" data-anchor-id="apptainer">Apptainer</h2>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> hpc apptainer</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p><a href="https://miguelrodo.github.io/apptainermjr/">apptainermjr</a> supplies <code>apptainer-pull</code>, <code>apptainer-path</code>, <code>apptainer-exists</code>, <code>apptainer-run</code> and <code>apptainer-rscript</code>. For example, <code>apptainermjr path</code> and <code>apptainer-path</code> resolve the same image. New branch names are lowercased with dots and slashes changed to underscores. Lookup also checks legacy names. Set <code>APPTAINER_SIF_DIR</code> for images or keep using <code>APPTAINER_CACHE_DIR</code>. Apptainer’s internal cache uses <code>APPTAINER_CACHEDIR</code>. Prefer environment credentials to passwords on the command line.</p>
+<section id="choose-the-image-storage-layout" class="level3">
+<h3 class="anchored" data-anchor-id="choose-the-image-storage-layout">Choose the image storage layout</h3>
+<p>With <a href="https://github.com/MiguelRodo/apptainermjr/releases/tag/v0.5.0">apptainermjr 0.5.0</a> or later, a trusted SIF labelled <code>io.github.miguelrodo.r-packages=1</code> can use <a href="https://miguelrodo.github.io/apptainermjr/guide.html#automatic-r-package-storage">automatic scratch storage</a>. Run the launcher directly from the project directory. Check the label after converting the image and confirm the R paths in the running SIF.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="ex">apptainer</span> inspect <span class="at">--labels</span> image.sif</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="ex">apptainer-rscript</span> <span class="at">-d</span> <span class="st">"</span><span class="va">$PWD</span><span class="st">"</span> <span class="at">-f</span> image <span class="at">--</span> <span class="st">'print(.libPaths())'</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>The launcher binds private scratch at <code>/r-packages</code> when needed. The image chooses the R paths and the project controls restoration. Avoid wrapping the launcher in <code>setupmjr_native_r</code>. Explicit settings, including older shell exports, can override image defaults.</p>
 <p>For an image built with <a href="./repo.html#repo-devcontainer">renv-cache</a>, use apptainermjr 0.3.0 or later. From a project with the intended lockfile, create a private directory once per compatible image build. Use the same directory for analysis and later jobs.</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="va">runtime</span><span class="op">=</span><span class="st">"</span><span class="va">${SCRATCH</span><span class="op">:?</span>Set SCRATCH<span class="va">}</span><span class="st">/renv/my-project-r462"</span></span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="kw">(</span><span class="bu">umask</span> 077 <span class="kw">&amp;&amp;</span> <span class="fu">mkdir</span> <span class="at">-p</span> <span class="st">"</span><span class="va">$runtime</span><span class="st">"</span><span class="kw">)</span></span>
-<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="ex">apptainermjr</span> run <span class="at">--renv-runtime</span> <span class="st">"</span><span class="va">$runtime</span><span class="st">"</span> <span class="at">--</span> renv-cache-restore <span class="at">--restore</span></span>
-<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="ex">apptainermjr</span> rscript <span class="at">--renv-runtime</span> <span class="st">"</span><span class="va">$runtime</span><span class="st">"</span> <span class="at">--</span> <span class="st">'print(.libPaths())'</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="va">runtime</span><span class="op">=</span><span class="st">"</span><span class="va">${SCRATCH</span><span class="op">:?</span>Set SCRATCH<span class="va">}</span><span class="st">/renv/my-project-r462"</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="kw">(</span><span class="bu">umask</span> 077 <span class="kw">&amp;&amp;</span> <span class="fu">mkdir</span> <span class="at">-p</span> <span class="st">"</span><span class="va">$runtime</span><span class="st">"</span><span class="kw">)</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="ex">apptainermjr</span> run <span class="at">--renv-runtime</span> <span class="st">"</span><span class="va">$runtime</span><span class="st">"</span> <span class="at">--</span> renv-cache-restore <span class="at">--restore</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="ex">apptainermjr</span> rscript <span class="at">--renv-runtime</span> <span class="st">"</span><span class="va">$runtime</span><span class="st">"</span> <span class="at">--</span> <span class="st">'print(.libPaths())'</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>This requests a clean environment and binds the canonical directory (mode 700) at <code>/renv/runtime</code>. The site must allow the bind and execution of compiled libraries. Mounted project and home files may still affect R startup. Use a new directory after incompatible image changes. No global bind is installed.</p>
+</section>
 </section>
 <section id="slurm" class="level2">
 <h2 class="anchored" data-anchor-id="slurm">SLURM</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> hpc slurm</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> hpc slurm</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p><a href="https://miguelrodo.github.io/slurmmjr/">slurmmjr</a> supplies these commands.</p>
 <ul>
 <li><code>slurm-sbatch</code> for job submission and submission records;</li>
@@ -315,10 +325,10 @@ hpc r [--not-arf] [--not-lintr] [--switch-r]</code></pre>
 </section>
 <section id="r" class="level2">
 <h2 class="anchored" data-anchor-id="r">R</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> hpc r</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> hpc r</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>This delegates to the normal R setup and accepts the same flags:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> hpc r <span class="at">--not-lintr</span></span>
-<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> hpc r <span class="at">--switch-r</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> hpc r <span class="at">--not-lintr</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> hpc r <span class="at">--switch-r</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>See <a href="./r.html">R setup</a> for the flag behaviour.</p>
 
 
