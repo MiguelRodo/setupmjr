@@ -6,6 +6,8 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/MiguelRodo/agent-utils"
 )
 
 func TestParseAgentArgsAuthRequiresEndpoint(t *testing.T) {
@@ -90,7 +92,7 @@ func TestSetupDeepSeekAuthStoresCredentialOnly(t *testing.T) {
 		}
 	}
 
-	if _, err := os.Stat(copilotEnvPath(home)); !os.IsNotExist(err) {
+	if _, err := os.Stat(copilot.EnvPath(home)); !os.IsNotExist(err) {
 		t.Fatalf("auth unexpectedly configured Copilot provider environment: %v", err)
 	}
 	for _, rc := range []string{".bashrc", ".zshrc"} {
@@ -101,8 +103,9 @@ func TestSetupDeepSeekAuthStoresCredentialOnly(t *testing.T) {
 }
 
 func TestConfigureCopilotDeepSeekRequiresAuth(t *testing.T) {
+	t.Setenv("DEEPSEEK_API_KEY", "")
 	home := t.TempDir()
-	if err := configureCopilotDeepSeek(home); err == nil {
+	if err := selectCopilot(home, agentOptions{copilotProvider: "deepseek"}); err == nil {
 		t.Fatal("DeepSeek provider setup unexpectedly succeeded without stored auth")
 	}
 }
@@ -114,11 +117,11 @@ func TestConfigureCopilotDeepSeekWritesProviderConfiguration(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := configureCopilotDeepSeek(home); err != nil {
+	if err := selectCopilot(home, agentOptions{copilotProvider: "deepseek"}); err != nil {
 		t.Fatalf("configureCopilotDeepSeek failed: %v", err)
 	}
 
-	envBytes, err := os.ReadFile(copilotEnvPath(home))
+	envBytes, err := os.ReadFile(copilot.EnvPath(home))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -138,8 +141,8 @@ func TestConfigureCopilotDeepSeekWritesProviderConfiguration(t *testing.T) {
 	if strings.Contains(env, "sk-test-deepseek") {
 		t.Fatal("Copilot environment duplicated the raw API key")
 	}
-	if got := currentCopilotProvider(home); got != "deepseek" {
-		t.Fatalf("currentCopilotProvider = %q, want deepseek", got)
+	if got := copilot.Current(home); got != "deepseek" {
+		t.Fatalf("copilot.Current = %q, want deepseek", got)
 	}
 
 	for _, rc := range []string{".bashrc", ".zshrc"} {
@@ -157,7 +160,7 @@ func TestConfigureCopilotDeepSeekWritesProviderConfiguration(t *testing.T) {
 		}
 	}
 
-	if err := configureCopilotDeepSeek(home); err != nil {
+	if err := selectCopilot(home, agentOptions{copilotProvider: "deepseek"}); err != nil {
 		t.Fatalf("second configureCopilotDeepSeek failed: %v", err)
 	}
 	for _, rc := range []string{".bashrc", ".zshrc"} {
@@ -177,10 +180,10 @@ func TestAuthDoesNotChangeExistingCopilotProvider(t *testing.T) {
 	if err := setupDeepSeekAuth(home); err != nil {
 		t.Fatal(err)
 	}
-	if err := configureCopilotDeepSeek(home); err != nil {
+	if err := selectCopilot(home, agentOptions{copilotProvider: "deepseek"}); err != nil {
 		t.Fatal(err)
 	}
-	before, err := os.ReadFile(copilotEnvPath(home))
+	before, err := os.ReadFile(copilot.EnvPath(home))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -189,7 +192,7 @@ func TestAuthDoesNotChangeExistingCopilotProvider(t *testing.T) {
 	if err := setupDeepSeekAuth(home); err != nil {
 		t.Fatal(err)
 	}
-	after, err := os.ReadFile(copilotEnvPath(home))
+	after, err := os.ReadFile(copilot.EnvPath(home))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -204,17 +207,17 @@ func TestConfigureCopilotGitHubClearsBYOKProvider(t *testing.T) {
 	if err := setupDeepSeekAuth(home); err != nil {
 		t.Fatal(err)
 	}
-	if err := configureCopilotDeepSeek(home); err != nil {
+	if err := selectCopilot(home, agentOptions{copilotProvider: "deepseek"}); err != nil {
 		t.Fatal(err)
 	}
 
-	if err := configureCopilotGitHub(home); err != nil {
+	if err := selectCopilot(home, agentOptions{copilotProvider: "github"}); err != nil {
 		t.Fatalf("configureCopilotGitHub failed: %v", err)
 	}
-	if got := currentCopilotProvider(home); got != "github" {
-		t.Fatalf("currentCopilotProvider = %q, want github", got)
+	if got := copilot.Current(home); got != "github" {
+		t.Fatalf("copilot.Current = %q, want github", got)
 	}
-	envBytes, err := os.ReadFile(copilotEnvPath(home))
+	envBytes, err := os.ReadFile(copilot.EnvPath(home))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -229,7 +232,7 @@ func TestConfigureCopilotGitHubClearsBYOKProvider(t *testing.T) {
 			t.Fatalf("GitHub provider environment missing %q:\n%s", want, env)
 		}
 	}
-	if strings.Contains(env, copilotDeepSeekBaseURL) || strings.Contains(env, copilotDeepSeekModel) {
+	if strings.Contains(env, "https://api.deepseek.com/anthropic") || strings.Contains(env, "deepseek-flash") {
 		t.Fatalf("DeepSeek provider configuration remained after switching to GitHub:\n%s", env)
 	}
 }

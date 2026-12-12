@@ -52,6 +52,7 @@ Install external tools through the top-level `install` command:
 
 ```bash
 setupmjr install --repos --pj --gh-skill
+setupmjr install --apptainer-utils --slurm-utils  # optional on Linux
 setupmjr install agents
 setupmjr install claude
 setupmjr install codex
@@ -72,9 +73,28 @@ setupmjr install copilot
 - `setupmjr install` installs or refreshes setupmjr-managed external tools and can invoke the official Claude Code, Codex and Copilot CLI installers.
 - `setupmjr agent` configures coding-agent credentials, providers and opt-in subagents. `setupmjr agent update <claude|codex|copilot>` updates one installed CLI; `setupmjr agent update --all` attempts every supported CLI on PATH. See [supported update paths](agent.qmd#update-installed-clis).
 
-Choose the provider for plain `copilot` with `setupmjr agent -p github`, `-p deepseek` or `-p openai`. To use OpenAI API credits directly through Copilot CLI, follow the [OpenAI API key and billing-route quick start](agent.qmd#copilot-openai-quickstart). In an existing Bash/Zsh terminal, load the integration once with `source ~/.config/setupmjr/agent/copilot.sh`; future switches apply on the next `copilot` invocation. After upgrading an existing integration, reselect a provider and open a new terminal once. Use `setupmjr auth --openai` or `setupmjr auth --openai --suffix PRO` to store a protected shared credential; select it with `setupmjr agent -p openai` or `setupmjr agent -p openai --suffix PRO`. Inspect the configured route with `setupmjr agent copilot-status`. See [Copilot provider setup](agent.qmd#copilot-provider).
+Choose the provider for plain `copilot` with `setupmjr agent -p github`, `-p deepseek` or `-p openai`. To use OpenAI API credits directly through Copilot CLI, follow the [OpenAI API key and billing-route quick start](agent.qmd#copilot-openai-quickstart). In an existing Bash/Zsh terminal, load the integration once with `source ~/.config/setupmjr/agent/copilot.sh`; future switches apply on the next `copilot` invocation. After upgrading, reselect a provider and source the function once more. Existing user functions and aliases are preserved. Use `setupmjr auth --openai` or `setupmjr auth --openai --suffix PRO` to store a protected shared credential; select it with `setupmjr agent -p openai` or `setupmjr agent -p openai --suffix PRO`. Inspect the configured route with `setupmjr agent copilot-status`. See [Copilot provider setup](agent.qmd#copilot-provider).
 
 `setupmjr --help` is the authoritative top-level syntax. `setupmjr agent --help` gives the detailed agent options.
+
+## Utility ownership and migration
+
+[apptainer-utils](https://github.com/MiguelRodo/apptainer-utils) and
+[slurm-utils](https://github.com/MiguelRodo/slurm-utils) ship separately.
+[Upgrade on the HPC](hpc.qmd#install-or-update-the-helpers) to keep existing
+job scripts working. The commands and fake native tests now live upstream.
+[agent-utils](https://github.com/MiguelRodo/agent-utils) provides Copilot
+selection, shell integration and diagnostics through a tagged Go module.
+Keep using `setupmjr agent` to provision the shell and `pj` to launch
+configured agents. The standalone `agent-utils` binary is optional.
+
+Credential provisioning stays here. `projr` already reads `GITHUB_PAT` or
+Git credentials. `projcli` reads environment variables including named
+GitHub and Zenodo tokens. These consumers can keep their existing account
+selection without another credential store. Revisit a shared library if
+they need to provision protected files themselves. The small interactive
+README template remains part of `setupmjr repo`. It fits repository setup
+and has no equivalent command in `repos`.
 
 ## Guides
 

@@ -2,11 +2,8 @@ package hpc
 
 import (
 	"fmt"
-	"io/fs"
-	"path"
 	"path/filepath"
 	"runtime"
-	"strings"
 
 	"github.com/MiguelRodo/setupmjr/internal/assets"
 	"github.com/MiguelRodo/setupmjr/internal/auth"
@@ -79,74 +76,6 @@ func SetupHPCScratch() error {
 	return nil
 }
 
-// SetupHPCApptainer copies apptainer scripts to ~/.local/bin.
-func SetupHPCApptainer() error {
-	if err := shell.SetupShellPath("bash"); err != nil {
-		return err
-	}
+func SetupHPCApptainer() error { return installUtility("apptainer-utils") }
 
-	home, err := sysutil.HomeDir()
-	if err != nil {
-		return err
-	}
-
-	localBin := filepath.Join(home, ".local", "bin")
-	if err := sysutil.EnsureDirExists(localBin, 0755); err != nil {
-		return err
-	}
-
-	entries, err := fs.ReadDir(assets.FS, "scripts")
-	if err != nil {
-		return fmt.Errorf("read embedded scripts dir: %w", err)
-	}
-
-	for _, entry := range entries {
-		name := entry.Name()
-		if strings.HasPrefix(name, "apptainer-") && name != "apptainer-vscode" {
-			src := path.Join("scripts", name)
-			dst := filepath.Join(localBin, name)
-			if err := sysutil.CopyEmbedFile(assets.FS, src, dst, 0755); err != nil {
-				return fmt.Errorf("copy %s: %w", name, err)
-			}
-			fmt.Printf("Copied %s to %s\n", name, dst)
-		}
-	}
-
-	return nil
-}
-
-// SetupHPCSlurm copies slurm scripts to ~/.local/bin.
-func SetupHPCSlurm() error {
-	if err := shell.SetupShellPath("bash"); err != nil {
-		return err
-	}
-
-	home, err := sysutil.HomeDir()
-	if err != nil {
-		return err
-	}
-
-	localBin := filepath.Join(home, ".local", "bin")
-	if err := sysutil.EnsureDirExists(localBin, 0755); err != nil {
-		return err
-	}
-
-	entries, err := fs.ReadDir(assets.FS, "scripts")
-	if err != nil {
-		return fmt.Errorf("read embedded scripts dir: %w", err)
-	}
-
-	for _, entry := range entries {
-		name := entry.Name()
-		if strings.HasPrefix(name, "slurm-") {
-			src := path.Join("scripts", name)
-			dst := filepath.Join(localBin, name)
-			if err := sysutil.CopyEmbedFile(assets.FS, src, dst, 0755); err != nil {
-				return fmt.Errorf("copy %s: %w", name, err)
-			}
-			fmt.Printf("Copied %s to %s\n", name, dst)
-		}
-	}
-
-	return nil
-}
+func SetupHPCSlurm() error { return installUtility("slurm-utils") }

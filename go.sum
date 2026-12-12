@@ -1,3 +1,5 @@
+github.com/MiguelRodo/agent-utils v0.1.0 h1:2f+PSMXOgYkT341Iq81/pXE6oiFSGuVvzZt6kyKC7W0=
+github.com/MiguelRodo/agent-utils v0.1.0/go.mod h1:LhqLYV2IHZeE/pCF7LJosgNzM8vo/9FXEo88stSqchc=
 golang.org/x/sys v0.44.0 h1:ildZl3J4uzeKP07r2F++Op7E9B29JRUy+a27EibtBTQ=
 golang.org/x/sys v0.44.0/go.mod h1:4GL1E5IUh+htKOUEOaiffhrAeqysfVGipDYzABqnCmw=
 golang.org/x/term v0.43.0 h1:S4RLU2sB31O/NCl+zFN9Aru9A/Cq2aqKpTZJ6B+DwT4=

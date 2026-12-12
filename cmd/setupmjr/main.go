@@ -113,7 +113,7 @@ Commands:
   repo devcontainer [--repo <owner/repo>@<branch>] [--build]
   repo action <action-name>
   install <agents|claude|codex|copilot>
-  install [--repos] [--pj] [--gh-skill]
+  install [--repos] [--pj] [--gh-skill] [--apptainer-utils] [--slurm-utils]
   agent [options]
   version
   help

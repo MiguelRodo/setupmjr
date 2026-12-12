@@ -54,13 +54,46 @@ This installs `~/.bashrc.d/hpc-scratch.sh`, which points large caches and artefa
 
 The master setup wires Bash `rc.d` first. When running `hpc scratch` independently, run `setupmjr shell bash rc.d` first if Bash is not already sourcing `~/.bashrc.d`.
 
+## Install or update the helpers
+
+On Linux, including WSL, install either tool or combine both flags. Repeat to
+upgrade. These tools are optional. They require Bash and the corresponding
+native commands on the machine where you run them.
+
+```bash
+setupmjr install --apptainer-utils --slurm-utils
+export PATH="$HOME/.local/bin:$PATH"
+apptainer-utils --help
+slurm-utils --help
+```
+
+Each focused HPC command below uses the same installer. It resolves the latest
+stable GitHub release and checks the executable against that asset’s SHA-256
+digest before switching the links in `~/.local/bin`. It needs outbound HTTPS
+to GitHub. Previous versions remain as hidden files named by digest.
+No sudo, scheduler access or container build is required to install.
+
+Existing scripts and jobs can keep the old names. The installer replaces
+unchanged scripts from the final embedded distribution with symlinks.
+If it reports a conflict, compare the indicated file with your local edits,
+move it aside if appropriate, then repeat the command. Older unrecognised
+versions also trigger this check. Direct installation instructions are
+in each utility’s README.
+
 ## Apptainer
 
 ```bash
 setupmjr hpc apptainer
 ```
 
-This installs the embedded `apptainer-*` helper scripts into `~/.local/bin`, excluding `apptainer-vscode`.
+[apptainer-utils](https://github.com/MiguelRodo/apptainer-utils) supplies
+`apptainer-pull`, `apptainer-path`, `apptainer-exists`, `apptainer-run` and
+`apptainer-rscript`. For example, `apptainer-utils path` and `apptainer-path`
+resolve the same image. New branch names are lowercased with dots and slashes
+changed to underscores. Lookup also checks legacy names. Set `APPTAINER_SIF_DIR`
+for images or keep using `APPTAINER_CACHE_DIR`. Apptainer’s internal cache
+uses `APPTAINER_CACHEDIR`. Prefer environment credentials to passwords on the
+command line.
 
 ## SLURM
 
@@ -68,11 +101,17 @@ This installs the embedded `apptainer-*` helper scripts into `~/.local/bin`, exc
 setupmjr hpc slurm
 ```
 
-This installs SLURM helpers into `~/.local/bin`, including:
+[slurm-utils](https://github.com/MiguelRodo/slurm-utils) supplies these commands.
 
 - `slurm-sbatch` for job submission and submission records;
 - `slurm-sintx` for interactive sessions;
 - `slurm-squeue` for listing the current user's jobs.
+
+Each submission now gets a unique record directory under `_tmp/log/sbatch`
+by default. Decide whether to ignore this directory in your project.
+The wrapper no longer edits `.gitignore`. A submission ID confirms acceptance
+only. Use `slurm-sintx` for ROC’s `sintx`, or explicitly select `--srun` or
+`--salloc` and supply your site’s resource options.
 
 ## R
 
