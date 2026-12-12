@@ -34,16 +34,16 @@ auto_match = false
 
 An explicit `ARF_CONFIG` selects a different file. Check it with `arf config check`. See [arf configuration](https://github.com/eitsupi/arf/blob/v0.7.2/docs/configuration.md) and [editor integration](https://github.com/eitsupi/arf/blob/v0.7.2/docs/editors.md).
 
-## Optional lint rules
+## Default lint rules
 
-arf runs without [lintr](https://lintr.r-lib.org/). Use lintr separately for file diagnostics in an editor, CI or an R session. For team rules, keep a project-specific `.lintr` with the code.
+Starting with 0.15.0, `setupmjr r` configures both arf and [lintr](https://lintr.r-lib.org/) by default. On 0.13.0 and 0.14.0, including the images pinned to those versions, run `setupmjr r --lintr` to configure both. Use lintr separately for file diagnostics in an editor, CI or an R session. For team rules, keep a project-specific `.lintr` with the code.
 
 ```bash
-setupmjr r --lintr
-setupmjr r --not-arf --lintr
+setupmjr r --not-lintr
+setupmjr r --not-arf
 ```
 
-The first command configures both tools. The second requests just lint settings. If `~/.lintr` is absent, setup writes the following defaults. Existing files are preserved.
+The first command configures only arf. The second configures only lint settings. If `~/.lintr` is absent, setup writes the following defaults. Existing files are preserved.
 
 ```text
 linters: linters_with_defaults(
@@ -58,7 +58,7 @@ These settings disable two object naming checks. Other default rules remain acti
 `setupmjr hpc r` accepts the same options as `setupmjr r`.
 
 - `--not-arf` skips console setup. The older `--not-radian` flag is an alias.
-- `--lintr` opts into the home lint settings. The old `--not-lintr` flag is still accepted.
+- `--not-lintr` skips home lint settings. The explicit `--lintr` flag remains supported.
 - `--switch-r` creates `scripts/r/switch_r.R` if absent and places `try(source("scripts/r/switch_r.R"))` at the top of the current project's `.Rprofile`.
 
 Save your work before calling `switch_r()`. It clears global objects and loads project files in the same R process.

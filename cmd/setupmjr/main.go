@@ -97,14 +97,14 @@ Commands:
   hpc apptainer
   hpc slurm
   hpc git
-  hpc r [--not-arf] [--lintr] [--switch-r]
+  hpc r [--not-arf] [--not-lintr] [--switch-r]
   shell <bash|zsh> rc.d
   shell <bash|zsh> path
   shell <bash|zsh> login [--not-profile]
   bash rc.d
   bash path
   bash login [--not-profile]
-  r [--not-arf] [--lintr] [--switch-r]
+  r [--not-arf] [--not-lintr] [--switch-r]
   git
   git profile
   git auth [text|cache|mngr] [--system|--local] [--remove]
@@ -189,15 +189,21 @@ func handleR(args []string) error {
 	fs := flag.NewFlagSet("r", flag.ExitOnError)
 	notArf := fs.Bool("not-arf", false, "Skip arf console configuration")
 	notRadian := fs.Bool("not-radian", false, "Deprecated alias for --not-arf")
-	lintr := fs.Bool("lintr", false, "Create ~/.lintr with relaxed object naming rules if absent")
-	notLintr := fs.Bool("not-lintr", false, "Skip lintr configuration (the default)")
+	lintr := fs.Bool("lintr", true, "Create ~/.lintr with relaxed object naming rules if absent")
+	notLintr := fs.Bool("not-lintr", false, "Skip lintr configuration")
 	switchR := fs.Bool("switch-r", false, "Configure the switch_r script and .Rprofile")
 	fs.Parse(args)
 
-	if *lintr && *notLintr {
+	var explicitLintr bool
+	fs.Visit(func(f *flag.Flag) {
+		if f.Name == "lintr" {
+			explicitLintr = true
+		}
+	})
+	if explicitLintr && *lintr && *notLintr {
 		return fmt.Errorf("choose either --lintr or --not-lintr")
 	}
-	return r.SetupR(*notArf || *notRadian, *lintr, *switchR)
+	return r.SetupR(*notArf || *notRadian, *lintr && !*notLintr, *switchR)
 }
 
 func handleGit(args []string) error {

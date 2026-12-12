@@ -52,7 +52,7 @@ func setupHPC(goos string) error {
 	if err := SetupHPCSlurm(); err != nil {
 		return err
 	}
-	return r.SetupR(false, false, false)
+	return r.SetupR(false, true, false)
 }
 
 // SetupHPCScratch installs the same sourceable snippet for Bash and Zsh.
