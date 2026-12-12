@@ -77,3 +77,9 @@ Use gofmt on changed Go files. For release, authentication and terminal changes,
 ## Releases
 
 Use `.github/workflows/go-version-release.yml` and the canonical reusable action for release channels (including signed APT publication). Do not change a release version, create a tag, publish a package or bypass the release-publication checks unless explicitly requested. Documentation and agent setup changes alone do not warrant a product release.
+
+## Native R and HPC storage
+
+- Keep `setupmjr hpc scratch` responsible for shell integration. Scope native R paths to `setupmjr_native_r` and its children. Preserve explicitly empty variables and ordered cache lists. Leave container paths to the image and apptainermjr.
+- Existing managed snippets may support pinned images. Keep migration explicit, check both shells before writing, and preserve user edits, links and unrelated state. Cover these cases with temporary homes and scratch paths in `go test ./internal/hpc`.
+- Update `hpc.qmd` when the helper or migration changes. Check which release includes the behavior before recommending an upgrade.

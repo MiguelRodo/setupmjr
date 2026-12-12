@@ -127,6 +127,24 @@ for images or keep using `APPTAINER_CACHE_DIR`. Apptainer’s internal cache
 uses `APPTAINER_CACHEDIR`. Prefer environment credentials to passwords on the
 command line.
 
+### Choose the image storage layout
+
+With [apptainermjr 0.5.0](https://github.com/MiguelRodo/apptainermjr/releases/tag/v0.5.0)
+or later, a trusted SIF labelled `io.github.miguelrodo.r-packages=1`
+can use [automatic scratch storage](https://miguelrodo.github.io/apptainermjr/guide.html#automatic-r-package-storage).
+Run the launcher directly from the project directory. Check the label
+after converting the image and confirm the R paths in the running SIF.
+
+```bash
+apptainer inspect --labels image.sif
+apptainer-rscript -d "$PWD" -f image -- 'print(.libPaths())'
+```
+
+The launcher binds private scratch at `/r-packages` when needed. The image
+chooses the R paths and the project controls restoration. Avoid wrapping
+the launcher in `setupmjr_native_r`. Explicit settings, including older
+shell exports, can override image defaults.
+
 For an image built with [renv-cache](repo.qmd#repo-devcontainer), use apptainermjr 0.3.0 or later. From a project with the intended lockfile, create a private directory once per compatible image build. Use the same directory for analysis and later jobs.
 
 ```bash
