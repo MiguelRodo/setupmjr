@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 
-<title>r – setupmjr</title>
+<title>R setup with arf – setupmjr</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -186,11 +186,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#command" id="toc-command" class="nav-link active" data-scroll-target="#command">Command</a>
-  <ul class="collapse">
-  <li><a href="#flags" id="toc-flags" class="nav-link" data-scroll-target="#flags">Flags</a></li>
-  </ul></li>
-  <li><a href="#details" id="toc-details" class="nav-link" data-scroll-target="#details">Details</a></li>
+  <li><a href="#console-setup" id="toc-console-setup" class="nav-link active" data-scroll-target="#console-setup">Console setup</a></li>
+  <li><a href="#optional-lint-rules" id="toc-optional-lint-rules" class="nav-link" data-scroll-target="#optional-lint-rules">Optional lint rules</a></li>
+  <li><a href="#flags-and-hpc" id="toc-flags-and-hpc" class="nav-link" data-scroll-target="#flags-and-hpc">Flags and HPC</a></li>
   </ul>
 </nav>
     </div>
@@ -199,7 +197,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
-<h1 class="title">r</h1>
+<h1 class="title">R setup with arf</h1>
 </div>
 
 
@@ -216,40 +214,80 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<p>The <code>r</code> subcommand configures R-related user and project files.</p>
-<section id="command" class="level2">
-<h2 class="anchored" data-anchor-id="command">Command</h2>
-<pre class="text"><code>r [--not-radian] [--not-lintr] [--switch-r]</code></pre>
-<p>Running:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> r</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>configures the user-level <code>radian</code> and <code>lintr</code> defaults.</p>
-<section id="flags" class="level3">
-<h3 class="anchored" data-anchor-id="flags">Flags</h3>
+<p>Use <a href="https://github.com/eitsupi/arf">arf</a> as the interactive R console. The <a href="https://miguelrodo.github.io/devcontainers/">production Dev Container</a> includes it. Elsewhere, install R and arf first. Start the console with <code>arf</code>.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Note
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Check <code>setupmjr r --help</code> before using these flags. Version 0.12.6 still writes radian and lintr settings by default. With that release, configure arf manually as shown below. To use only the project helper with 0.12.6, run <code>setupmjr r --not-radian --not-lintr --switch-r</code>.</p>
+</div>
+</div>
+<section id="console-setup" class="level2">
+<h2 class="anchored" data-anchor-id="console-setup">Console setup</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> r</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">arf</span> config check</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="ex">arf</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>The command creates an arf configuration when none exists. It leaves existing files, including <code>~/.radian_profile</code>, alone. It does not install software or change what the <code>R</code> command launches.</p>
+<p>To disable automatic closing of quotes and brackets in an existing file, set <code>auto_match</code> under the existing <code>[editor]</code> heading. Add the heading only if missing.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode toml code-with-copy"><code class="sourceCode toml"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">[editor]</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="dt">auto_match</span> <span class="op">=</span> <span class="cn">false</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Platform</th>
+<th>Default file</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Linux and WSL</td>
+<td><code>$XDG_CONFIG_HOME/arf/arf.toml</code>, usually <code>~/.config/arf/arf.toml</code></td>
+</tr>
+<tr class="even">
+<td>macOS</td>
+<td><code>~/Library/Application Support/arf/arf.toml</code></td>
+</tr>
+<tr class="odd">
+<td>Windows</td>
+<td><code>%APPDATA%\arf\arf.toml</code></td>
+</tr>
+</tbody>
+</table>
+<p>An explicit <code>ARF_CONFIG</code> selects a different file. Check it with <code>arf config check</code>. See <a href="https://github.com/eitsupi/arf/blob/v0.7.2/docs/configuration.md">arf configuration</a> and <a href="https://github.com/eitsupi/arf/blob/v0.7.2/docs/editors.md">editor integration</a>.</p>
+</section>
+<section id="optional-lint-rules" class="level2">
+<h2 class="anchored" data-anchor-id="optional-lint-rules">Optional lint rules</h2>
+<p>arf runs without <a href="https://lintr.r-lib.org/">lintr</a>. Use lintr separately for file diagnostics in an editor, CI or an R session. For team rules, keep a project-specific <code>.lintr</code> with the code.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> r <span class="at">--lintr</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> r <span class="at">--not-arf</span> <span class="at">--lintr</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>The first command configures both tools. The second requests just lint settings. If <code>~/.lintr</code> is absent, setup writes the following defaults. Existing files are preserved.</p>
+<pre class="text"><code>linters: linters_with_defaults(
+    object_length_linter = NULL,
+    object_name_linter = NULL)</code></pre>
+<p>These settings disable two object naming checks. Other default rules remain active. With the package installed, run <code>lintr::lint("analysis.R")</code> in arf to check a file.</p>
+</section>
+<section id="flags-and-hpc" class="level2">
+<h2 class="anchored" data-anchor-id="flags-and-hpc">Flags and HPC</h2>
+<p><code>setupmjr hpc r</code> accepts the same options as <code>setupmjr r</code>.</p>
 <ul>
-<li><code>--not-radian</code> skips the <code>~/.radian_profile</code> configuration.</li>
-<li><code>--not-lintr</code> skips the <code>~/.lintr</code> configuration.</li>
-<li><code>--switch-r</code> adds the project-local <code>scripts/r/switch_r.R</code> helper and ensures the current repository’s <code>.Rprofile</code> sources it.</li>
+<li><code>--not-arf</code> skips console setup. The older <code>--not-radian</code> flag is an alias.</li>
+<li><code>--lintr</code> opts into the home lint settings. The old <code>--not-lintr</code> flag is still accepted.</li>
+<li><code>--switch-r</code> creates <code>scripts/r/switch_r.R</code> if absent and places <code>try(source("scripts/r/switch_r.R"))</code> at the top of the current project’s <code>.Rprofile</code>.</li>
 </ul>
-<p>For example:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> r <span class="at">--not-lintr</span></span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> r <span class="at">--switch-r</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>The HPC command accepts the same R flags:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> hpc r <span class="at">--not-lintr</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</section>
-</section>
-<section id="details" class="level2 callout-info" data-collapse="true">
-<h2 class="anchored" data-anchor-id="details">Details</h2>
-<p>Unless <code>--not-radian</code> is supplied, setupmjr ensures <code>~/.radian_profile</code> contains:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">options</span>(<span class="at">radian.auto_match =</span> <span class="cn">FALSE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>Unless <code>--not-lintr</code> is supplied, setupmjr ensures <code>~/.lintr</code> contains:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>linters<span class="sc">:</span> <span class="fu">linters_with_defaults</span>(</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    <span class="at">object_length_linter =</span> <span class="cn">NULL</span>,</span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">object_name_linter =</span> <span class="cn">NULL</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>With <code>--switch-r</code>, setupmjr creates <code>scripts/r/switch_r.R</code> if it is absent and places this source line at the top of the current repository’s <code>.Rprofile</code>:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">try</span>(<span class="fu">source</span>(<span class="st">"scripts/r/switch_r.R"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</section>
+<p>Save your work before calling <code>switch_r()</code>. It clears global objects and loads project files in the same R process.</p>
 
 
+</section>
 
 </main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
