@@ -37,7 +37,21 @@ setupmjr repo devcontainer --repo MiguelRodo/comp@main
 - `--repo` selects the source repository and branch in `<owner/repo>@<branch>` form. The default is `MiguelRodo/comp@main`.
 - `--build` also installs the `prebuild-devcontainer.yml` workflow example from the latest published `MiguelRodo/actions` release.
 
-The source archive is staged before extraction, and repository/branch values are passed as command arguments rather than interpolated into shell commands.
+The command stages the template and any requested workflow together. It accepts only directories and regular files under `.devcontainer/`. If a destination differs or a path includes a symbolic link, setup stops before copying any files. Identical files and unrelated local files stay untouched. Review and move conflicting files before rerunning.
+
+### Using the R cache
+
+The default [comp template](https://github.com/MiguelRodo/comp) pins the renv-cache feature to 1.18.0. Rebuild the container to apply it. The base image ships setupmjr 0.9.3. Check `setupmjr --version` before using newer flags. Projects without R can select a different template with `--repo`.
+
+In a Dev Container, Codespace or CI job, keep `/renv/cache` visible and use writable storage at `/renv/runtime`. For persistence across rebuilds, mount a private volume there with ownership matching the development user. Check the active profile and lock before restoring. The feature can exit successfully when the lock is missing.
+
+```sh
+set -e
+Rscript -e 'p <- renv::paths$lockfile(project=getwd()); print(p); stopifnot(file.exists(p))'
+renv-cache-restore --restore
+```
+
+Use [renvvv](https://github.com/MiguelRodo/renvvv) for deliberate package updates. For offline work, bake the project lock and its exact renv version into the image, restore with networking disabled into a fresh runtime, then start R again and load a compiled dependency. A lockless build alone cannot establish offline readiness. See [Apptainer](hpc.qmd#apptainer) for cluster storage.
 
 ## `repo action`
 
@@ -46,6 +60,8 @@ setupmjr repo action <action-name>
 ```
 
 Workflow examples are owned by [`MiguelRodo/actions`](https://github.com/MiguelRodo/actions). setupmjr resolves its latest published release and installs `examples/<action-name>.yml` from that exact tag into `.github/workflows/`.
+
+As with `repo devcontainer`, rerunning leaves an identical workflow untouched and refuses conflicting files or symbolic links.
 
 Use the released example filename without the `.yml` suffix. setupmjr keeps no embedded workflow copies and does not fall back to mutable `actions/main`; a missing released example is an error.
 

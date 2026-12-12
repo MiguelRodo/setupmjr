@@ -24,17 +24,9 @@ setupmjr shell bash rc.d
 setupmjr shell zsh rc.d
 ```
 
-This ensures `~/.<shell>rc.d` exists and configures `~/.<shell>rc` to source readable files from that directory.
+This creates `~/.<shell>rc.d` and configures `~/.<shell>rc` to load readable regular files from that directory. The login and interactive loaders share a guard so each shell loads its snippets once. Start a fresh shell to pick up changes. For batch jobs, source the specific snippet you need explicitly.
 
-::: {.callout-info collapse="true"}
-## Details
-
-The sourcing loop is:
-
-```bash
-for i in $HOME/.<shell>rc.d/*; do [ -r "$i" ] && source "$i"; done
-```
-:::
+Rerunning setup upgrades the exact startup loops written by older releases and leaves custom loaders in place. Setup refuses symlinks at the startup files and the `rc.d` directory it manages.
 
 ## `path`
 
@@ -43,7 +35,7 @@ setupmjr shell bash path
 setupmjr shell zsh path
 ```
 
-This first ensures the shell's `rc.d` directory is wired in, then installs `path-executables.sh` there so `~/bin` and `~/.local/bin` are available on `PATH` without duplicating entries.
+This first ensures the shell's `rc.d` directory is wired in, then installs `path-executables.sh` there so `~/bin` and `~/.local/bin` are available on `PATH` without duplicating entries. Setup refuses to overwrite local edits to this snippet.
 
 ## `login`
 
@@ -52,9 +44,11 @@ setupmjr shell bash login
 setupmjr shell zsh login
 ```
 
-This installs `login.sh` in the shell's `rc.d` directory and configures the corresponding login profile to source the directory. Bash uses `~/.profile` unless `~/.bash_profile` already exists; Zsh uses `~/.zprofile`.
+This installs `login.sh` in the shell's `rc.d` directory and configures the corresponding login profile to source the directory. Setup preserves existing `login.sh` files, including authentication blocks.
 
-Use `--not-profile` when you want the `login.sh` file but do not want setupmjr to modify the login profile:
+For Bash, setup uses the first existing file among `~/.bash_profile`, `~/.bash_login` and `~/.profile`, creating `~/.profile` if needed. Zsh uses `~/.zprofile`. When other shells such as dash also read `~/.profile`, keep your `~/.bashrc.d` snippets POSIX-compatible.
+
+Use `--not-profile` when you want the `login.sh` file but do not want setupmjr to modify the login profile.
 
 ```bash
 setupmjr shell bash login --not-profile

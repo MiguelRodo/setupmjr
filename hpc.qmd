@@ -50,9 +50,15 @@ This is the normal `setupmjr git` setup. It prefers a persistent GitHub CLI logi
 setupmjr hpc scratch
 ```
 
-This installs `~/.bashrc.d/hpc-scratch.sh`, which points large caches and artefacts at `/scratch/$USER` when available, including Apptainer/Singularity storage and R library/`renv` caches.
+This wires Bash and Zsh and installs `hpc-scratch.sh` in both `~/.bashrc.d` and `~/.zshrc.d`. Start a new shell. Unchanged legacy copies upgrade in place. Setup stops if a snippet has local edits or is a symbolic link.
 
-The master setup wires Bash `rc.d` first. When running `hpc scratch` independently, run `setupmjr shell bash rc.d` first if Bash is not already sourcing `~/.bashrc.d`.
+For a batch job, set job-specific paths first and load the snippet explicitly.
+
+```sh
+. "$HOME/.bashrc.d/hpc-scratch.sh"
+```
+
+The snippet uses a writable absolute `$SCRATCH` or defaults to `/scratch/$USER`. It preserves explicit paths. If preparation fails, the job keeps its previous settings. It places XDG data and caches, Apptainer and Singularity storage under scratch. Native renv uses separate `renv/state`, `renv/library`, `renv/sandbox` and `renv/cache` directories. Existing `.local/lib/R/library` directories remain in use. The image cache `/renv/cache` is a fallback only when accessible. Ordinary R libraries, pak and sandbox policy stay under project control.
 
 ## Install or update the helpers
 
@@ -99,6 +105,17 @@ changed to underscores. Lookup also checks legacy names. Set `APPTAINER_SIF_DIR`
 for images or keep using `APPTAINER_CACHE_DIR`. Apptainer’s internal cache
 uses `APPTAINER_CACHEDIR`. Prefer environment credentials to passwords on the
 command line.
+
+For an image built with [renv-cache](repo.qmd#repo-devcontainer), use apptainermjr 0.3.0 or later. From a project with the intended lockfile, create a private directory once per compatible image build. Use the same directory for analysis and later jobs.
+
+```bash
+runtime="${SCRATCH:?Set SCRATCH}/renv/my-project-r462"
+(umask 077 && mkdir -p "$runtime")
+apptainermjr run --renv-runtime "$runtime" -- renv-cache-restore --restore
+apptainermjr rscript --renv-runtime "$runtime" -- 'print(.libPaths())'
+```
+
+This requests a clean environment and binds the canonical directory (mode 700) at `/renv/runtime`. The site must allow the bind and execution of compiled libraries. Mounted project and home files may still affect R startup. Use a new directory after incompatible image changes. No global bind is installed.
 
 ## SLURM
 

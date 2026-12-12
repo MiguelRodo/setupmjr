@@ -2,7 +2,10 @@ package hpc
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
+	"strings"
 	"testing"
 )
 
@@ -19,5 +22,78 @@ func TestSetupHPCRejectsNonLinuxBeforeChangingHome(t *testing.T) {
 		if _, err := os.Stat(filepath.Join(home, path)); !os.IsNotExist(err) {
 			t.Fatalf("setupHPC(darwin) changed %s before failing", path)
 		}
+	}
+}
+
+func TestScratchStartup(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Unix shells")
+	}
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	for range 2 {
+		if err := SetupHPCScratch(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, name := range []string{"bash", "zsh", "dash"} {
+		t.Run(name, func(t *testing.T) {
+			bin, err := exec.LookPath(name)
+			if err != nil {
+				t.Skip(err)
+			}
+			dir := t.TempDir()
+			scratch := filepath.Join(dir, "job space")
+			if err := os.Mkdir(scratch, 0700); err != nil {
+				t.Fatal(err)
+			}
+			entry := ".bashrc.d/hpc-scratch.sh"
+			if name != "dash" {
+				entry = "." + name + "rc"
+			}
+			cmd := exec.Command(bin, "-euc", `
+. "$HOME/$ENTRY"
+test "$RENV_PATHS_ROOT" = "$SCRATCH/renv/state"
+test "$RENV_PATHS_LIBRARY_ROOT" = "$SCRATCH/renv/library"
+test "$RENV_PATHS_SANDBOX" = "$SCRATCH/renv/sandbox"
+test -d "$SCRATCH/renv/cache"
+test ! -e "$SCRATCH/renv/cache:"
+test "${RENV_PATHS_CACHE%%:*}" = "$SCRATCH/renv/cache"
+test -z "${R_LIBS+x}${RENV_CONFIG_SANDBOX_ENABLED+x}${RENV_CONFIG_PAK_ENABLED+x}"
+test "$APPTAINER_CACHEDIR" = "/job/native"
+test "$XDG_DATA_HOME" = "/job/data"
+export RENV_PATHS_CACHE="$SCRATCH/custom:/readonly" RENV_PATHS_ROOT=/job/root
+unset RENV_PATHS_LIBRARY_ROOT
+mkdir -p "$SCRATCH/.local/lib/R/library"
+. "$HOME/.bashrc.d/hpc-scratch.sh"
+test "$RENV_PATHS_LIBRARY_ROOT" = "$SCRATCH/.local/lib/R/library"
+test "$RENV_PATHS_CACHE" = "$SCRATCH/custom:/readonly"
+test "$RENV_PATHS_ROOT" = /job/root
+test ! -e "$SCRATCH/custom:"
+unset RENV_PATHS_ROOT
+SCRATCH="$SCRATCH/broken"
+. "$HOME/.bashrc.d/hpc-scratch.sh"
+test ! -e "$SCRATCH"
+mkdir "$SCRATCH"
+touch "$SCRATCH/renv"
+. "$HOME/.bashrc.d/hpc-scratch.sh"
+test -z "${RENV_PATHS_ROOT+x}"
+echo survived
+`)
+			cmd.Env = []string{"HOME=" + home, "ENTRY=" + entry, "PATH=" + os.Getenv("PATH"), "SCRATCH=" + scratch, "APPTAINER_CACHEDIR=/job/native", "XDG_DATA_HOME=/job/data"}
+			if out, err := cmd.CombinedOutput(); err != nil || !strings.Contains(string(out), "cannot prepare scratch") || !strings.Contains(string(out), "survived") {
+				t.Fatalf("%v: %s", err, out)
+			}
+		})
+	}
+	dst := filepath.Join(home, ".bashrc.d", "hpc-scratch.sh")
+	if err := os.WriteFile(dst, []byte("local"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := SetupHPCScratch(); err == nil {
+		t.Fatal("accepted local edits")
+	}
+	if data, err := os.ReadFile(dst); err != nil || string(data) != "local" {
+		t.Fatal("lost local edits")
 	}
 }

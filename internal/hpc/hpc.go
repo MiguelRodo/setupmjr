@@ -55,24 +55,24 @@ func setupHPC(goos string) error {
 	return r.SetupR(false, false, false)
 }
 
-// SetupHPCScratch copies the hpc-scratch.sh script.
+// SetupHPCScratch installs the same sourceable snippet for Bash and Zsh.
 func SetupHPCScratch() error {
 	home, err := sysutil.HomeDir()
 	if err != nil {
 		return err
 	}
 
-	bashrcd := filepath.Join(home, ".bashrc.d")
-	if err := sysutil.EnsureDirExists(bashrcd, 0755); err != nil {
-		return err
+	const legacy = "5d3b76e86714b2f68c1c78180975d952077776262f0f75c63556a28d536ed5f3"
+	for _, name := range []string{"bash", "zsh"} {
+		if err := shell.SetupShellRCD(name); err != nil {
+			return err
+		}
+		dst := filepath.Join(home, "."+name+"rc.d", "hpc-scratch.sh")
+		if err := sysutil.CopyEmbedFile(assets.FS, "bashrc.d/hpc-scratch.sh", dst, 0755, legacy); err != nil {
+			return err
+		}
+		fmt.Printf("Configured %s\n", dst)
 	}
-
-	dst := filepath.Join(bashrcd, "hpc-scratch.sh")
-	if err := sysutil.CopyEmbedFile(assets.FS, "bashrc.d/hpc-scratch.sh", dst, 0755); err != nil {
-		return fmt.Errorf("copy hpc-scratch.sh: %w", err)
-	}
-	fmt.Printf("Copied hpc-scratch.sh to %s\n", dst)
-
 	return nil
 }
 

@@ -1,9 +1,13 @@
 package repo
 
 import (
+	"archive/tar"
+	"bytes"
+	"compress/gzip"
 	"encoding/json"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -32,10 +36,107 @@ func getLatestGitHubReleaseTag(ownerRepo string) (string, error) {
 	return release.TagName, nil
 }
 
-func extractDevcontainer(archive io.Reader, repoDirName string) ([]byte, error) {
-	cmd := exec.Command("tar", "xz", "--strip-components=1", "-C", ".", "--", repoDirName+"/.devcontainer")
-	cmd.Stdin = archive
-	return cmd.CombinedOutput()
+func extractDevcontainer(archive io.Reader, repoDirName, stage string) error {
+	gz, err := gzip.NewReader(archive)
+	if err != nil {
+		return err
+	}
+	defer gz.Close()
+	tr := tar.NewReader(gz)
+	found := false
+	for {
+		h, err := tr.Next()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return err
+		}
+		name, ok := strings.CutPrefix(h.Name, repoDirName+"/")
+		if !ok || (name != ".devcontainer" && !strings.HasPrefix(name, ".devcontainer/")) {
+			continue
+		}
+		path, err := filepath.Localize(strings.TrimSuffix(name, "/"))
+		if err != nil {
+			return fmt.Errorf("invalid archive path %q: %w", name, err)
+		}
+		dest := filepath.Join(stage, path)
+		switch h.Typeflag {
+		case tar.TypeDir:
+			if err := os.MkdirAll(dest, 0755); err != nil {
+				return err
+			}
+		case tar.TypeReg:
+			if path == ".devcontainer" {
+				return fmt.Errorf(".devcontainer must be a directory")
+			}
+			if err := os.MkdirAll(filepath.Dir(dest), 0755); err != nil {
+				return err
+			}
+			f, err := os.OpenFile(dest, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0644|h.FileInfo().Mode()&0111)
+			if err != nil {
+				return err
+			}
+			_, err = io.Copy(f, tr)
+			if closeErr := f.Close(); err == nil {
+				err = closeErr
+			}
+			if err != nil {
+				return err
+			}
+			found = true
+		default:
+			return fmt.Errorf("unsupported archive entry %q", name)
+		}
+	}
+	if !found {
+		return fmt.Errorf("no .devcontainer files in archive")
+	}
+	// Read through the gzip trailer to verify its checksum.
+	_, err = io.Copy(io.Discard, gz)
+	return err
+}
+
+// Walk parents first so no existing symlink is followed during preflight.
+func installScaffold(stage string) error {
+	err := fs.WalkDir(os.DirFS(stage), ".", func(name string, entry fs.DirEntry, err error) error {
+		if err != nil || name == "." {
+			return err
+		}
+		path := filepath.FromSlash(name)
+		info, err := os.Lstat(path)
+		if os.IsNotExist(err) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if info.IsDir() && entry.IsDir() {
+			return nil
+		}
+		if info.Mode().IsRegular() && !entry.IsDir() {
+			want, err := os.ReadFile(filepath.Join(stage, path))
+			if err != nil {
+				return err
+			}
+			if info.Size() != int64(len(want)) {
+				return fmt.Errorf("refusing to replace existing %s", path)
+			}
+			have, err := os.ReadFile(path)
+			if err != nil {
+				return err
+			}
+			if bytes.Equal(have, want) {
+				return os.Remove(filepath.Join(stage, path))
+			}
+		}
+		return fmt.Errorf("refusing to replace existing %s", path)
+	})
+	if err != nil {
+		return err
+	}
+	// CopyFS creates files exclusively, even if one appeared after preflight.
+	return os.CopyFS(".", os.DirFS(stage))
 }
 
 func SetupRepoDevcontainer(repo, branch string, build bool) error {
@@ -58,59 +159,58 @@ func SetupRepoDevcontainer(repo, branch string, build bool) error {
 		return fmt.Errorf("create temporary devcontainer download directory: %w", err)
 	}
 	defer os.RemoveAll(tmpDir)
-	tarPath := filepath.Join(tmpDir, "devcontainer.tar.gz")
-	if err := netutil.DownloadFile(tarURL, tarPath); err != nil {
+	resp, err := netutil.Get(tarURL)
+	if err != nil {
 		return fmt.Errorf("failed to download .devcontainer from %s: %w", repo, err)
 	}
-	archive, err := os.Open(tarPath)
-	if err != nil {
-		return fmt.Errorf("open downloaded .devcontainer archive: %w", err)
+	defer resp.Body.Close()
+	if err := extractDevcontainer(resp.Body, repoDirName, tmpDir); err != nil {
+		return fmt.Errorf("failed to extract .devcontainer from %s: %w", repo, err)
 	}
-	defer archive.Close()
-
-	output, err := extractDevcontainer(archive, repoDirName)
-	if err != nil {
-		return fmt.Errorf("failed to extract .devcontainer from %s: %v, output: %s", repo, err, string(output))
-	}
-
 	if build {
-		if err := sysutil.EnsureDirExists(".github/workflows", 0755); err != nil {
+		if _, err := stageAction(tmpDir, "prebuild-devcontainer"); err != nil {
 			return err
 		}
-		tag, err := getLatestGitHubReleaseTag("MiguelRodo/actions")
-		if err != nil {
-			return fmt.Errorf("failed to fetch latest actions release: %w", err)
-		}
-		url := fmt.Sprintf("https://raw.githubusercontent.com/MiguelRodo/actions/%s/examples/prebuild-devcontainer.yml", tag)
-		dest := filepath.Join(".github", "workflows", "prebuild-devcontainer.yml")
-		if err := netutil.DownloadFile(url, dest); err != nil {
-			return fmt.Errorf("failed to download prebuild-devcontainer.yml: %w", err)
-		}
+	}
+	if err := installScaffold(tmpDir); err != nil {
+		return err
+	}
+	if build {
 		fmt.Println("Successfully downloaded prebuild-devcontainer.yml")
 	}
-
 	fmt.Println("Successfully copied .devcontainer")
 	return nil
 }
 
-func SetupRepoAction(actionName string) error {
-	if actionName == "" || strings.Contains(actionName, "..") || strings.ContainsAny(actionName, `/\ `) {
-		return fmt.Errorf("invalid action name %q", actionName)
-	}
-	if err := sysutil.EnsureDirExists(".github/workflows", 0755); err != nil {
-		return err
-	}
-
+func stageAction(stage, actionName string) (string, error) {
 	tag, err := getLatestGitHubReleaseTag("MiguelRodo/actions")
 	if err != nil {
-		return fmt.Errorf("failed to fetch latest actions release: %w", err)
+		return "", fmt.Errorf("failed to fetch latest actions release: %w", err)
 	}
 	url := fmt.Sprintf("https://raw.githubusercontent.com/MiguelRodo/actions/%s/examples/%s.yml", tag, actionName)
-	dest := filepath.Join(".github", "workflows", actionName+".yml")
+	dest := filepath.Join(stage, ".github", "workflows", actionName+".yml")
 	if err := netutil.DownloadFile(url, dest); err != nil {
-		return fmt.Errorf("failed to download action %s from MiguelRodo/actions@%s: %w", actionName, tag, err)
+		return "", fmt.Errorf("failed to download action %s from MiguelRodo/actions@%s: %w", actionName, tag, err)
 	}
+	return tag, nil
+}
 
+func SetupRepoAction(actionName string) error {
+	if actionName == "" || strings.Contains(actionName, "..") || strings.ContainsAny(actionName, `/\ `) || !filepath.IsLocal(actionName+".yml") {
+		return fmt.Errorf("invalid action name %q", actionName)
+	}
+	stage, err := os.MkdirTemp("", "setupmjr-action-*")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(stage)
+	tag, err := stageAction(stage, actionName)
+	if err != nil {
+		return err
+	}
+	if err := installScaffold(stage); err != nil {
+		return err
+	}
 	fmt.Printf("Successfully added %s from MiguelRodo/actions@%s to .github/workflows\n", actionName, tag)
 	return nil
 }

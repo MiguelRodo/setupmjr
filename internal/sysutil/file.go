@@ -1,44 +1,71 @@
 package sysutil
 
 import (
+	"bytes"
+	"crypto/sha256"
 	"fmt"
-	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
 )
 
-// CopyEmbedFile copies a file from an embedded filesystem to the local disk.
-func CopyEmbedFile(vfs fs.FS, src string, dst string, mode os.FileMode) error {
-	srcFile, err := vfs.Open(src)
+// CopyEmbedFile installs a managed snippet without replacing local edits.
+// A known previous version can be upgraded in place.
+func CopyEmbedFile(vfs fs.FS, src, dst string, mode os.FileMode, previousSHA256 ...string) error {
+	data, err := fs.ReadFile(vfs, src)
 	if err != nil {
-		return fmt.Errorf("open embedded file %s: %w", src, err)
+		return err
 	}
-	defer srcFile.Close()
-
-	if err := os.MkdirAll(filepath.Dir(dst), 0755); err != nil {
-		return fmt.Errorf("create parent directory for %s: %w", dst, err)
+	info, err := os.Lstat(dst)
+	if os.IsNotExist(err) {
+		f, err := os.OpenFile(dst, os.O_CREATE|os.O_EXCL|os.O_WRONLY, mode)
+		if err != nil {
+			return err
+		}
+		_, err = f.Write(data)
+		closeErr := f.Close()
+		if err != nil {
+			return err
+		}
+		return closeErr
 	}
-
-	dstFile, err := os.OpenFile(dst, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, mode)
 	if err != nil {
-		return fmt.Errorf("create destination file %s: %w", dst, err)
+		return err
 	}
-	defer dstFile.Close()
+	if !info.Mode().IsRegular() {
+		return fmt.Errorf("refusing non-regular file %s", dst)
+	}
+	old, err := os.ReadFile(dst)
+	if err != nil || bytes.Equal(old, data) {
+		return err
+	}
+	for _, sum := range previousSHA256 {
+		if fmt.Sprintf("%x", sha256.Sum256(old)) == sum {
+			return WriteFileAtomic(dst, data, info.Mode().Perm())
+		}
+	}
+	return fmt.Errorf("preserving modified %s, move it aside and rerun to install the new version", dst)
+}
 
-	if _, err := io.Copy(dstFile, srcFile); err != nil {
-		_ = dstFile.Close()
-		return fmt.Errorf("copy %s to %s: %w", src, dst, err)
+// WriteFileAtomic replaces a checked file without truncating it on failure.
+func WriteFileAtomic(path string, data []byte, mode os.FileMode) error {
+	f, err := os.CreateTemp(filepath.Dir(path), ".setupmjr-*")
+	if err != nil {
+		return err
 	}
-	if err := dstFile.Close(); err != nil {
-		return fmt.Errorf("close %s: %w", dst, err)
+	defer os.Remove(f.Name())
+	if _, err = f.Write(data); err == nil {
+		err = f.Chmod(mode.Perm())
 	}
-	if err := os.Chmod(dst, mode); err != nil {
-		return fmt.Errorf("set permissions on %s: %w", dst, err)
+	closeErr := f.Close()
+	if err != nil {
+		return err
 	}
-
-	return nil
+	if closeErr != nil {
+		return closeErr
+	}
+	return os.Rename(f.Name(), path)
 }
 
 // AppendToFile appends text to a file, creating it if it doesn't exist.
