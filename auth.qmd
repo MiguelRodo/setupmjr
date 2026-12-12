@@ -7,7 +7,7 @@ The `auth` subcommand configures authentication for GitHub, Hugging Face, Zenodo
 
 The command uses the released [authmjr](https://github.com/MiguelRodo/authmjr) Go module. Existing credentials, suffixes and Git helpers keep their current locations and selection rules. Upgrading setupmjr updates its bundled auth support. No credential migration or separate executable is required.
 
-For independent use, [install authmjr](https://github.com/MiguelRodo/authmjr#install-or-update) and replace `setupmjr auth` with `authmjr` in the examples below. Both commands update the same managed exports. Setupmjr also configures shell startup. On a new standalone installation, source `~/.bashrc.d/login.sh` in Bash or `~/.zshrc.d/login.sh` in Zsh to load the exports.
+For independent use, [install authmjr](https://miguelrodo.github.io/authmjr/guide.html#install-or-update) and replace `setupmjr auth` with `authmjr` in the examples below. Both commands update the same managed exports. Setupmjr also configures shell startup. On a new standalone installation, source `~/.bashrc.d/login.sh` in Bash or `~/.zshrc.d/login.sh` in Zsh to load the exports.
 
 ## Command
 

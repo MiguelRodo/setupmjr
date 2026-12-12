@@ -97,7 +97,7 @@ in each utility’s README.
 setupmjr hpc apptainer
 ```
 
-[apptainermjr](https://github.com/MiguelRodo/apptainermjr) supplies
+[apptainermjr](https://miguelrodo.github.io/apptainermjr/) supplies
 `apptainer-pull`, `apptainer-path`, `apptainer-exists`, `apptainer-run` and
 `apptainer-rscript`. For example, `apptainermjr path` and `apptainer-path`
 resolve the same image. New branch names are lowercased with dots and slashes
@@ -123,7 +123,7 @@ This requests a clean environment and binds the canonical directory (mode 700) a
 setupmjr hpc slurm
 ```
 
-[slurmmjr](https://github.com/MiguelRodo/slurmmjr) supplies these commands.
+[slurmmjr](https://miguelrodo.github.io/slurmmjr/) supplies these commands.
 
 - `slurm-sbatch` for job submission and submission records;
 - `slurm-sintx` for interactive sessions;

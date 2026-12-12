@@ -85,7 +85,7 @@ The file is private and can be reused by both managed DeepSeek provider paths. D
 
 These options configure **GitHub Copilot CLI in Bash/Zsh**, including Ubuntu/WSL. They do not configure the VS Code extension or native PowerShell.
 
-For standalone use, follow the [verified Linux installation and upgrade instructions](https://github.com/MiguelRodo/agentmjr#install-or-update). `agentmjr select openai --suffix PRO`, `agentmjr status` and `agentmjr doctor` share the same files and credential names with setupmjr. The standalone CLI leaves shell startup files alone. Load `copilot.sh` in each shell if you have not provisioned the startup blocks.
+For standalone use, follow the [verified Linux installation and upgrade instructions](https://miguelrodo.github.io/agentmjr/guide.html#install-or-update). `agentmjr select openai --suffix PRO`, `agentmjr status` and `agentmjr doctor` share the same files and credential names with setupmjr. The standalone CLI leaves shell startup files alone. Load `copilot.sh` in each shell if you have not provisioned the startup blocks.
 
 Select a provider, then run plain `copilot`:
 

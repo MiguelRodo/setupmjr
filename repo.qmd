@@ -41,7 +41,7 @@ The command stages the template and any requested workflow together. It accepts 
 
 ### Using the R cache
 
-The default [comp template](https://github.com/MiguelRodo/comp) uses the [production R and Bioconductor image](https://github.com/MiguelRodo/devcontainers/tree/main) with renv-cache 1.18.0. Rebuild the container after changing the image. Check `setupmjr --version` before using newer flags. Projects without R can select a different template with `--repo`.
+The default [comp template](https://miguelrodo.github.io/comp/) uses the [production R and Bioconductor image](https://miguelrodo.github.io/devcontainers/) with renv-cache 1.18.0. Rebuild the container after changing the image. Check `setupmjr --version` before using newer flags. Projects without R can select a different template with `--repo`.
 
 In a Dev Container, Codespace or CI job, keep `/renv/cache` visible and use writable storage at `/renv/runtime`. For persistence across rebuilds, mount a private volume there with ownership matching the development user. Check the active profile and lock before restoring. The feature can exit successfully when the lock is missing.
 
@@ -51,7 +51,7 @@ Rscript -e 'p <- renv::paths$lockfile(project=getwd()); print(p); stopifnot(file
 renv-cache-restore --restore
 ```
 
-Use [renvvv](https://github.com/MiguelRodo/renvvv) for deliberate package updates. For offline work, bake the project lock and its exact renv version into the image, restore with networking disabled into a fresh runtime, then start R again and load a compiled dependency. A lockless build alone cannot establish offline readiness. See [Apptainer](hpc.qmd#apptainer) for cluster storage.
+Use [renvvv](https://miguelrodo.github.io/renvvv/) for deliberate package updates. For offline work, bake the project lock and its exact renv version into the image, restore with networking disabled into a fresh runtime, then start R again and load a compiled dependency. A lockless build alone cannot establish offline readiness. See [Apptainer](hpc.qmd#apptainer) for cluster storage.
 
 ## `repo action`
 
