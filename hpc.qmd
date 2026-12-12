@@ -5,7 +5,7 @@ toc: true
 
 The `hpc` subcommand configures Linux HPC environments.
 
-This guide describes the current source. Version 0.12.6 bundles older helpers and uses different scratch defaults. See [the environment guide](environments.qmd) for the standalone tools.
+These commands are available in [setupmjr 0.13.0](https://github.com/MiguelRodo/setupmjr/releases/tag/v0.13.0). Version 0.12.6 bundles older helpers and uses different scratch defaults. See [the environment guide](environments.qmd) for the standalone tools.
 
 ## Commands
 

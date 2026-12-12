@@ -23,6 +23,19 @@ sudo apt-get install -y setupmjr
 
 The Debian package depends on `bash` and `repos`, so APT resolves those dependencies through the repository.
 
+### Upgrade an existing APT installation
+
+```bash
+sudo apt-get update
+sudo apt-get install --only-upgrade setupmjr repos
+setupmjr --version
+repos --version
+```
+
+If APT reports an unexpected index size during publication, wait for the mirror to finish syncing and run `sudo apt-get update` again. Keep signature verification enabled.
+
+Starting with [setupmjr 0.13.0](https://github.com/MiguelRodo/setupmjr/releases/tag/v0.13.0), run [the HPC installers](hpc.qmd#install-or-update-the-helpers) separately on machines that need them. [repos 2.10.0](https://miguelrodo.github.io/repos/clone.html#change-tracked-branches) limits new clones to the selected and default branches. Use `repos clone --fetch-all-deferred` for scripts that expect later fetches to discover every branch.
+
 ## macOS
 
 ### Homebrew
