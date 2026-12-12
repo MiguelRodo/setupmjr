@@ -62,6 +62,8 @@ setupmjr install copilot
 
 [GitHub Projects setup](projects.qmd) installs the `projects` CLI, the user-level `github-projects` skill and the `pj` launcher. Use `setupmjr install --projects-cli` for the executable alone. Run `projects contract validate` in an existing configured checkout.
 
+For the private MiguelRodo issue store, see [optional hourly queue setup](projects.qmd#optional-hourly-queue). Check access with `setupmjr projects auth` and preview discovery with `setupmjr projects schedule --check`.
+
 `setupmjr install agents` installs all four coding-agent CLIs through their native vendor installers, skipping those already on `PATH`. It reports each result, continues after failures and returns an error if any installation fails. Authentication, API credentials and configured model providers are unchanged.
 
 `repos`, `pj`, `MiguelRodo/actions` and `github-projects-skill` keep ownership of their own behaviour. `setupmjr` owns the setup and integration glue around them.
