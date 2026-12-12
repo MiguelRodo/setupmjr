@@ -5,7 +5,7 @@ description: "Install the projects CLI, the github-projects skill and the pj lau
 
 ## Set up this computer
 
-Use Bash on Linux, macOS or WSL with Git, [GitHub CLI](https://cli.github.com/) 2.96 or newer and [setupmjr](install.qmd). Check that `setupmjr install --help` lists `install projects`. Upgrade if it is missing.
+Use Bash on Linux, macOS or WSL with Git, [GitHub CLI](https://cli.github.com/) 2.96 or newer and [setupmjr](install.qmd) 0.14.0 or newer. Check that `setupmjr install --help` lists `install projects`. Upgrade if it is missing.
 
 ```bash
 gh skill install --help
