@@ -1,1 +1,1 @@
-Sitemap: https://MiguelRodo.github.io/setupmjr/sitemap.xml
+Sitemap: https://miguelrodo.github.io/setupmjr/sitemap.xml

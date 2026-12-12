@@ -1,61 +1,5 @@
 [
   {
-    "objectID": "git.html",
-    "href": "git.html",
-    "title": "git",
-    "section": "",
-    "text": "The git subcommand configures Git identity and GitHub authentication."
-  },
-  {
-    "objectID": "git.html#commands",
-    "href": "git.html#commands",
-    "title": "git",
-    "section": "Commands",
-    "text": "Commands\ngit\ngit profile\ngit auth [text|cache|mngr] [--system|--local] [--remove]"
-  },
-  {
-    "objectID": "git.html#default-setup",
-    "href": "git.html#default-setup",
-    "title": "git",
-    "section": "Default setup",
-    "text": "Default setup\nsetupmjr git\nThis fills in missing Git name/email values and then configures GitHub authentication.\nsetupmjr git auth prefers a durable GitHub CLI login. If gh auth login has already authenticated github.com, setupmjr runs gh auth setup-git --hostname github.com. Otherwise it uses the protected-token fallback described below.\nThe persistent-login check deliberately ignores GH_TOKEN and GITHUB_TOKEN, so an environment-only token is not mistaken for a durable GitHub CLI login."
-  },
-  {
-    "objectID": "git.html#scope-and-replacement",
-    "href": "git.html#scope-and-replacement",
-    "title": "git",
-    "section": "Scope and replacement",
-    "text": "Scope and replacement\nAuthentication configuration is global by default. Use --system or --local to select another Git config scope:\nsetupmjr git auth --local\nFor HTTPS requests to github.com, Git reads an empty helper entry before the chosen helper. This resets helpers inherited from earlier configuration, including the credential cache and repository-scoped helper supplied by GitHub Codespaces. Other hosts continue using their configured helpers.\nAfter upgrading an existing Codespace, rerun setupmjr git auth to apply the new helper order. To reuse a token already saved in the protected file when the Codespace exports its own token, run:\nenv -u GH_TOKEN -u GITHUB_TOKEN setupmjr git auth text\nCheck access without displaying credentials by running GIT_TERMINAL_PROMPT=0 git ls-remote https://github.com/OWNER/PRIVATE-REPO.git HEAD with a repository the selected account can read.\n--remove clears existing credential helpers in the selected scope before setupmjr configures the requested authentication path:\nsetupmjr git auth --local --remove\nUse one scope flag for clarity. If both --system and --local are supplied, the current CLI selects --system."
-  },
-  {
-    "objectID": "git.html#protected-token-fallback",
-    "href": "git.html#protected-token-fallback",
-    "title": "git",
-    "section": "Protected-token fallback",
-    "text": "Protected-token fallback\nWhen no persistent gh login is available, setupmjr reuses the first available credential from:\n\nGITHUB_PAT;\nGH_TOKEN;\n~/.config/setupmjr/auth/github.token;\nGITHUB_TOKEN;\na token entered at the prompt.\n\nBecause the saved token file takes precedence over GITHUB_TOKEN, rerunning setupmjr git auth text inside a Codespace preserves your saved durable PAT instead of overwriting it with an ephemeral GITHUB_TOKEN.\nThe auth directory is mode 0700 and github.token is mode 0600 on POSIX systems. Git is configured with a host-specific credential helper that reads this file when Git requests a credential; the literal token is not written into Git configuration or shell startup files.\nFor tools that consume GH_TOKEN or GITHUB_PAT, setupmjr places a non-secret managed block in Bash and Zsh login.sh files. The block reads the protected token file when the shell starts and exports both variables if unset.\nsetupmjr git auth text explicitly selects this fallback. The text name remains for backwards compatibility."
-  },
-  {
-    "objectID": "git.html#migration",
-    "href": "git.html#migration",
-    "title": "git",
-    "section": "Migration",
-    "text": "Migration\nCurrent authentication setup removes active legacy GH_TOKEN= and GITHUB_USERNAME= assignments written by older setupmjr versions. It also migrates the short-lived managed block that older versions could place directly in .bashrc or .zshrc into the corresponding login.sh file."
-  },
-  {
-    "objectID": "git.html#consumers",
-    "href": "git.html#consumers",
-    "title": "git",
-    "section": "Consumers",
-    "text": "Consumers\nBoth authentication paths use Git’s standard credential interface. That is the integration boundary for command-line Git, R gitcreds and VS Code Dev Containers’ credential forwarding.\nFor Remote SSH → HPC → Dev Container workflows, configure authentication on the host first. If a container cannot reuse the helper, treat that as a forwarding problem rather than copying a PAT into devcontainer.json, a Dockerfile, an image or a repository file."
-  },
-  {
-    "objectID": "git.html#legacy-explicit-helpers",
-    "href": "git.html#legacy-explicit-helpers",
-    "title": "git",
-    "section": "Legacy explicit helpers",
-    "text": "Legacy explicit helpers\nThese older explicit helpers remain available but are not part of the default authentication path:\nsetupmjr git auth cache\nsetupmjr git auth mngr"
-  },
-  {
     "objectID": "r.html",
     "href": "r.html",
     "title": "r",
@@ -75,6 +19,69 @@
     "title": "r",
     "section": "Details",
     "text": "Details\nUnless --not-radian is supplied, setupmjr ensures ~/.radian_profile contains:\noptions(radian.auto_match = FALSE)\nUnless --not-lintr is supplied, setupmjr ensures ~/.lintr contains:\nlinters: linters_with_defaults(\n    object_length_linter = NULL,\n    object_name_linter = NULL)\nWith --switch-r, setupmjr creates scripts/r/switch_r.R if it is absent and places this source line at the top of the current repository’s .Rprofile:\ntry(source(\"scripts/r/switch_r.R\"))"
+  },
+  {
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "setupmjr",
+    "section": "",
+    "text": "setupmjr is a cross-platform setup utility for shell, R, Git, repository, HPC and coding-agent environments."
+  },
+  {
+    "objectID": "index.html#start-here",
+    "href": "index.html#start-here",
+    "title": "setupmjr",
+    "section": "Start here",
+    "text": "Start here\nChoose an environment for a local R or Python project, a Dev Container, Codespaces or a Linux cluster. The guide also covers the standalone credential, Copilot, Apptainer and Slurm tools.\nInstall the CLI using a supported package manager, release installer or source build. See Installation for the canonical commands.\nFor authoritative top-level syntax, run:\nsetupmjr --help\nThe agent command also has detailed option help:\nsetupmjr agent --help"
+  },
+  {
+    "objectID": "index.html#command-groups",
+    "href": "index.html#command-groups",
+    "title": "setupmjr",
+    "section": "Command groups",
+    "text": "Command groups\n\n\n\n\n\n\n\nCommand\nPurpose\n\n\n\n\nsetupmjr hpc\nConfigure Linux HPC shell, Git, scratch, Apptainer, SLURM and R setup.\n\n\nsetupmjr shell\nConfigure Bash or Zsh startup, executable paths and login integration.\n\n\nsetupmjr bash\nShorthand for setupmjr shell bash.\n\n\nsetupmjr r\nConfigure radian, lintr and the optional project-local switch_r helper.\n\n\nsetupmjr git\nConfigure Git identity and GitHub authentication.\n\n\nsetupmjr repo\nScaffold repository files, devcontainers and released workflow examples.\n\n\nsetupmjr install\nInstall or refresh external tools whose setup glue is owned by setupmjr.\n\n\nsetupmjr agent\nConfigure coding-agent credentials, providers and opt-in subagents.\n\n\n\nExternal tools keep ownership of their own behaviour. In particular, use repos directly after setupmjr install --repos, and use pj directly after setupmjr install --pj."
+  },
+  {
+    "objectID": "index.html#guides",
+    "href": "index.html#guides",
+    "title": "setupmjr",
+    "section": "Guides",
+    "text": "Guides\n\nInstallation\nHPC\nShell\nR setup\nGit\nAuthentication\nRepository setup\nAgent configuration"
+  },
+  {
+    "objectID": "environments.html",
+    "href": "environments.html",
+    "title": "Choose an environment",
+    "section": "",
+    "text": "Start with the environment where the work will run. Then install only the command-line tools you need. Check setupmjr --version and setupmjr --help first. The examples below use the standalone utilities for features that setupmjr 0.12.6 does not include."
+  },
+  {
+    "objectID": "environments.html#local-r-and-python",
+    "href": "environments.html#local-r-and-python",
+    "title": "Choose an environment",
+    "section": "Local R and Python",
+    "text": "Local R and Python\nOn Linux, macOS or WSL, start R in the project and inspect its active library. Use the Linux tools inside WSL.\nRscript -e 'print(R.version.string); print(.libPaths())'\nFor an existing renv project, check its profile and lockfile before restoring. Use renvvv when you need a provisioning report, cache prewarming or recovery. Keep package updates separate from startup.\nFor a new Python environment with uv installed, run uv venv --seed .venv from the project root. Activate it with . .venv/bin/activate in Bash or Zsh. Existing projects may already specify a Python version and a lockfile."
+  },
+  {
+    "objectID": "environments.html#dev-containers-and-codespaces",
+    "href": "environments.html#dev-containers-and-codespaces",
+    "title": "Choose an environment",
+    "section": "Dev Containers and Codespaces",
+    "text": "Dev Containers and Codespaces\nStart a new project with the comp guide. From a project without an existing Dev Container configuration, run\nsetupmjr repo devcontainer\nFor an existing configuration, compare it with the template before making changes. The production image comes from devcontainers/main. It includes renv-cache. The R 4.0.0 image is for compatibility testing.\nOpen a terminal in the rebuilt container and run this from the project root.\nRscript -e 'p &lt;- renv::paths$lockfile(project = getwd()); print(p); stopifnot(file.exists(p))' &&\n  renv-cache-restore --restore\nThe check prevents a missing lockfile from looking like a successful restore. Keep the project activation files and private writable storage at /renv/runtime. Leave the baked cache at /renv/cache visible."
+  },
+  {
+    "objectID": "environments.html#linux-clusters",
+    "href": "environments.html#linux-clusters",
+    "title": "Choose an environment",
+    "section": "Linux clusters",
+    "text": "Linux clusters\nHPC setup configures a login node. Batch jobs may skip interactive shell startup. Set paths and load the required environment explicitly in the job. Check your site’s rules for bind mounts and executable scratch storage.\n\n\n\nTask\nTool\n\n\n\n\nLocate a project SIF, run a command or use private renv storage\napptainermjr\n\n\nSubmit a job, inspect the queue or recover a submission log\nslurmmjr\n\n\n\nThe standalone releases also provide the familiar apptainer-* and slurm-* names. Review existing scripts before replacing them."
+  },
+  {
+    "objectID": "environments.html#credentials-and-copilot",
+    "href": "environments.html#credentials-and-copilot",
+    "title": "Choose an environment",
+    "section": "Credentials and Copilot",
+    "text": "Credentials and Copilot\nUse authmjr for custom credential names and S3 profiles. For example, authmjr --token AZURE_CLIENT_SECRET saves that exact name. Skip this step for temporary credentials supplied by a platform. Never pass the secret value as a command argument.\nUse agentmjr to select the provider for copilot in Bash or Zsh. Check type copilot and agentmjr doctor before launching. The checks inspect local configuration without contacting an inference service."
   },
   {
     "objectID": "hpc.html",
@@ -131,6 +138,90 @@
     "title": "hpc",
     "section": "R",
     "text": "R\nsetupmjr hpc r\nThis delegates to the normal R setup and accepts the same flags:\nsetupmjr hpc r --not-lintr\nsetupmjr hpc r --switch-r\nSee R setup for the flag behaviour."
+  },
+  {
+    "objectID": "shell.html",
+    "href": "shell.html",
+    "title": "shell",
+    "section": "",
+    "text": "The shell subcommand configures Bash or Zsh startup files. setupmjr bash is shorthand for setupmjr shell bash."
+  },
+  {
+    "objectID": "shell.html#commands",
+    "href": "shell.html#commands",
+    "title": "shell",
+    "section": "Commands",
+    "text": "Commands\nshell &lt;shell&gt; rc.d\nshell &lt;shell&gt; path\nshell &lt;shell&gt; login [--not-profile]\n\nbash rc.d\nbash path\nbash login [--not-profile]"
+  },
+  {
+    "objectID": "shell.html#rc.d",
+    "href": "shell.html#rc.d",
+    "title": "shell",
+    "section": "rc.d",
+    "text": "rc.d\nsetupmjr shell bash rc.d\nsetupmjr shell zsh rc.d\nThis ensures ~/.&lt;shell&gt;rc.d exists and configures ~/.&lt;shell&gt;rc to source readable files from that directory."
+  },
+  {
+    "objectID": "shell.html#details",
+    "href": "shell.html#details",
+    "title": "shell",
+    "section": "Details",
+    "text": "Details\nThe sourcing loop is:\nfor i in $HOME/.&lt;shell&gt;rc.d/*; do [ -r \"$i\" ] && source \"$i\"; done"
+  },
+  {
+    "objectID": "shell.html#path",
+    "href": "shell.html#path",
+    "title": "shell",
+    "section": "path",
+    "text": "path\nsetupmjr shell bash path\nsetupmjr shell zsh path\nThis first ensures the shell’s rc.d directory is wired in, then installs path-executables.sh there so ~/bin and ~/.local/bin are available on PATH without duplicating entries."
+  },
+  {
+    "objectID": "shell.html#login",
+    "href": "shell.html#login",
+    "title": "shell",
+    "section": "login",
+    "text": "login\nsetupmjr shell bash login\nsetupmjr shell zsh login\nThis installs login.sh in the shell’s rc.d directory and configures the corresponding login profile to source the directory. Bash uses ~/.profile unless ~/.bash_profile already exists; Zsh uses ~/.zprofile.\nUse --not-profile when you want the login.sh file but do not want setupmjr to modify the login profile:\nsetupmjr shell bash login --not-profile"
+  },
+  {
+    "objectID": "repo.html",
+    "href": "repo.html",
+    "title": "repo",
+    "section": "",
+    "text": "The repo subcommand configures the current repository. Repository orchestration itself belongs to the standalone repos CLI."
+  },
+  {
+    "objectID": "repo.html#commands",
+    "href": "repo.html#commands",
+    "title": "repo",
+    "section": "Commands",
+    "text": "Commands\nrepo readme\nrepo devcontainer [--repo &lt;owner/repo&gt;@&lt;branch&gt;] [--build]\nrepo action &lt;action-name&gt;"
+  },
+  {
+    "objectID": "repo.html#repo-readme",
+    "href": "repo.html#repo-readme",
+    "title": "repo",
+    "section": "repo readme",
+    "text": "repo readme\nsetupmjr repo readme\nInteractively scaffold a standard README.md with title, purpose, contacts, links and details sections.\nBlank contacts are omitted. A contact’s name and email share one bullet; name-only and email-only contacts are also supported. If both contacts are blank, the contact section is omitted. The generated file ends with a newline.\nOn POSIX terminals, including Ubuntu/WSL and macOS, interactive input uses line editing sized to the actual terminal, so backspace remains visible across wrapped lines. Arrow-key editing is supported. Terminal settings are restored after completion or cancellation; native Windows keeps its console’s line-input behavior. Piped input also works, including a final nonempty answer without an input newline.\nAn existing README.md is never overwritten. Edit an existing README directly; this generator creates new files only. Cancelled or incomplete input creates no README."
+  },
+  {
+    "objectID": "repo.html#repo-devcontainer",
+    "href": "repo.html#repo-devcontainer",
+    "title": "repo",
+    "section": "repo devcontainer",
+    "text": "repo devcontainer\nsetupmjr repo devcontainer\nsetupmjr repo devcontainer --repo MiguelRodo/comp@main\n\n--repo selects the source repository and branch in &lt;owner/repo&gt;@&lt;branch&gt; form. The default is MiguelRodo/comp@main.\n--build also installs the prebuild-devcontainer.yml workflow example from the latest published MiguelRodo/actions release.\n\nThe source archive is staged before extraction, and repository/branch values are passed as command arguments rather than interpolated into shell commands."
+  },
+  {
+    "objectID": "repo.html#repo-action",
+    "href": "repo.html#repo-action",
+    "title": "repo",
+    "section": "repo action",
+    "text": "repo action\nsetupmjr repo action &lt;action-name&gt;\nWorkflow examples are owned by MiguelRodo/actions. setupmjr resolves its latest published release and installs examples/&lt;action-name&gt;.yml from that exact tag into .github/workflows/.\nUse the released example filename without the .yml suffix. setupmjr keeps no embedded workflow copies and does not fall back to mutable actions/main; a missing released example is an error."
+  },
+  {
+    "objectID": "repo.html#repos-cli",
+    "href": "repo.html#repos-cli",
+    "title": "repo",
+    "section": "repos CLI",
+    "text": "repos CLI\nInstall or update the standalone repository-orchestration CLI with:\nsetupmjr install --repos\nThen use repos directly. setupmjr owns its installation glue, not its commands.\nNetwork downloads used by these setup paths have finite timeouts and are staged before replacing final files, so failed or incomplete downloads do not become installed artefacts."
   },
   {
     "objectID": "install.html",
@@ -203,116 +294,109 @@
     "text": "Verify installation\nsetupmjr --version\nsetupmjr --help"
   },
   {
-    "objectID": "repo.html",
-    "href": "repo.html",
-    "title": "repo",
+    "objectID": "auth.html",
+    "href": "auth.html",
+    "title": "auth",
     "section": "",
-    "text": "The repo subcommand configures the current repository. Repository orchestration itself belongs to the standalone repos CLI."
+    "text": "The auth subcommand configures authentication for GitHub, Hugging Face, Zenodo, OpenAI, and S3-compatible object storage across WSL, HPC, local Dev Containers, and GitHub Codespaces."
   },
   {
-    "objectID": "repo.html#commands",
-    "href": "repo.html#commands",
-    "title": "repo",
+    "objectID": "auth.html#command",
+    "href": "auth.html#command",
+    "title": "auth",
+    "section": "Command",
+    "text": "Command\nsetupmjr auth [--env &lt;wsl|hpc|devcontainer|codespace&gt;] [--suffix &lt;NAME&gt;] [-g|--github] [-f|--hf] [-z|--zenodo] [--openai] [--s3 [--profile NAME]] [-ghz] [--non-interactive] [--system|--local] [gh|hf|zenodo|openai|s3 ...]\nIf no service flag is specified, the three token services (GitHub, Hugging Face, and Zenodo) are offered (pressing Enter on an empty prompt skips that service in interactive mode; missing tokens are skipped in non-interactive mode).\nIf --env is omitted, setupmjr auto-detects the environment (codespace, devcontainer, wsl, or hpc) and confirms it interactively."
+  },
+  {
+    "objectID": "auth.html#project-scoped-tokens---suffix",
+    "href": "auth.html#project-scoped-tokens---suffix",
+    "title": "auth",
+    "section": "Project-scoped tokens (--suffix)",
+    "text": "Project-scoped tokens (--suffix)\nUse --suffix &lt;NAME&gt; for project-scoped tokens (for example, setupmjr auth --hf --suffix PROJR):\n\nStores the token in ~/.config/setupmjr/auth/&lt;service&gt;_&lt;suffix&gt;.token (0600).\nExports &lt;VAR&gt;_&lt;SUFFIX&gt; (e.g. HF_TOKEN_PROJR and HF_PAT_PROJR, ZENODO_TOKEN_PROJR, GH_TOKEN_PROJR and GITHUB_PAT_PROJR) in its own managed block in login.sh, coexisting with the default unscoped tokens.\nSuffixed GitHub tokens do not overwrite the global github.com Git credential helper."
+  },
+  {
+    "objectID": "auth.html#behaviour-by-environment",
+    "href": "auth.html#behaviour-by-environment",
+    "title": "auth",
+    "section": "Behaviour by environment",
+    "text": "Behaviour by environment\n\nhpc: Stores tokens under ~/.config/setupmjr/auth/ (github.token, huggingface.token, zenodo.token) with 0700/0600 permissions and wires non-secret managed loader blocks into ~/.bashrc.d/login.sh and ~/.zshrc.d/login.sh (ensuring shell rc.d and profile sourcing are configured).\ncodespace: Wires login.sh so GITHUB_PAT falls back to GH_TOKEN then GITHUB_TOKEN, and GH_TOKEN falls back to GITHUB_PAT then GITHUB_TOKEN. Resets Codespaces’ repo-scoped Git credential helper so Git uses the active token. Reuses HF_TOKEN/HF_PAT and ZENODO_TOKEN from the environment when present.\nwsl: Configures Git to use Windows Git Credential Manager when installed, otherwise falls back to gh auth login or a protected token file. Stores Hugging Face and Zenodo tokens under ~/.config/setupmjr/auth/.\ndevcontainer: Reuses forwarded GitHub environment variables when present (same fallback wiring as codespace), otherwise falls back to gh auth login or ~/.config/setupmjr/auth/."
+  },
+  {
+    "objectID": "auth.html#non-interactive-mode",
+    "href": "auth.html#non-interactive-mode",
+    "title": "auth",
+    "section": "Non-interactive mode",
+    "text": "Non-interactive mode\nPass --non-interactive (or run without a TTY) to skip prompts and read tokens from existing environment variables (GITHUB_PAT, GH_TOKEN, GITHUB_TOKEN, HF_TOKEN, HF_PAT, ZENODO_TOKEN, OPENAI_API_KEY, OPENAI_KEY, or the relevant suffixed variable) or existing ~/.config/setupmjr/auth/*.token files."
+  },
+  {
+    "objectID": "auth.html#openai-auth",
+    "href": "auth.html#openai-auth",
+    "title": "auth",
+    "section": "OpenAI API keys (--openai)",
+    "text": "OpenAI API keys (--openai)\nsetupmjr auth --openai\nsetupmjr auth --openai --suffix PRO\nsetupmjr auth --openai --suffix RESEARCH\nOpenAI is opt-in. Use a project API key from the organisation that should pay for requests. The command follows the shared token convention: ~/.config/setupmjr/auth/openai.token or openai_pro.token, with private POSIX permissions (0700 directory, 0600 file). It reuses the selected environment variable (OPENAI_API_KEY or OPENAI_API_KEY_PRO), then the corresponding file, otherwise prompts without echoing. The unsuffixed credential also accepts OPENAI_KEY. In non-interactive mode a missing selected credential is an error. Named credentials never fall back to the default key.\nManaged Bash/Zsh login blocks load OPENAI_API_KEY or OPENAI_API_KEY_&lt;SUFFIX&gt; in new shells when not already set. The key is stored only in the protected file, not embedded in startup scripts. Existing exported values take precedence; clear stale variables and restart shells when changing keys. The unsuffixed export may be picked up by other OpenAI clients; use a named suffix to keep a Copilot-specific key separate.\nAuthentication does not change the selected Copilot provider. Use setupmjr agent -p openai --suffix PRO (or omit --suffix for the default key), then ordinary copilot. See Copilot provider setup."
+  },
+  {
+    "objectID": "auth.html#s3-compatible-storage---s3",
+    "href": "auth.html#s3-compatible-storage---s3",
+    "title": "auth",
+    "section": "S3-compatible storage (--s3)",
+    "text": "S3-compatible storage (--s3)\nsetupmjr auth --s3 --profile hf\nsetupmjr auth --s3 --profile cloudflare\nS3 is opt-in. The profile defaults to default when --profile is omitted; profile names may contain letters, digits, periods, underscores, and hyphens. Interactive mode prompts without echoing the access key ID, secret access key, and optional session token. Non-interactive mode reads AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, and optionally AWS_SESSION_TOKEN. Both access and secret keys are required. Obtain the pair from your S3 provider (for example, generate S3 credentials from a Hugging Face token with bucket permissions).\nThe command updates the selected profile in ~/.aws/credentials (or AWS_SHARED_CREDENTIALS_FILE when set), preserving unrelated profiles and settings. Omit the session token when rotating to long-lived credentials to remove the previous token. The file is replaced with mode 0600 on POSIX systems; on Windows the new file inherits the directory’s access controls, so use a private user directory. Symlink credentials files are not supported; set AWS_SHARED_CREDENTIALS_FILE to the real file if needed.\nNo credentials are written to shell startup files. Use AWS_PROFILE=hf with compatible tools, or aws-profile: hf in a projr S3 remote. Bucket names, regions, and endpoints remain in the consuming tool’s configuration. --suffix applies only to the token services, not S3."
+  },
+  {
+    "objectID": "git.html",
+    "href": "git.html",
+    "title": "git",
+    "section": "",
+    "text": "The git subcommand configures Git identity and GitHub authentication."
+  },
+  {
+    "objectID": "git.html#commands",
+    "href": "git.html#commands",
+    "title": "git",
     "section": "Commands",
-    "text": "Commands\nrepo readme\nrepo devcontainer [--repo &lt;owner/repo&gt;@&lt;branch&gt;] [--build]\nrepo action &lt;action-name&gt;"
+    "text": "Commands\ngit\ngit profile\ngit auth [text|cache|mngr] [--system|--local] [--remove]"
   },
   {
-    "objectID": "repo.html#repo-readme",
-    "href": "repo.html#repo-readme",
-    "title": "repo",
-    "section": "repo readme",
-    "text": "repo readme\nsetupmjr repo readme\nInteractively scaffold a standard README.md with title, purpose, contacts, links and details sections.\nBlank contacts are omitted. A contact’s name and email share one bullet; name-only and email-only contacts are also supported. If both contacts are blank, the contact section is omitted. The generated file ends with a newline.\nOn POSIX terminals, including Ubuntu/WSL and macOS, interactive input uses line editing sized to the actual terminal, so backspace remains visible across wrapped lines. Arrow-key editing is supported. Terminal settings are restored after completion or cancellation; native Windows keeps its console’s line-input behavior. Piped input also works, including a final nonempty answer without an input newline.\nAn existing README.md is never overwritten. Edit an existing README directly; this generator creates new files only. Cancelled or incomplete input creates no README."
+    "objectID": "git.html#default-setup",
+    "href": "git.html#default-setup",
+    "title": "git",
+    "section": "Default setup",
+    "text": "Default setup\nsetupmjr git\nThis fills in missing Git name/email values and then configures GitHub authentication.\nsetupmjr git auth prefers a durable GitHub CLI login. If gh auth login has already authenticated github.com, setupmjr runs gh auth setup-git --hostname github.com. Otherwise it uses the protected-token fallback described below.\nThe persistent-login check deliberately ignores GH_TOKEN and GITHUB_TOKEN, so an environment-only token is not mistaken for a durable GitHub CLI login."
   },
   {
-    "objectID": "repo.html#repo-devcontainer",
-    "href": "repo.html#repo-devcontainer",
-    "title": "repo",
-    "section": "repo devcontainer",
-    "text": "repo devcontainer\nsetupmjr repo devcontainer\nsetupmjr repo devcontainer --repo MiguelRodo/comp@main\n\n--repo selects the source repository and branch in &lt;owner/repo&gt;@&lt;branch&gt; form. The default is MiguelRodo/comp@main.\n--build also installs the prebuild-devcontainer.yml workflow example from the latest published MiguelRodo/actions release.\n\nThe source archive is staged before extraction, and repository/branch values are passed as command arguments rather than interpolated into shell commands."
+    "objectID": "git.html#scope-and-replacement",
+    "href": "git.html#scope-and-replacement",
+    "title": "git",
+    "section": "Scope and replacement",
+    "text": "Scope and replacement\nAuthentication configuration is global by default. Use --system or --local to select another Git config scope:\nsetupmjr git auth --local\nFor HTTPS requests to github.com, Git reads an empty helper entry before the chosen helper. This resets helpers inherited from earlier configuration, including the credential cache and repository-scoped helper supplied by GitHub Codespaces. Other hosts continue using their configured helpers.\nAfter upgrading an existing Codespace, rerun setupmjr git auth to apply the new helper order. To reuse a token already saved in the protected file when the Codespace exports its own token, run:\nenv -u GH_TOKEN -u GITHUB_TOKEN setupmjr git auth text\nCheck access without displaying credentials by running GIT_TERMINAL_PROMPT=0 git ls-remote https://github.com/OWNER/PRIVATE-REPO.git HEAD with a repository the selected account can read.\n--remove clears existing credential helpers in the selected scope before setupmjr configures the requested authentication path:\nsetupmjr git auth --local --remove\nUse one scope flag for clarity. If both --system and --local are supplied, the current CLI selects --system."
   },
   {
-    "objectID": "repo.html#repo-action",
-    "href": "repo.html#repo-action",
-    "title": "repo",
-    "section": "repo action",
-    "text": "repo action\nsetupmjr repo action &lt;action-name&gt;\nWorkflow examples are owned by MiguelRodo/actions. setupmjr resolves its latest published release and installs examples/&lt;action-name&gt;.yml from that exact tag into .github/workflows/.\nUse the released example filename without the .yml suffix. setupmjr keeps no embedded workflow copies and does not fall back to mutable actions/main; a missing released example is an error."
+    "objectID": "git.html#protected-token-fallback",
+    "href": "git.html#protected-token-fallback",
+    "title": "git",
+    "section": "Protected-token fallback",
+    "text": "Protected-token fallback\nWhen no persistent gh login is available, setupmjr reuses the first available credential from:\n\nGITHUB_PAT;\nGH_TOKEN;\n~/.config/setupmjr/auth/github.token;\nGITHUB_TOKEN;\na token entered at the prompt.\n\nBecause the saved token file takes precedence over GITHUB_TOKEN, rerunning setupmjr git auth text inside a Codespace preserves your saved durable PAT instead of overwriting it with an ephemeral GITHUB_TOKEN.\nThe auth directory is mode 0700 and github.token is mode 0600 on POSIX systems. Git is configured with a host-specific credential helper that reads this file when Git requests a credential; the literal token is not written into Git configuration or shell startup files.\nFor tools that consume GH_TOKEN or GITHUB_PAT, setupmjr places a non-secret managed block in Bash and Zsh login.sh files. The block reads the protected token file when the shell starts and exports both variables if unset.\nsetupmjr git auth text explicitly selects this fallback. The text name remains for backwards compatibility."
   },
   {
-    "objectID": "repo.html#repos-cli",
-    "href": "repo.html#repos-cli",
-    "title": "repo",
-    "section": "repos CLI",
-    "text": "repos CLI\nInstall or update the standalone repository-orchestration CLI with:\nsetupmjr install --repos\nThen use repos directly. setupmjr owns its installation glue, not its commands.\nNetwork downloads used by these setup paths have finite timeouts and are staged before replacing final files, so failed or incomplete downloads do not become installed artefacts."
+    "objectID": "git.html#migration",
+    "href": "git.html#migration",
+    "title": "git",
+    "section": "Migration",
+    "text": "Migration\nCurrent authentication setup removes active legacy GH_TOKEN= and GITHUB_USERNAME= assignments written by older setupmjr versions. It also migrates the short-lived managed block that older versions could place directly in .bashrc or .zshrc into the corresponding login.sh file."
   },
   {
-    "objectID": "shell.html",
-    "href": "shell.html",
-    "title": "shell",
-    "section": "",
-    "text": "The shell subcommand configures Bash or Zsh startup files. setupmjr bash is shorthand for setupmjr shell bash."
+    "objectID": "git.html#consumers",
+    "href": "git.html#consumers",
+    "title": "git",
+    "section": "Consumers",
+    "text": "Consumers\nBoth authentication paths use Git’s standard credential interface. That is the integration boundary for command-line Git, R gitcreds and VS Code Dev Containers’ credential forwarding.\nFor Remote SSH → HPC → Dev Container workflows, configure authentication on the host first. If a container cannot reuse the helper, treat that as a forwarding problem rather than copying a PAT into devcontainer.json, a Dockerfile, an image or a repository file."
   },
   {
-    "objectID": "shell.html#commands",
-    "href": "shell.html#commands",
-    "title": "shell",
-    "section": "Commands",
-    "text": "Commands\nshell &lt;shell&gt; rc.d\nshell &lt;shell&gt; path\nshell &lt;shell&gt; login [--not-profile]\n\nbash rc.d\nbash path\nbash login [--not-profile]"
-  },
-  {
-    "objectID": "shell.html#rc.d",
-    "href": "shell.html#rc.d",
-    "title": "shell",
-    "section": "rc.d",
-    "text": "rc.d\nsetupmjr shell bash rc.d\nsetupmjr shell zsh rc.d\nThis ensures ~/.&lt;shell&gt;rc.d exists and configures ~/.&lt;shell&gt;rc to source readable files from that directory."
-  },
-  {
-    "objectID": "shell.html#details",
-    "href": "shell.html#details",
-    "title": "shell",
-    "section": "Details",
-    "text": "Details\nThe sourcing loop is:\nfor i in $HOME/.&lt;shell&gt;rc.d/*; do [ -r \"$i\" ] && source \"$i\"; done"
-  },
-  {
-    "objectID": "shell.html#path",
-    "href": "shell.html#path",
-    "title": "shell",
-    "section": "path",
-    "text": "path\nsetupmjr shell bash path\nsetupmjr shell zsh path\nThis first ensures the shell’s rc.d directory is wired in, then installs path-executables.sh there so ~/bin and ~/.local/bin are available on PATH without duplicating entries."
-  },
-  {
-    "objectID": "shell.html#login",
-    "href": "shell.html#login",
-    "title": "shell",
-    "section": "login",
-    "text": "login\nsetupmjr shell bash login\nsetupmjr shell zsh login\nThis installs login.sh in the shell’s rc.d directory and configures the corresponding login profile to source the directory. Bash uses ~/.profile unless ~/.bash_profile already exists; Zsh uses ~/.zprofile.\nUse --not-profile when you want the login.sh file but do not want setupmjr to modify the login profile:\nsetupmjr shell bash login --not-profile"
-  },
-  {
-    "objectID": "index.html",
-    "href": "index.html",
-    "title": "setupmjr",
-    "section": "",
-    "text": "setupmjr is a cross-platform setup utility for shell, R, Git, repository, HPC and coding-agent environments."
-  },
-  {
-    "objectID": "index.html#start-here",
-    "href": "index.html#start-here",
-    "title": "setupmjr",
-    "section": "Start here",
-    "text": "Start here\nInstall the CLI using a supported package manager, release installer or source build. See Installation for the canonical commands.\nFor authoritative top-level syntax, run:\nsetupmjr --help\nThe agent command also has detailed option help:\nsetupmjr agent --help"
-  },
-  {
-    "objectID": "index.html#command-groups",
-    "href": "index.html#command-groups",
-    "title": "setupmjr",
-    "section": "Command groups",
-    "text": "Command groups\n\n\n\n\n\n\n\nCommand\nPurpose\n\n\n\n\nsetupmjr hpc\nConfigure Linux HPC shell, Git, scratch, Apptainer, SLURM and R setup.\n\n\nsetupmjr shell\nConfigure Bash or Zsh startup, executable paths and login integration.\n\n\nsetupmjr bash\nShorthand for setupmjr shell bash.\n\n\nsetupmjr r\nConfigure radian, lintr and the optional project-local switch_r helper.\n\n\nsetupmjr git\nConfigure Git identity and GitHub authentication.\n\n\nsetupmjr repo\nScaffold repository files, devcontainers and released workflow examples.\n\n\nsetupmjr install\nInstall or refresh external tools whose setup glue is owned by setupmjr.\n\n\nsetupmjr agent\nConfigure coding-agent credentials, providers and opt-in subagents.\n\n\n\nExternal tools keep ownership of their own behaviour. In particular, use repos directly after setupmjr install --repos, and use pj directly after setupmjr install --pj."
-  },
-  {
-    "objectID": "index.html#guides",
-    "href": "index.html#guides",
-    "title": "setupmjr",
-    "section": "Guides",
-    "text": "Guides\n\nInstallation\nHPC\nShell\nR setup\nGit\nRepository setup\nAgent configuration"
+    "objectID": "git.html#legacy-explicit-helpers",
+    "href": "git.html#legacy-explicit-helpers",
+    "title": "git",
+    "section": "Legacy explicit helpers",
+    "text": "Legacy explicit helpers\nThese older explicit helpers remain available but are not part of the default authentication path:\nsetupmjr git auth cache\nsetupmjr git auth mngr"
   },
   {
     "objectID": "agent.html",
@@ -376,54 +460,5 @@
     "title": "agent",
     "section": "Credential boundaries",
     "text": "Credential boundaries\nsetupmjr creates managed agent-state directories with mode 0700 and credential/snapshot files with mode 0600 on POSIX systems. DeepSeek’s Codex config.toml format contains the API key, so DeepSeek snapshots are credentials too. Do not commit or share the managed credential or snapshot files."
-  },
-  {
-    "objectID": "auth.html",
-    "href": "auth.html",
-    "title": "auth",
-    "section": "",
-    "text": "The auth subcommand configures authentication for GitHub, Hugging Face, Zenodo, OpenAI, and S3-compatible object storage across WSL, HPC, local Dev Containers, and GitHub Codespaces."
-  },
-  {
-    "objectID": "auth.html#command",
-    "href": "auth.html#command",
-    "title": "auth",
-    "section": "Command",
-    "text": "Command\nsetupmjr auth [--env &lt;wsl|hpc|devcontainer|codespace&gt;] [--suffix &lt;NAME&gt;] [-g|--github] [-f|--hf] [-z|--zenodo] [--openai] [--s3 [--profile NAME]] [-ghz] [--non-interactive] [--system|--local] [gh|hf|zenodo|openai|s3 ...]\nIf no service flag is specified, the three token services (GitHub, Hugging Face, and Zenodo) are offered (pressing Enter on an empty prompt skips that service in interactive mode; missing tokens are skipped in non-interactive mode).\nIf --env is omitted, setupmjr auto-detects the environment (codespace, devcontainer, wsl, or hpc) and confirms it interactively."
-  },
-  {
-    "objectID": "auth.html#project-scoped-tokens---suffix",
-    "href": "auth.html#project-scoped-tokens---suffix",
-    "title": "auth",
-    "section": "Project-scoped tokens (--suffix)",
-    "text": "Project-scoped tokens (--suffix)\nUse --suffix &lt;NAME&gt; for project-scoped tokens (for example, setupmjr auth --hf --suffix PROJR):\n\nStores the token in ~/.config/setupmjr/auth/&lt;service&gt;_&lt;suffix&gt;.token (0600).\nExports &lt;VAR&gt;_&lt;SUFFIX&gt; (e.g. HF_TOKEN_PROJR and HF_PAT_PROJR, ZENODO_TOKEN_PROJR, GH_TOKEN_PROJR and GITHUB_PAT_PROJR) in its own managed block in login.sh, coexisting with the default unscoped tokens.\nSuffixed GitHub tokens do not overwrite the global github.com Git credential helper."
-  },
-  {
-    "objectID": "auth.html#behaviour-by-environment",
-    "href": "auth.html#behaviour-by-environment",
-    "title": "auth",
-    "section": "Behaviour by environment",
-    "text": "Behaviour by environment\n\nhpc: Stores tokens under ~/.config/setupmjr/auth/ (github.token, huggingface.token, zenodo.token) with 0700/0600 permissions and wires non-secret managed loader blocks into ~/.bashrc.d/login.sh and ~/.zshrc.d/login.sh (ensuring shell rc.d and profile sourcing are configured).\ncodespace: Wires login.sh so GITHUB_PAT falls back to GH_TOKEN then GITHUB_TOKEN, and GH_TOKEN falls back to GITHUB_PAT then GITHUB_TOKEN. Resets Codespaces’ repo-scoped Git credential helper so Git uses the active token. Reuses HF_TOKEN/HF_PAT and ZENODO_TOKEN from the environment when present.\nwsl: Configures Git to use Windows Git Credential Manager when installed, otherwise falls back to gh auth login or a protected token file. Stores Hugging Face and Zenodo tokens under ~/.config/setupmjr/auth/.\ndevcontainer: Reuses forwarded GitHub environment variables when present (same fallback wiring as codespace), otherwise falls back to gh auth login or ~/.config/setupmjr/auth/."
-  },
-  {
-    "objectID": "auth.html#non-interactive-mode",
-    "href": "auth.html#non-interactive-mode",
-    "title": "auth",
-    "section": "Non-interactive mode",
-    "text": "Non-interactive mode\nPass --non-interactive (or run without a TTY) to skip prompts and read tokens from existing environment variables (GITHUB_PAT, GH_TOKEN, GITHUB_TOKEN, HF_TOKEN, HF_PAT, ZENODO_TOKEN, OPENAI_API_KEY, OPENAI_KEY, or the relevant suffixed variable) or existing ~/.config/setupmjr/auth/*.token files."
-  },
-  {
-    "objectID": "auth.html#openai-auth",
-    "href": "auth.html#openai-auth",
-    "title": "auth",
-    "section": "OpenAI API keys (--openai)",
-    "text": "OpenAI API keys (--openai)\nsetupmjr auth --openai\nsetupmjr auth --openai --suffix PRO\nsetupmjr auth --openai --suffix RESEARCH\nOpenAI is opt-in. Use a project API key from the organisation that should pay for requests. The command follows the shared token convention: ~/.config/setupmjr/auth/openai.token or openai_pro.token, with private POSIX permissions (0700 directory, 0600 file). It reuses the selected environment variable (OPENAI_API_KEY or OPENAI_API_KEY_PRO), then the corresponding file, otherwise prompts without echoing. The unsuffixed credential also accepts OPENAI_KEY. In non-interactive mode a missing selected credential is an error. Named credentials never fall back to the default key.\nManaged Bash/Zsh login blocks load OPENAI_API_KEY or OPENAI_API_KEY_&lt;SUFFIX&gt; in new shells when not already set. The key is stored only in the protected file, not embedded in startup scripts. Existing exported values take precedence; clear stale variables and restart shells when changing keys. The unsuffixed export may be picked up by other OpenAI clients; use a named suffix to keep a Copilot-specific key separate.\nAuthentication does not change the selected Copilot provider. Use setupmjr agent -p openai --suffix PRO (or omit --suffix for the default key), then ordinary copilot. See Copilot provider setup."
-  },
-  {
-    "objectID": "auth.html#s3-compatible-storage---s3",
-    "href": "auth.html#s3-compatible-storage---s3",
-    "title": "auth",
-    "section": "S3-compatible storage (--s3)",
-    "text": "S3-compatible storage (--s3)\nsetupmjr auth --s3 --profile hf\nsetupmjr auth --s3 --profile cloudflare\nS3 is opt-in. The profile defaults to default when --profile is omitted; profile names may contain letters, digits, periods, underscores, and hyphens. Interactive mode prompts without echoing the access key ID, secret access key, and optional session token. Non-interactive mode reads AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, and optionally AWS_SESSION_TOKEN. Both access and secret keys are required. Obtain the pair from your S3 provider (for example, generate S3 credentials from a Hugging Face token with bucket permissions).\nThe command updates the selected profile in ~/.aws/credentials (or AWS_SHARED_CREDENTIALS_FILE when set), preserving unrelated profiles and settings. Omit the session token when rotating to long-lived credentials to remove the previous token. The file is replaced with mode 0600 on POSIX systems; on Windows the new file inherits the directory’s access controls, so use a private user directory. Symlink credentials files are not supported; set AWS_SHARED_CREDENTIALS_FILE to the real file if needed.\nNo credentials are written to shell startup files. Use AWS_PROFILE=hf with compatible tools, or aws-profile: hf in a projr S3 remote. Bucket names, regions, and endpoints remain in the consuming tool’s configuration. --suffix applies only to the token services, not S3."
   }
 ]
