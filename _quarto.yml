@@ -3,12 +3,15 @@ project:
 
 website:
   title: "setupmjr"
+  site-url: https://miguelrodo.github.io/setupmjr/
   navbar:
     left:
       - href: index.qmd
         text: Home
       - href: install.qmd
         text: Installation
+      - href: environments.qmd
+        text: Environments
       - href: hpc.qmd
         text: HPC
       - href: shell.qmd
