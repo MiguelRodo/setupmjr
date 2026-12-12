@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/MiguelRodo/agent-utils"
-	"github.com/MiguelRodo/setupmjr/internal/auth"
+	"github.com/MiguelRodo/agentmjr"
+	"github.com/MiguelRodo/authmjr"
 )
 
 type agentOptions struct {
@@ -154,7 +154,7 @@ func parseAgentArgs(args []string) (agentOptions, error) {
 			}
 			i++
 			var err error
-			opts.copilotSuffix, err = auth.NormalizeSuffix(args[i])
+			opts.copilotSuffix, err = authmjr.NormalizeSuffix(args[i])
 			if err != nil {
 				return agentOptions{}, err
 			}
@@ -243,7 +243,7 @@ Commands:
 
 Options:
   -a, --auth <endpoint>              Store authentication for an endpoint.
-  -p, --copilot-provider [provider]  Select via agent-utils for plain copilot. Defaults to github.
+  -p, --copilot-provider [provider]  Select via agentmjr for plain copilot. Defaults to github.
       --suffix <NAME>                Select a named OpenAI credential with -p openai.
       --model <ID>                   OpenAI API model (default gpt-6.2-sol).
       --effort <LEVEL>                OpenAI reasoning effort (default medium); alias --reasoning-effort.

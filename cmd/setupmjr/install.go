@@ -35,10 +35,13 @@ func handleInstall(args []string) error {
 		}
 	}
 	fs := flag.NewFlagSet("install", flag.ContinueOnError)
-	apptainer := fs.Bool("apptainer-utils", false, "Install or update Apptainer helpers on Linux")
-	slurm := fs.Bool("slurm-utils", false, "Install or update Slurm helpers on Linux")
+	apptainer := fs.Bool("apptainermjr", false, "Install or update Apptainer helpers on Linux")
+	slurm := fs.Bool("slurmmjr", false, "Install or update Slurm helpers on Linux")
 	reposFlag := fs.Bool("repos", false, "Install or update the repos CLI")
 	pj := fs.Bool("pj", false, "Install or update the pj launcher from MiguelRodo/pj")
+	// Accept flags from the first release installer without adding generic names to PATH.
+	fs.BoolVar(apptainer, "apptainer-utils", false, "Alias for --apptainermjr")
+	fs.BoolVar(slurm, "slurm-utils", false, "Alias for --slurmmjr")
 	ghSkill := fs.Bool("gh-skill", false, "Install the github-projects skill for universal agents at user scope")
 	if err := fs.Parse(args); err != nil {
 		return err
@@ -47,7 +50,7 @@ func handleInstall(args []string) error {
 		return fmt.Errorf("install does not accept positional arguments")
 	}
 	if !*reposFlag && !*pj && !*ghSkill && !*apptainer && !*slurm {
-		return fmt.Errorf("install requires agents, agy, claude, codex, copilot, --repos, --pj, --gh-skill, --apptainer-utils or --slurm-utils")
+		return fmt.Errorf("install requires agents, agy, claude, codex, copilot, --repos, --pj, --gh-skill, --apptainermjr or --slurmmjr")
 	}
 
 	if *reposFlag {
@@ -83,7 +86,7 @@ func handleInstall(args []string) error {
 func printInstallUsage() {
 	fmt.Println(`Usage:
   setupmjr install <agents|agy|claude|codex|copilot>
-  setupmjr install [--repos] [--gh-skill] [--pj] [--apptainer-utils] [--slurm-utils]
+  setupmjr install [--repos] [--gh-skill] [--pj] [--apptainermjr] [--slurmmjr]
 
 The Linux HPC flags install verified releases in ~/.local/bin. Native tools are separate.
 

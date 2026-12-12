@@ -71,7 +71,7 @@ func installUtility(name string) error {
 	// all existing aliases on subsequent upgrades.
 	commands := []string{name}
 	for alias := range legacy {
-		if strings.HasPrefix(alias, strings.TrimSuffix(name, "utils")) {
+		if strings.HasPrefix(alias, strings.TrimSuffix(name, "mjr")+"-") {
 			commands = append(commands, alias)
 		}
 	}
@@ -119,6 +119,14 @@ func checkDestination(path, name string) error {
 		}
 		if cmd != name && link == name {
 			return nil
+		}
+		// Only migrate v0.1.0 aliases when the old command still points
+		// at a managed release. An unrelated tool can have the same name.
+		if cmd != name && link == strings.TrimSuffix(name, "mjr")+"-utils" {
+			old, err := os.Readlink(filepath.Join(filepath.Dir(path), link))
+			if err == nil && regexp.MustCompile(`^\.`+link+`-[a-f0-9]{64}$`).MatchString(old) {
+				return nil
+			}
 		}
 		if cmd == name && regexp.MustCompile(`^\.`+name+`-[a-f0-9]{64}$`).MatchString(link) {
 			return nil

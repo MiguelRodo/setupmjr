@@ -52,7 +52,7 @@ Install external tools through the top-level `install` command:
 
 ```bash
 setupmjr install --repos --pj --gh-skill
-setupmjr install --apptainer-utils --slurm-utils  # optional on Linux
+setupmjr install --apptainermjr --slurmmjr  # optional on Linux
 setupmjr install agents
 setupmjr install claude
 setupmjr install codex
@@ -68,6 +68,7 @@ setupmjr install copilot
 - `setupmjr hpc` configures Linux HPC environments and exposes focused `scratch`, `apptainer`, `slurm`, `git` and `r` setup steps.
 - `setupmjr shell` configures Bash or Zsh startup files; `setupmjr bash` is shorthand for Bash.
 - `setupmjr r` configures `radian`, `lintr` and the optional project-local `switch_r` helper.
+- `setupmjr auth` configures [shared credentials](auth.qmd) for GitHub, Hugging Face, Zenodo, OpenAI and S3.
 - `setupmjr git` configures Git identity and GitHub authentication. In a Codespace, rerun `setupmjr git auth` after upgrading to apply the host-specific helper order. See [Git configuration](git.qmd#scope-and-replacement).
 - `setupmjr repo` scaffolds repository files, devcontainers and released workflow examples.
 - `setupmjr install` installs or refreshes setupmjr-managed external tools and can invoke the official Claude Code, Codex and Copilot CLI installers.
@@ -79,22 +80,23 @@ Choose the provider for plain `copilot` with `setupmjr agent -p github`, `-p dee
 
 ## Utility ownership and migration
 
-[apptainer-utils](https://github.com/MiguelRodo/apptainer-utils) and
-[slurm-utils](https://github.com/MiguelRodo/slurm-utils) ship separately.
+[apptainermjr](https://github.com/MiguelRodo/apptainermjr) and
+[slurmmjr](https://github.com/MiguelRodo/slurmmjr) ship separately.
 [Upgrade on the HPC](hpc.qmd#install-or-update-the-helpers) to keep existing
 job scripts working. The commands and fake native tests now live upstream.
-[agent-utils](https://github.com/MiguelRodo/agent-utils) provides Copilot
+[agentmjr](https://github.com/MiguelRodo/agentmjr) provides Copilot
 selection, shell integration and diagnostics through a tagged Go module.
 Keep using `setupmjr agent` to provision the shell and `pj` to launch
-configured agents. The standalone `agent-utils` binary is optional.
+configured agents. The standalone `agentmjr` binary is optional.
 
-Credential provisioning stays here. `projr` already reads `GITHUB_PAT` or
-Git credentials. `projcli` reads environment variables including named
-GitHub and Zenodo tokens. These consumers can keep their existing account
-selection without another credential store. Revisit a shared library if
-they need to provision protected files themselves. The small interactive
-README template remains part of `setupmjr repo`. It fits repository setup
-and has no equivalent command in `repos`.
+[authmjr](https://github.com/MiguelRodo/authmjr) supplies the credential
+commands through a tagged Go module. Use `setupmjr auth` as before to
+include shell startup wiring. The standalone `authmjr` command accepts
+the same flags. Both use the same protected files, named credentials and
+AWS profiles. No migration or additional sign-in is needed.
+
+The interactive README template stays in `setupmjr repo`. It fits repository
+setup and has no equivalent command in `repos`.
 
 ## Guides
 
@@ -103,6 +105,7 @@ and has no equivalent command in `repos`.
 - [Shell](shell.qmd)
 - [R setup](r.qmd)
 - [Git](git.qmd)
+- [Authentication](auth.qmd)
 - [Repository setup](repo.qmd)
 - [Agent configuration](agent.qmd)
 

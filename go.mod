@@ -3,7 +3,8 @@ module github.com/MiguelRodo/setupmjr
 go 1.25.0
 
 require (
-	github.com/MiguelRodo/agent-utils v0.1.0
+	github.com/MiguelRodo/agentmjr v0.2.0
+	github.com/MiguelRodo/authmjr v0.1.0
 	golang.org/x/term v0.43.0
 )
 

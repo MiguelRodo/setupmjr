@@ -161,12 +161,12 @@ setupmjr install --pj
 setupmjr install --gh-skill
 ```
 
-On Linux, `setupmjr install --apptainer-utils --slurm-utils` installs or
+On Linux, `setupmjr install --apptainermjr --slurmmjr` installs or
 updates the optional [HPC helpers](hpc.qmd#install-or-update-the-helpers).
 You can also select just one. Native Apptainer and Slurm are provided separately.
 
 Flags may be combined. The order is `--repos`, `--gh-skill`, `--pj`,
-`--apptainer-utils`, then `--slurm-utils`. Installation stops at the first failure.
+`--apptainermjr`, then `--slurmmjr`. Installation stops at the first failure.
 
 ```bash
 setupmjr install --repos --gh-skill --pj

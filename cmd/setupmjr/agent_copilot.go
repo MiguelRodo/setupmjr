@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"github.com/MiguelRodo/agent-utils"
+	"github.com/MiguelRodo/agentmjr"
 )
 
 func selectCopilot(home string, opts agentOptions) error {

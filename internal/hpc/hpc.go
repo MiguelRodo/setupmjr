@@ -5,8 +5,8 @@ import (
 	"path/filepath"
 	"runtime"
 
+	"github.com/MiguelRodo/authmjr"
 	"github.com/MiguelRodo/setupmjr/internal/assets"
-	"github.com/MiguelRodo/setupmjr/internal/auth"
 	"github.com/MiguelRodo/setupmjr/internal/gitcmd"
 	"github.com/MiguelRodo/setupmjr/internal/r"
 	"github.com/MiguelRodo/setupmjr/internal/shell"
@@ -40,7 +40,7 @@ func setupHPC(goos string) error {
 	if err := gitcmd.SetupGitProfile(); err != nil {
 		return err
 	}
-	if err := auth.SetupAuth(auth.Options{Env: auth.EnvHPC, Scope: "--global"}); err != nil {
+	if err := authmjr.SetupAuth(authmjr.Options{Env: authmjr.EnvHPC}); err != nil {
 		return err
 	}
 	if err := SetupHPCScratch(); err != nil {
@@ -76,6 +76,6 @@ func SetupHPCScratch() error {
 	return nil
 }
 
-func SetupHPCApptainer() error { return installUtility("apptainer-utils") }
+func SetupHPCApptainer() error { return installUtility("apptainermjr") }
 
-func SetupHPCSlurm() error { return installUtility("slurm-utils") }
+func SetupHPCSlurm() error { return installUtility("slurmmjr") }

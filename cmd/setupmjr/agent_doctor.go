@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/MiguelRodo/agent-utils"
+	"github.com/MiguelRodo/agentmjr"
 )
 
 var agentDoctorLookPath = exec.LookPath

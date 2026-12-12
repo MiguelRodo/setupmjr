@@ -48,7 +48,7 @@ func TestHPCReleaseInstallation(t *testing.T) {
 		switch r.URL.String() {
 		case "https://api.github.com/repos/MiguelRodo/" + name + "/releases/latest":
 			body = fmt.Sprintf(`{"tag_name":"v1.2.3","assets":[{"name":"%s","digest":"sha256:%x"}]}`, name, sha256.Sum256([]byte(script)))
-		case "https://github.com/MiguelRodo/slurm-utils/releases/download/v1.2.3/slurm-utils", "https://github.com/MiguelRodo/apptainer-utils/releases/download/v1.2.3/apptainer-utils":
+		case "https://github.com/MiguelRodo/slurmmjr/releases/download/v1.2.3/slurmmjr", "https://github.com/MiguelRodo/apptainermjr/releases/download/v1.2.3/apptainermjr":
 			if mode == "bad digest" {
 				body += "corruption"
 			}
@@ -67,8 +67,21 @@ func TestHPCReleaseInstallation(t *testing.T) {
 		t.Fatal("overwrote custom file")
 	}
 	write(queue, "#!/usr/bin/env bash\n\nsqueue -u \"$USER\" \"$@\"\n")
-	if err := handleInstall([]string{"--apptainer-utils", "--slurm-utils"}); err != nil {
+	alias := filepath.Join(bin, "slurm-sbatch")
+	if err := os.Symlink("slurm-utils", alias); err != nil {
 		t.Fatal(err)
+	}
+	if err := handleInstall([]string{"--slurm-utils"}); err == nil || !strings.Contains(err.Error(), alias) {
+		t.Fatalf("expected unmanaged link conflict, got %v", err)
+	}
+	if err := os.Symlink(".slurm-utils-"+strings.Repeat("a", 64), filepath.Join(bin, "slurm-utils")); err != nil {
+		t.Fatal(err)
+	}
+	if err := handleInstall([]string{"--apptainermjr", "--slurmmjr"}); err != nil {
+		t.Fatal(err)
+	}
+	if link, err := os.Readlink(alias); err != nil || link != "slurmmjr" {
+		t.Fatalf("alias after migration: %s, %v", link, err)
 	}
 	for _, tool := range []string{"slurm", "apptainer"} {
 		if err := handleHPC([]string{tool}); err != nil {
@@ -76,10 +89,10 @@ func TestHPCReleaseInstallation(t *testing.T) {
 		}
 	}
 	for _, mode = range []string{"bad digest", "missing"} {
-		if err := handleInstall([]string{"--slurm-utils"}); err == nil {
+		if err := handleInstall([]string{"--slurmmjr"}); err == nil {
 			t.Fatalf("accepted %s", mode)
 		}
-		for _, cmd := range []string{"slurm-utils", "slurm-squeue", "slurm-sbatch", "slurm-sintx", "apptainer-utils", "apptainer-run", "apptainer-rscript", "apptainer-path", "apptainer-pull", "apptainer-exists"} {
+		for _, cmd := range []string{"slurmmjr", "slurm-squeue", "slurm-sbatch", "slurm-sintx", "apptainermjr", "apptainer-run", "apptainer-rscript", "apptainer-path", "apptainer-pull", "apptainer-exists"} {
 			path := filepath.Join(bin, cmd)
 			if got, err := exec.Command(path).Output(); err != nil || string(got) != path+"\n" {
 				t.Fatalf("%s after %s: %q %v", cmd, mode, got, err)

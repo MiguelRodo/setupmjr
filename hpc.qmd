@@ -61,10 +61,10 @@ upgrade. These tools are optional. They require Bash and the corresponding
 native commands on the machine where you run them.
 
 ```bash
-setupmjr install --apptainer-utils --slurm-utils
+setupmjr install --apptainermjr --slurmmjr
 export PATH="$HOME/.local/bin:$PATH"
-apptainer-utils --help
-slurm-utils --help
+apptainermjr --help
+slurmmjr --help
 ```
 
 Each focused HPC command below uses the same installer. It resolves the latest
@@ -73,7 +73,12 @@ digest before switching the links in `~/.local/bin`. It needs outbound HTTPS
 to GitHub. Previous versions remain as hidden files named by digest.
 No sudo, scheduler access or container build is required to install.
 
-Existing scripts and jobs can keep the old names. The installer replaces
+Existing scripts and jobs using the original `apptainer-*` and `slurm-*`
+helper names need no changes. If you installed v0.1.0, switch any direct
+`apptainer-utils` and `slurm-utils` invocations to `apptainermjr` and
+`slurmmjr`. The old install flags remain aliases. The installer updates
+the helper links and leaves old generic executables in place for you to
+review. Fresh installs create only the new names and original helpers. The installer replaces
 unchanged scripts from the final embedded distribution with symlinks.
 If it reports a conflict, compare the indicated file with your local edits,
 move it aside if appropriate, then repeat the command. Older unrecognised
@@ -86,9 +91,9 @@ in each utility’s README.
 setupmjr hpc apptainer
 ```
 
-[apptainer-utils](https://github.com/MiguelRodo/apptainer-utils) supplies
+[apptainermjr](https://github.com/MiguelRodo/apptainermjr) supplies
 `apptainer-pull`, `apptainer-path`, `apptainer-exists`, `apptainer-run` and
-`apptainer-rscript`. For example, `apptainer-utils path` and `apptainer-path`
+`apptainer-rscript`. For example, `apptainermjr path` and `apptainer-path`
 resolve the same image. New branch names are lowercased with dots and slashes
 changed to underscores. Lookup also checks legacy names. Set `APPTAINER_SIF_DIR`
 for images or keep using `APPTAINER_CACHE_DIR`. Apptainer’s internal cache
@@ -101,7 +106,7 @@ command line.
 setupmjr hpc slurm
 ```
 
-[slurm-utils](https://github.com/MiguelRodo/slurm-utils) supplies these commands.
+[slurmmjr](https://github.com/MiguelRodo/slurmmjr) supplies these commands.
 
 - `slurm-sbatch` for job submission and submission records;
 - `slurm-sintx` for interactive sessions;

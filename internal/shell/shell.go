@@ -86,6 +86,14 @@ func SetupShellPath(shellName string) error {
 	return nil
 }
 
+// PrepareAuthShell wires login.sh before authmjr adds a managed export.
+func PrepareAuthShell(shellName string) error {
+	if err := SetupShellRCD(shellName); err != nil {
+		return err
+	}
+	return SetupShellLogin(shellName, false)
+}
+
 // SetupShellLogin copies login.sh to ~/.<shell>rc.d and configures the login profile.
 func SetupShellLogin(shellName string, notProfile bool) error {
 	home, err := sysutil.HomeDir()
@@ -118,6 +126,7 @@ func SetupShellLogin(shellName string, notProfile bool) error {
 
 	return nil
 }
+
 // SetupShellProfile configures ~/.profile, ~/.bash_profile, or ~/.zprofile safely.
 func SetupShellProfile(shellName string, notProfile bool) error {
 	if notProfile {

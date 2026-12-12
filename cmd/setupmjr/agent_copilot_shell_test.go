@@ -21,6 +21,11 @@ func TestAgentCopilotShell(t *testing.T) {
 	if err := handleAgent([]string{"-p", "openai", "--suffix", "PRO", "--model", "gpt-example", "--effort", "high"}); err != nil {
 		t.Fatal(err)
 	}
+	// Exercise the shared credential contract across the two released modules.
+	t.Setenv("OPENAI_API_KEY_PRO", "fake-pro")
+	if err := handleAuth([]string{"--openai", "--suffix", "PRO", "--non-interactive"}); err != nil {
+		t.Fatal(err)
+	}
 	fake := `#!/bin/sh
 set -eu
 test "$EXISTING" = yes
@@ -36,9 +41,11 @@ test "$6" = "two words"
 	}
 	cmd := exec.Command("bash", "--noprofile", "--norc", "-c", `set -eu
 . "$HOME/.bashrc"
+test "$OPENAI_API_KEY_PRO" = fake-pro
+unset OPENAI_API_KEY_PRO
 copilot "two words"
 `)
-	cmd.Env = []string{"HOME=" + home, "PATH=" + home + ":" + os.Getenv("PATH"), "OPENAI_API_KEY=fake-default", "OPENAI_API_KEY_PRO=fake-pro"}
+	cmd.Env = []string{"HOME=" + home, "PATH=" + home + ":" + os.Getenv("PATH"), "OPENAI_API_KEY=fake-default", "HF_PAT="}
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("%v: %s", err, out)
 	}

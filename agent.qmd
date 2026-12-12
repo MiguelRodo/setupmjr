@@ -3,9 +3,9 @@ title: "agent"
 toc: true
 ---
 
-Use `setupmjr agent` for user-level coding-agent configuration. It uses the released [agent-utils](https://github.com/MiguelRodo/agent-utils) Go package for Copilot provider selection, status, credential diagnostics and the Bash/Zsh function. Upgrading setupmjr updates that package. Existing commands work without installing an extra executable.
+Use `setupmjr agent` for user-level coding-agent configuration. It uses the released [agentmjr](https://github.com/MiguelRodo/agentmjr) Go package for Copilot provider selection, status, credential diagnostics and the Bash/Zsh function. Upgrading setupmjr updates that package. Existing commands work without installing an extra executable.
 
-Vendor CLI installation and updates, protected credential storage, startup file edits, Codex provider setup and opt-in subagents remain in setupmjr. `pj` launches configured agents directly. Its Copilot launcher bypasses shell functions, so check the launch environment separately before assuming it uses a particular billing route.
+Vendor CLI installation and updates, startup file edits, Codex provider setup and opt-in subagents remain in setupmjr. [Shared authentication](auth.qmd) uses the authmjr package. Existing OpenAI credentials stay in place. `pj` launches configured agents directly. Its Copilot launcher bypasses shell functions, so check the launch environment separately before assuming it uses a particular billing route.
 
 Install all three CLIs with `setupmjr install agents` (see [installation](install.qmd#coding-agent-clis)). It uses the existing native vendor installers, skips CLIs already on `PATH`, and leaves authentication, API credentials and configured model providers unchanged.
 
@@ -85,7 +85,7 @@ The file is private and can be reused by both managed DeepSeek provider paths. D
 
 These options configure **GitHub Copilot CLI in Bash/Zsh**, including Ubuntu/WSL. They do not configure the VS Code extension or native PowerShell.
 
-For standalone use, follow the [verified Linux installation and upgrade instructions](https://github.com/MiguelRodo/agent-utils#install-or-update). `agent-utils select openai --suffix PRO`, `agent-utils status` and `agent-utils doctor` share the same files and credential names with setupmjr. The standalone CLI leaves shell startup files alone. Load `copilot.sh` in each shell if you have not provisioned the startup blocks.
+For standalone use, follow the [verified Linux installation and upgrade instructions](https://github.com/MiguelRodo/agentmjr#install-or-update). `agentmjr select openai --suffix PRO`, `agentmjr status` and `agentmjr doctor` share the same files and credential names with setupmjr. The standalone CLI leaves shell startup files alone. Load `copilot.sh` in each shell if you have not provisioned the startup blocks.
 
 Select a provider, then run plain `copilot`:
 

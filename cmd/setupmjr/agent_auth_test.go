@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/MiguelRodo/agent-utils"
+	"github.com/MiguelRodo/agentmjr"
 )
 
 func TestParseAgentArgsAuthRequiresEndpoint(t *testing.T) {
