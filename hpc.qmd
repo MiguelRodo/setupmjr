@@ -13,7 +13,7 @@ hpc scratch
 hpc apptainer
 hpc slurm
 hpc git
-hpc r [--not-radian] [--not-lintr] [--switch-r]
+hpc r [--not-arf] [--lintr] [--switch-r]
 ```
 
 Install `setupmjr` using a supported Linux method from [Installation](install.qmd), then verify it with `setupmjr --version`.
@@ -83,7 +83,7 @@ setupmjr hpc r
 This delegates to the normal R setup and accepts the same flags:
 
 ```bash
-setupmjr hpc r --not-lintr
+setupmjr hpc r --lintr
 setupmjr hpc r --switch-r
 ```
 

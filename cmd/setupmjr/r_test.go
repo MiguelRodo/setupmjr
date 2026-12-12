@@ -1,0 +1,96 @@
+package main
+
+import (
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"testing"
+)
+
+func TestRSetup(t *testing.T) {
+	home := t.TempDir()
+	for _, k := range []string{"HOME", "USERPROFILE", "XDG_CONFIG_HOME", "AppData"} {
+		t.Setenv(k, home)
+	}
+	t.Setenv("ARF_CONFIG", "")
+	if err := os.Unsetenv("ARF_CONFIG"); err != nil {
+		t.Fatal(err)
+	}
+	dir, err := os.UserConfigDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	arf := filepath.Join(dir, "arf", "arf.toml")
+	lint := filepath.Join(home, ".lintr")
+	radian := filepath.Join(home, ".radian_profile")
+	write := func(path, body string) {
+		t.Helper()
+		if err := os.WriteFile(path, []byte(body), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	check := func(path, want string) {
+		t.Helper()
+		got, err := os.ReadFile(path)
+		if err != nil || string(got) != want {
+			t.Fatalf("%s: got %q, %v", path, got, err)
+		}
+	}
+	absent := func(path string) {
+		t.Helper()
+		if _, err := os.Lstat(path); !os.IsNotExist(err) {
+			t.Fatalf("unexpected %s: %v", path, err)
+		}
+	}
+	write(radian, "personal")
+	for _, flag := range []string{"--not-arf", "--not-radian"} {
+		if err := handleR([]string{flag, "--not-lintr"}); err != nil {
+			t.Fatal(err)
+		}
+		absent(arf)
+	}
+	for range 2 {
+		if err := handleR(nil); err != nil {
+			t.Fatal(err)
+		}
+		check(arf, "[editor]\nauto_match = false\n")
+		absent(lint)
+	}
+	write(arf, "[editor]\nauto_match = true\n")
+	if err := handleHPC([]string{"r", "--lintr"}); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(lint)
+	if err != nil || !strings.Contains(string(data), "object_name_linter = NULL") {
+		t.Fatalf("lintr: %q, %v", data, err)
+	}
+	write(lint, "linters: list()\n")
+	if err := handleR([]string{"--lintr"}); err != nil {
+		t.Fatal(err)
+	}
+	check(arf, "[editor]\nauto_match = true\n")
+	check(lint, "linters: list()\n")
+	check(radian, "personal")
+	custom := filepath.Join(home, "other folder", "console.toml")
+	t.Setenv("ARF_CONFIG", custom)
+	if err := handleR([]string{"--lintr", "--not-lintr"}); err == nil {
+		t.Fatal("accepted conflicting flags")
+	}
+	absent(custom)
+	if err := handleR(nil); err != nil {
+		t.Fatal(err)
+	}
+	check(custom, "[editor]\nauto_match = false\n")
+	if runtime.GOOS != "windows" {
+		link := filepath.Join(home, "link")
+		if err := os.Symlink(arf, link); err != nil {
+			t.Fatal(err)
+		}
+		t.Setenv("ARF_CONFIG", link)
+		if err := handleR(nil); err == nil {
+			t.Fatal("followed a symlink")
+		}
+		check(arf, "[editor]\nauto_match = true\n")
+	}
+}

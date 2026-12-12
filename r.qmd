@@ -1,63 +1,64 @@
 ---
-title: "r"
+title: "R setup with arf"
 toc: true
 ---
 
-The `r` subcommand configures R-related user and project files.
+Use [arf](https://github.com/eitsupi/arf) as the interactive R console. The [production Dev Container](https://miguelrodo.github.io/devcontainers/) includes it. Elsewhere, install R and arf first. Start the console with `arf`.
 
-## Command
+::: {.callout-note}
+Check `setupmjr r --help` before using these flags. Version 0.12.6 still writes radian and lintr settings by default. With that release, configure arf manually as shown below. To use only the project helper with 0.12.6, run `setupmjr r --not-radian --not-lintr --switch-r`.
+:::
 
-```text
-r [--not-radian] [--not-lintr] [--switch-r]
-```
-
-Running:
+## Console setup
 
 ```bash
 setupmjr r
+arf config check
+arf
 ```
 
-configures the user-level `radian` and `lintr` defaults.
+The command creates an arf configuration when none exists. It leaves existing files, including `~/.radian_profile`, alone. It does not install software or change what the `R` command launches.
 
-### Flags
+To disable automatic closing of quotes and brackets in an existing file, set `auto_match` under the existing `[editor]` heading. Add the heading only if missing.
 
-- `--not-radian` skips the `~/.radian_profile` configuration.
-- `--not-lintr` skips the `~/.lintr` configuration.
-- `--switch-r` adds the project-local `scripts/r/switch_r.R` helper and ensures the current repository's `.Rprofile` sources it.
+```toml
+[editor]
+auto_match = false
+```
 
-For example:
+| Platform | Default file |
+| --- | --- |
+| Linux and WSL | `$XDG_CONFIG_HOME/arf/arf.toml`, usually `~/.config/arf/arf.toml` |
+| macOS | `~/Library/Application Support/arf/arf.toml` |
+| Windows | `%APPDATA%\arf\arf.toml` |
+
+An explicit `ARF_CONFIG` selects a different file. Check it with `arf config check`. See [arf configuration](https://github.com/eitsupi/arf/blob/v0.7.2/docs/configuration.md) and [editor integration](https://github.com/eitsupi/arf/blob/v0.7.2/docs/editors.md).
+
+## Optional lint rules
+
+arf runs without [lintr](https://lintr.r-lib.org/). Use lintr separately for file diagnostics in an editor, CI or an R session. For team rules, keep a project-specific `.lintr` with the code.
 
 ```bash
-setupmjr r --not-lintr
-setupmjr r --switch-r
+setupmjr r --lintr
+setupmjr r --not-arf --lintr
 ```
 
-The HPC command accepts the same R flags:
+The first command configures both tools. The second requests just lint settings. If `~/.lintr` is absent, setup writes the following defaults. Existing files are preserved.
 
-```bash
-setupmjr hpc r --not-lintr
-```
-
-::: {.callout-info collapse="true"}
-## Details
-
-Unless `--not-radian` is supplied, setupmjr ensures `~/.radian_profile` contains:
-
-```r
-options(radian.auto_match = FALSE)
-```
-
-Unless `--not-lintr` is supplied, setupmjr ensures `~/.lintr` contains:
-
-```r
+```text
 linters: linters_with_defaults(
     object_length_linter = NULL,
     object_name_linter = NULL)
 ```
 
-With `--switch-r`, setupmjr creates `scripts/r/switch_r.R` if it is absent and places this source line at the top of the current repository's `.Rprofile`:
+These settings disable two object naming checks. Other default rules remain active. With the package installed, run `lintr::lint("analysis.R")` in arf to check a file.
 
-```r
-try(source("scripts/r/switch_r.R"))
-```
-:::
+## Flags and HPC
+
+`setupmjr hpc r` accepts the same options as `setupmjr r`.
+
+- `--not-arf` skips console setup. The older `--not-radian` flag is an alias.
+- `--lintr` opts into the home lint settings. The old `--not-lintr` flag is still accepted.
+- `--switch-r` creates `scripts/r/switch_r.R` if absent and places `try(source("scripts/r/switch_r.R"))` at the top of the current project's `.Rprofile`.
+
+Save your work before calling `switch_r()`. It clears global objects and loads project files in the same R process.
