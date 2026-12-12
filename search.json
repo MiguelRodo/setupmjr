@@ -333,14 +333,14 @@
     "href": "hpc.html",
     "title": "hpc",
     "section": "",
-    "text": "The hpc subcommand configures Linux HPC environments.\nThese commands are available in setupmjr 0.13.0. Version 0.12.6 bundles older helpers and uses different scratch defaults. See the environment guide for the standalone tools."
+    "text": "The hpc subcommand configures Linux HPC environments.\nThe command-scoped native R helper and explicit migration described below require the development version. Earlier scratch defaults are available in setupmjr 0.13.0. Version 0.12.6 bundles older helpers and uses different scratch defaults. See the environment guide for the standalone tools."
   },
   {
     "objectID": "hpc.html#commands",
     "href": "hpc.html#commands",
     "title": "hpc",
     "section": "Commands",
-    "text": "Commands\nhpc\nhpc scratch\nhpc apptainer\nhpc slurm\nhpc git\nhpc r [--not-arf] [--not-lintr] [--switch-r]\nInstall setupmjr using a supported Linux method from Installation, then verify it with setupmjr --version."
+    "text": "Commands\nhpc\nhpc scratch [--migrate]\nhpc apptainer\nhpc slurm\nhpc git\nhpc r [--not-arf] [--not-lintr] [--switch-r]\nInstall setupmjr using a supported Linux method from Installation, then verify it with setupmjr --version."
   },
   {
     "objectID": "hpc.html#master-setup",
@@ -361,7 +361,7 @@
     "href": "hpc.html#scratch-space",
     "title": "hpc",
     "section": "Scratch space",
-    "text": "Scratch space\nsetupmjr hpc scratch\nThis wires Bash and Zsh and installs hpc-scratch.sh in both ~/.bashrc.d and ~/.zshrc.d. Start a new shell. Unchanged legacy copies upgrade in place. Setup stops if a snippet has local edits or is a symbolic link.\nFor a batch job, set job-specific paths first and load the snippet explicitly.\n. \"$HOME/.bashrc.d/hpc-scratch.sh\"\nThe snippet uses a writable absolute $SCRATCH or defaults to /scratch/$USER. It preserves explicit paths. If preparation fails, the job keeps its previous settings. It places XDG data and caches, Apptainer and Singularity storage under scratch. Native renv uses separate renv/state, renv/library, renv/sandbox and renv/cache directories. Existing .local/lib/R/library directories remain in use. The image cache /renv/cache is a fallback only when accessible. Ordinary R libraries, pak and sandbox policy stay under project control."
+    "text": "Scratch space\nsetupmjr hpc scratch\nOn a fresh account this wires Bash and Zsh and installs hpc-scratch.sh in both ~/.bashrc.d and ~/.zshrc.d. Start a new login session. With a writable absolute $SCRATCH (default /scratch/$USER), it places XDG data and caches, Apptainer and Singularity storage under scratch. It leaves R and renv variables untouched so images can select their own libraries and cache order. Explicit job settings always take precedence.\n\nNative R on the host\nFor a batch job, set job-specific paths first and load the snippet explicitly. Use the shell function to opt in for one native R process and its children.\n. \"$HOME/.bashrc.d/hpc-scratch.sh\"\nsetupmjr_native_r Rscript analysis.R\n# Or start an interactive session\nsetupmjr_native_r R\nThe helper defaults to renv/state, renv/library, renv/sandbox and renv/cache under scratch. It reuses an existing .local/lib/R/library there. It preserves explicit values including ordered cache lists and empty overrides. It fails if scratch is unusable or Apptainer or Singularity identifies a container. Run container launchers directly. Ordinary R and Rscript keep the caller’s environment.\n\n\nExisting accounts\nRegular setup keeps recognized older snippets. Keep the working startup files and workaround for the pinned compacscytoftcells.sif on ROC. Skip migration on accounts that still rely on global R paths. Test the new snippet in a disposable shell first, with a temporary home and scratch directory.\nAfter reviewing your batch jobs and updating native R commands, you can explicitly migrate.\nsetupmjr hpc scratch --migrate\nMigration checks both shells before writing. It only replaces existing, unmodified managed snippets. It leaves missing files, shell wiring, caches and libraries alone. Local edits or symbolic links stop migration. Start a fresh login session afterwards. Sourcing the new snippet in an old session preserves any already exported values."
   },
   {
     "objectID": "hpc.html#install-or-update-the-helpers",
