@@ -109,6 +109,8 @@ Commands:
   git profile
   git auth [text|cache|mngr] [--system|--local] [--remove]
   auth [--env <wsl|hpc|devcontainer|codespace>] [--suffix <NAME>] [-g|--github] [-f|--hf] [-z|--zenodo] [--openai] [--s3 [--profile NAME]] [-ghz] [--non-interactive] [--system|--local]
+  auth --token NAME [--token NAME ...] [--non-interactive]
+  auth --s3 [--profile NAME] --access-key-env NAME --secret-key-env NAME [--session-token-env NAME]
   repo readme
   repo devcontainer [--repo <owner/repo>@<branch>] [--build]
   repo action <action-name>

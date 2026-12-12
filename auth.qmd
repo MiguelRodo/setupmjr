@@ -3,7 +3,7 @@ title: "auth"
 toc: true
 ---
 
-The `auth` subcommand configures authentication for GitHub, Hugging Face, Zenodo, OpenAI, and S3-compatible object storage across WSL, HPC, local Dev Containers, and GitHub Codespaces.
+The `auth` subcommand configures authentication for GitHub, Hugging Face, Zenodo, OpenAI, other named tokens and S3-compatible object storage across WSL, HPC, local Dev Containers, and GitHub Codespaces.
 
 The command uses the released [authmjr](https://github.com/MiguelRodo/authmjr) Go module. Existing credentials, suffixes and Git helpers keep their current locations and selection rules. Upgrading setupmjr updates its bundled auth support. No credential migration or separate executable is required.
 
@@ -13,11 +13,26 @@ For independent use, [install authmjr](https://github.com/MiguelRodo/authmjr#ins
 
 ```text
 setupmjr auth [--env <wsl|hpc|devcontainer|codespace>] [--suffix <NAME>] [-g|--github] [-f|--hf] [-z|--zenodo] [--openai] [--s3 [--profile NAME]] [-ghz] [--non-interactive] [--system|--local] [gh|hf|zenodo|openai|s3 ...]
+setupmjr auth --token NAME [--token NAME ...] [--non-interactive]
+setupmjr auth --s3 [--profile NAME] --access-key-env NAME --secret-key-env NAME [--session-token-env NAME]
 ```
 
 If no service flag is specified, the three token services (GitHub, Hugging Face, and Zenodo) are offered (pressing Enter on an empty prompt skips that service in interactive mode; missing tokens are skipped in non-interactive mode).
 
-If `--env` is omitted, `setupmjr` auto-detects the environment (`codespace`, `devcontainer`, `wsl`, or `hpc`) and confirms it interactively.
+If `--env` is omitted, `setupmjr` auto-detects the environment (`codespace`, `devcontainer`, `wsl`, or `hpc`) and prompts for confirmation when configuring built-in token services interactively.
+
+## Exact environment variable names
+
+Use `--token` for a service without a built-in integration. Pass the full variable name, never the secret value. For example, to make a client secret available to an Azure application, run either command.
+
+```bash
+setupmjr auth --token AZURE_CLIENT_SECRET
+authmjr --token AZURE_CLIENT_SECRET
+```
+
+The command checks that exact variable, then its protected file, then prompts without echoing if interactive. For multiple names, repeat `--token`. Use `--non-interactive` to fail when a credential is missing. This stores the value and sets up an export for future shells. It does not sign in to Azure or configure a tenant.
+
+Names are case-sensitive shell identifiers. Reserved shell names and provider aliases such as `GH_TOKEN` and `HF_TOKEN` have special handling. Use `--github` or `--hf` for those aliases. Do not combine `--token` with `--suffix`. Existing OpenAI and Zenodo token names use the same protected files as their service flags. The example above uses `~/.config/setupmjr/auth/named-AZURE_CLIENT_SECRET.token`. Existing nonempty values in a launching shell take precedence.
 
 ## Project-scoped tokens (`--suffix`)
 
@@ -58,6 +73,17 @@ Authentication does not change the selected Copilot provider. Use `setupmjr agen
 setupmjr auth --s3 --profile hf
 setupmjr auth --s3 --profile cloudflare
 ```
+
+To use credentials already supplied under different environment variable names, select both names explicitly. The destination is still the named AWS profile.
+
+```bash
+setupmjr auth --s3 --profile research \
+  --access-key-env LAB_ACCESS_ID \
+  --secret-key-env LAB_SECRET_KEY \
+  --session-token-env LAB_SESSION
+```
+
+Omit `--session-token-env` for long-lived keys. Custom inputs read only the named variables, even in an interactive terminal. A missing value fails before updating the profile. An unrelated `AWS_SESSION_TOKEN` is ignored. These flags do not create additional token files or exports.
 
 S3 is opt-in. The profile defaults to `default` when `--profile` is omitted; profile names may contain letters, digits, periods, underscores, and hyphens. Interactive mode prompts without echoing the access key ID, secret access key, and optional session token. Non-interactive mode reads `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and optionally `AWS_SESSION_TOKEN`. Both access and secret keys are required. Obtain the pair from your S3 provider (for example, generate S3 credentials from a Hugging Face token with bucket permissions).
 

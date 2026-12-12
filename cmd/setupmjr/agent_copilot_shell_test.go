@@ -45,7 +45,7 @@ test "$OPENAI_API_KEY_PRO" = fake-pro
 unset OPENAI_API_KEY_PRO
 copilot "two words"
 `)
-	cmd.Env = []string{"HOME=" + home, "PATH=" + home + ":" + os.Getenv("PATH"), "OPENAI_API_KEY=fake-default", "HF_PAT="}
+	cmd.Env = []string{"HOME=" + home, "PATH=" + home + ":" + os.Getenv("PATH"), "OPENAI_API_KEY=fake-default"}
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("%v: %s", err, out)
 	}
