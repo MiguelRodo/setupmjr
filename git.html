@@ -81,7 +81,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-cb61c712ca1a7fe70a83faed8e4da2d7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-96e7cdb913fa55cb0816f9e453587b79.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -188,6 +188,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <ul>
   <li><a href="#commands" id="toc-commands" class="nav-link active" data-scroll-target="#commands">Commands</a></li>
   <li><a href="#default-setup" id="toc-default-setup" class="nav-link" data-scroll-target="#default-setup">Default setup</a></li>
+  <li><a href="#github-projects" id="toc-github-projects" class="nav-link" data-scroll-target="#github-projects">GitHub Projects</a></li>
   <li><a href="#scope-and-replacement" id="toc-scope-and-replacement" class="nav-link" data-scroll-target="#scope-and-replacement">Scope and replacement</a></li>
   <li><a href="#protected-token-fallback" id="toc-protected-token-fallback" class="nav-link" data-scroll-target="#protected-token-fallback">Protected-token fallback</a></li>
   <li><a href="#migration" id="toc-migration" class="nav-link" data-scroll-target="#migration">Migration</a></li>
@@ -229,8 +230,14 @@ git auth [text|cache|mngr] [--system|--local] [--remove]</code></pre>
 <h2 class="anchored" data-anchor-id="default-setup">Default setup</h2>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> git</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>This fills in missing Git name/email values and then configures GitHub authentication.</p>
-<p><code>setupmjr git auth</code> prefers a durable GitHub CLI login. If <code>gh auth login</code> has already authenticated <code>github.com</code>, setupmjr runs <code>gh auth setup-git --hostname github.com</code>. Otherwise it uses the protected-token fallback described below.</p>
-<p>The persistent-login check deliberately ignores <code>GH_TOKEN</code> and <code>GITHUB_TOKEN</code>, so an environment-only token is not mistaken for a durable GitHub CLI login.</p>
+<p>On a desktop or WSL, <code>setupmjr git auth</code> prefers GitHub CLI. In an interactive terminal, it starts browser login if needed and runs <code>gh auth setup-git --hostname github.com</code> for global Git configuration. Cancelling authorization stops setup. A non-interactive run never opens a browser.</p>
+<p>The persistent-login check ignores <code>GH_TOKEN</code>, <code>GITHUB_PAT</code> and <code>GITHUB_TOKEN</code>. Codespaces and Dev Containers with forwarded credentials use an environment-backed helper. HPC setup and detected Slurm or PBS sessions use the <a href="#protected-token-fallback">protected file</a> without browser login. For a cluster login node without scheduler variables, use <code>setupmjr hpc git</code>.</p>
+</section>
+<section id="github-projects" class="level2">
+<h2 class="anchored" data-anchor-id="github-projects">GitHub Projects</h2>
+<p>Interactive GitHub CLI login requests the additional <a href="https://cli.github.com/manual/gh_project"><code>project</code> scope</a>. If a stored OAuth login reports its scopes and lacks <code>project</code>, setup asks GitHub CLI to refresh it. When no scopes are reported, check the credential’s permissions yourself. The helper cannot expand a personal access token.</p>
+<p>For setupmjr 0.12.6, first sign in with <code>gh auth login --hostname github.com --web --git-protocol https --scopes project</code>. For a saved login that needs Projects access, run <code>gh auth refresh --hostname github.com --scopes project</code>. Then run <code>setupmjr git auth</code>. Check <code>gh auth status</code> for the current account, reported scopes and credential storage. GitHub CLI may store a token in its configuration file if a secure credential store is unavailable.</p>
+<p>The same scope applies to personal and organization Projects. You still need <a href="https://docs.github.com/en/issues/planning-and-tracking-with-projects/managing-your-project/managing-access-to-your-projects">write access to the project</a>, and an organization may require SSO or approval.</p>
 </section>
 <section id="scope-and-replacement" class="level2">
 <h2 class="anchored" data-anchor-id="scope-and-replacement">Scope and replacement</h2>
@@ -246,7 +253,7 @@ git auth [text|cache|mngr] [--system|--local] [--remove]</code></pre>
 </section>
 <section id="protected-token-fallback" class="level2">
 <h2 class="anchored" data-anchor-id="protected-token-fallback">Protected-token fallback</h2>
-<p>When no persistent <code>gh</code> login is available, setupmjr reuses the first available credential from:</p>
+<p>The <code>text</code> helper uses the first available credential in this order.</p>
 <ol type="1">
 <li><code>GITHUB_PAT</code>;</li>
 <li><code>GH_TOKEN</code>;</li>

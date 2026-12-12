@@ -81,7 +81,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-cb61c712ca1a7fe70a83faed8e4da2d7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-96e7cdb913fa55cb0816f9e453587b79.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -188,7 +188,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <ul>
   <li><a href="#commands" id="toc-commands" class="nav-link active" data-scroll-target="#commands">Commands</a></li>
   <li><a href="#repo-readme" id="toc-repo-readme" class="nav-link" data-scroll-target="#repo-readme"><code>repo readme</code></a></li>
-  <li><a href="#repo-devcontainer" id="toc-repo-devcontainer" class="nav-link" data-scroll-target="#repo-devcontainer"><code>repo devcontainer</code></a></li>
+  <li><a href="#repo-devcontainer" id="toc-repo-devcontainer" class="nav-link" data-scroll-target="#repo-devcontainer"><code>repo devcontainer</code></a>
+  <ul class="collapse">
+  <li><a href="#using-the-r-cache" id="toc-using-the-r-cache" class="nav-link" data-scroll-target="#using-the-r-cache">Using the R cache</a></li>
+  </ul></li>
   <li><a href="#repo-action" id="toc-repo-action" class="nav-link" data-scroll-target="#repo-action"><code>repo action</code></a></li>
   <li><a href="#repos-cli" id="toc-repos-cli" class="nav-link" data-scroll-target="#repos-cli"><code>repos</code> CLI</a></li>
   </ul>
@@ -217,6 +220,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 
 <p>The <code>repo</code> subcommand configures the current repository. Repository orchestration itself belongs to the standalone <code>repos</code> CLI.</p>
+<p>The overwrite checks below are new since version 0.12.6. When using an older release, start in an empty directory and compare the generated files before copying them into an existing project.</p>
 <section id="commands" class="level2">
 <h2 class="anchored" data-anchor-id="commands">Commands</h2>
 <pre class="text"><code>repo readme
@@ -239,18 +243,28 @@ repo action &lt;action-name&gt;</code></pre>
 <li><code>--repo</code> selects the source repository and branch in <code>&lt;owner/repo&gt;@&lt;branch&gt;</code> form. The default is <code>MiguelRodo/comp@main</code>.</li>
 <li><code>--build</code> also installs the <code>prebuild-devcontainer.yml</code> workflow example from the latest published <code>MiguelRodo/actions</code> release.</li>
 </ul>
-<p>The source archive is staged before extraction, and repository/branch values are passed as command arguments rather than interpolated into shell commands.</p>
+<p>The command stages the template and any requested workflow together. It accepts only directories and regular files under <code>.devcontainer/</code>. If a destination differs or a path includes a symbolic link, setup stops before copying any files. Identical files and unrelated local files stay untouched. Review and move conflicting files before rerunning.</p>
+<section id="using-the-r-cache" class="level3">
+<h3 class="anchored" data-anchor-id="using-the-r-cache">Using the R cache</h3>
+<p>The default <a href="https://miguelrodo.github.io/comp/">comp template</a> uses the <a href="https://miguelrodo.github.io/devcontainers/">production R and Bioconductor image</a> with renv-cache 1.18.0. Rebuild the container after changing the image. Check <code>setupmjr --version</code> before using newer flags. Projects without R can select a different template with <code>--repo</code>.</p>
+<p>In a Dev Container, Codespace or CI job, keep <code>/renv/cache</code> visible and use writable storage at <code>/renv/runtime</code>. For persistence across rebuilds, mount a private volume there with ownership matching the development user. Check the active profile and lock before restoring. The feature can exit successfully when the lock is missing.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode sh code-with-copy"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="bu">set</span> <span class="at">-e</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="ex">Rscript</span> <span class="at">-e</span> <span class="st">'p &lt;- renv::paths$lockfile(project=getwd()); print(p); stopifnot(file.exists(p))'</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="ex">renv-cache-restore</span> <span class="at">--restore</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Use <a href="https://miguelrodo.github.io/renvvv/">renvvv</a> for deliberate package updates. For offline work, bake the project lock and its exact renv version into the image, restore with networking disabled into a fresh runtime, then start R again and load a compiled dependency. A lockless build alone cannot establish offline readiness. See <a href="./hpc.html#apptainer">Apptainer</a> for cluster storage.</p>
+</section>
 </section>
 <section id="repo-action" class="level2">
 <h2 class="anchored" data-anchor-id="repo-action"><code>repo action</code></h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> repo action <span class="op">&lt;</span>action-name<span class="op">&gt;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> repo action <span class="op">&lt;</span>action-name<span class="op">&gt;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Workflow examples are owned by <a href="https://github.com/MiguelRodo/actions"><code>MiguelRodo/actions</code></a>. setupmjr resolves its latest published release and installs <code>examples/&lt;action-name&gt;.yml</code> from that exact tag into <code>.github/workflows/</code>.</p>
+<p>As with <code>repo devcontainer</code>, rerunning leaves an identical workflow untouched and refuses conflicting files or symbolic links.</p>
 <p>Use the released example filename without the <code>.yml</code> suffix. setupmjr keeps no embedded workflow copies and does not fall back to mutable <code>actions/main</code>; a missing released example is an error.</p>
 </section>
 <section id="repos-cli" class="level2">
 <h2 class="anchored" data-anchor-id="repos-cli"><code>repos</code> CLI</h2>
 <p>Install or update the standalone repository-orchestration CLI with:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> install <span class="at">--repos</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> install <span class="at">--repos</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Then use <code>repos</code> directly. setupmjr owns its installation glue, not its commands.</p>
 <p>Network downloads used by these setup paths have finite timeouts and are staged before replacing final files, so failed or incomplete downloads do not become installed artefacts.</p>
 

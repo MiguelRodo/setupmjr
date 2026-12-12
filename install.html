@@ -81,7 +81,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-cb61c712ca1a7fe70a83faed8e4da2d7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-96e7cdb913fa55cb0816f9e453587b79.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -356,7 +356,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> install <span class="at">--repos</span></span>
 <span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> install <span class="at">--pj</span></span>
 <span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> install <span class="at">--gh-skill</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>Flags may be combined. Regardless of flag order, setupmjr runs <code>--repos</code>, then <code>--gh-skill</code>, then <code>--pj</code>, and stops at the first failure:</p>
+<p>For setupmjr 0.12.6, use the <a href="https://miguelrodo.github.io/apptainermjr/guide.html#install-or-upgrade">Apptainer</a> and <a href="https://miguelrodo.github.io/slurmmjr/guide.html#install-or-upgrade">Slurm</a> installation guides. Check <code>setupmjr --help</code> for the newer flags below.</p>
+<p>On Linux, <code>setupmjr install --apptainermjr --slurmmjr</code> installs or updates the optional <a href="./hpc.html#install-or-update-the-helpers">HPC helpers</a>. You can also select just one. Native Apptainer and Slurm are provided separately.</p>
+<p>Flags may be combined. The order is <code>--repos</code>, <code>--gh-skill</code>, <code>--pj</code>, <code>--apptainermjr</code>, then <code>--slurmmjr</code>. Installation stops at the first failure.</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> install <span class="at">--repos</span> <span class="at">--gh-skill</span> <span class="at">--pj</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ul>
 <li><code>--repos</code> installs the latest released <code>MiguelRodo/repos</code> binary into <code>~/.local/bin</code>; use <code>repos</code> directly afterwards.</li>

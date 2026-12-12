@@ -81,7 +81,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-cb61c712ca1a7fe70a83faed8e4da2d7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-96e7cdb913fa55cb0816f9e453587b79.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -187,6 +187,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
    
   <ul>
   <li><a href="#command" id="toc-command" class="nav-link active" data-scroll-target="#command">Command</a></li>
+  <li><a href="#exact-environment-variable-names" id="toc-exact-environment-variable-names" class="nav-link" data-scroll-target="#exact-environment-variable-names">Exact environment variable names</a></li>
   <li><a href="#project-scoped-tokens---suffix" id="toc-project-scoped-tokens---suffix" class="nav-link" data-scroll-target="#project-scoped-tokens---suffix">Project-scoped tokens (<code>--suffix</code>)</a></li>
   <li><a href="#behaviour-by-environment" id="toc-behaviour-by-environment" class="nav-link" data-scroll-target="#behaviour-by-environment">Behaviour by environment</a></li>
   <li><a href="#non-interactive-mode" id="toc-non-interactive-mode" class="nav-link" data-scroll-target="#non-interactive-mode">Non-interactive mode</a></li>
@@ -217,12 +218,25 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<p>The <code>auth</code> subcommand configures authentication for GitHub, Hugging Face, Zenodo, OpenAI, and S3-compatible object storage across WSL, HPC, local Dev Containers, and GitHub Codespaces.</p>
+<p>The <code>auth</code> subcommand configures authentication for GitHub, Hugging Face, Zenodo, OpenAI, other named tokens and S3-compatible object storage across desktops, WSL, HPC, local Dev Containers, and GitHub Codespaces.</p>
+<p>The command uses the released <a href="https://github.com/MiguelRodo/authmjr">authmjr</a> Go module. Existing credentials, suffixes and Git helpers keep their current locations and selection rules. Upgrading setupmjr updates its bundled auth support. No credential migration or separate executable is required.</p>
+<p>For independent use, <a href="https://miguelrodo.github.io/authmjr/guide.html#install-or-update">install authmjr</a> and replace <code>setupmjr auth</code> with <code>authmjr</code> in the examples below. Both commands update the same managed exports. Setupmjr also configures shell startup. On a new standalone installation, source <code>~/.bashrc.d/login.sh</code> in Bash or <code>~/.zshrc.d/login.sh</code> in Zsh to load the exports.</p>
+<p>For setupmjr 0.12.6, use <a href="https://miguelrodo.github.io/authmjr/">authmjr 0.4.0</a> directly for exact names, custom S3 inputs and interactive GitHub Projects authorization.</p>
 <section id="command" class="level2">
 <h2 class="anchored" data-anchor-id="command">Command</h2>
-<pre class="text"><code>setupmjr auth [--env &lt;wsl|hpc|devcontainer|codespace&gt;] [--suffix &lt;NAME&gt;] [-g|--github] [-f|--hf] [-z|--zenodo] [--openai] [--s3 [--profile NAME]] [-ghz] [--non-interactive] [--system|--local] [gh|hf|zenodo|openai|s3 ...]</code></pre>
+<pre class="text"><code>setupmjr auth [--env &lt;desktop|wsl|hpc|devcontainer|codespace&gt;] [--suffix &lt;NAME&gt;] [-g|--github] [-f|--hf] [-z|--zenodo] [--openai] [--s3 [--profile NAME]] [-ghz] [--non-interactive] [--system|--local] [gh|hf|zenodo|openai|s3 ...]
+setupmjr auth --token NAME [--token NAME ...] [--non-interactive]
+setupmjr auth --s3 [--profile NAME] --access-key-env NAME --secret-key-env NAME [--session-token-env NAME]</code></pre>
 <p>If no service flag is specified, the three token services (GitHub, Hugging Face, and Zenodo) are offered (pressing Enter on an empty prompt skips that service in interactive mode; missing tokens are skipped in non-interactive mode).</p>
-<p>If <code>--env</code> is omitted, <code>setupmjr</code> auto-detects the environment (<code>codespace</code>, <code>devcontainer</code>, <code>wsl</code>, or <code>hpc</code>) and confirms it interactively.</p>
+<p>If <code>--env</code> is omitted, <code>setupmjr</code> auto-detects the environment (<code>codespace</code>, <code>devcontainer</code>, <code>wsl</code>, or scheduler-provided <code>hpc</code>, with <code>desktop</code> as the fallback) and prompts for confirmation when configuring built-in token services interactively.</p>
+</section>
+<section id="exact-environment-variable-names" class="level2">
+<h2 class="anchored" data-anchor-id="exact-environment-variable-names">Exact environment variable names</h2>
+<p>Use <code>--token</code> for a service without a built-in integration. Pass the full variable name, never the secret value. For example, to make a client secret available to an Azure application, run either command.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> auth <span class="at">--token</span> AZURE_CLIENT_SECRET</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">authmjr</span> <span class="at">--token</span> AZURE_CLIENT_SECRET</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>The command checks that exact variable, then its protected file, then prompts without echoing if interactive. For multiple names, repeat <code>--token</code>. Use <code>--non-interactive</code> to fail when a credential is missing. This persists even an environment-supplied value and sets up an export for future shells. Skip this step for temporary credentials injected by the platform. It does not sign in to Azure or configure a tenant.</p>
+<p>Names are case-sensitive shell identifiers. Reserved shell names and provider aliases such as <code>GH_TOKEN</code> and <code>HF_TOKEN</code> have special handling. Use <code>--github</code> or <code>--hf</code> for those aliases. Do not combine <code>--token</code> with <code>--suffix</code>. Existing OpenAI and Zenodo token names use the same protected files as their service flags. The example above uses <code>~/.config/setupmjr/auth/named-AZURE_CLIENT_SECRET.token</code>. Existing nonempty values in a launching shell take precedence.</p>
 </section>
 <section id="project-scoped-tokens---suffix" class="level2">
 <h2 class="anchored" data-anchor-id="project-scoped-tokens---suffix">Project-scoped tokens (<code>--suffix</code>)</h2>
@@ -236,9 +250,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="behaviour-by-environment" class="level2">
 <h2 class="anchored" data-anchor-id="behaviour-by-environment">Behaviour by environment</h2>
 <ul>
+<li><strong><code>desktop</code></strong> prefers <a href="./git.html#github-projects">GitHub CLI with Projects access</a> and can start browser authorization in an interactive terminal. On a cluster login node without scheduler variables, select <code>--env hpc</code>.</li>
 <li><strong><code>hpc</code></strong>: Stores tokens under <code>~/.config/setupmjr/auth/</code> (<code>github.token</code>, <code>huggingface.token</code>, <code>zenodo.token</code>) with <code>0700</code>/<code>0600</code> permissions and wires non-secret managed loader blocks into <code>~/.bashrc.d/login.sh</code> and <code>~/.zshrc.d/login.sh</code> (ensuring shell <code>rc.d</code> and profile sourcing are configured).</li>
 <li><strong><code>codespace</code></strong>: Wires <code>login.sh</code> so <code>GITHUB_PAT</code> falls back to <code>GH_TOKEN</code> then <code>GITHUB_TOKEN</code>, and <code>GH_TOKEN</code> falls back to <code>GITHUB_PAT</code> then <code>GITHUB_TOKEN</code>. Resets Codespaces’ repo-scoped Git credential helper so Git uses the active token. Reuses <code>HF_TOKEN</code>/<code>HF_PAT</code> and <code>ZENODO_TOKEN</code> from the environment when present.</li>
-<li><strong><code>wsl</code></strong>: Configures Git to use Windows Git Credential Manager when installed, otherwise falls back to <code>gh auth login</code> or a protected token file. Stores Hugging Face and Zenodo tokens under <code>~/.config/setupmjr/auth/</code>.</li>
+<li><strong><code>wsl</code></strong>: Prefers GitHub CLI. Windows Git Credential Manager and protected token files are fallbacks. Stores Hugging Face and Zenodo tokens under <code>~/.config/setupmjr/auth/</code>.</li>
 <li><strong><code>devcontainer</code></strong>: Reuses forwarded GitHub environment variables when present (same fallback wiring as <code>codespace</code>), otherwise falls back to <code>gh auth login</code> or <code>~/.config/setupmjr/auth/</code>.</li>
 </ul>
 </section>
@@ -248,17 +263,23 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="openai-auth" class="level2">
 <h2 class="anchored" data-anchor-id="openai-auth">OpenAI API keys (<code>--openai</code>)</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> auth <span class="at">--openai</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> auth <span class="at">--openai</span> <span class="at">--suffix</span> PRO</span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> auth <span class="at">--openai</span> <span class="at">--suffix</span> RESEARCH</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> auth <span class="at">--openai</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> auth <span class="at">--openai</span> <span class="at">--suffix</span> PRO</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> auth <span class="at">--openai</span> <span class="at">--suffix</span> RESEARCH</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>OpenAI is opt-in. Use a project API key from the organisation that should pay for requests. The command follows the shared token convention: <code>~/.config/setupmjr/auth/openai.token</code> or <code>openai_pro.token</code>, with private POSIX permissions (<code>0700</code> directory, <code>0600</code> file). It reuses the selected environment variable (<code>OPENAI_API_KEY</code> or <code>OPENAI_API_KEY_PRO</code>), then the corresponding file, otherwise prompts without echoing. The unsuffixed credential also accepts <code>OPENAI_KEY</code>. In non-interactive mode a missing selected credential is an error. Named credentials never fall back to the default key.</p>
 <p>Managed Bash/Zsh login blocks load <code>OPENAI_API_KEY</code> or <code>OPENAI_API_KEY_&lt;SUFFIX&gt;</code> in new shells when not already set. The key is stored only in the protected file, not embedded in startup scripts. Existing exported values take precedence; clear stale variables and restart shells when changing keys. The unsuffixed export may be picked up by other OpenAI clients; use a named suffix to keep a Copilot-specific key separate.</p>
 <p>Authentication does not change the selected Copilot provider. Use <code>setupmjr agent -p openai --suffix PRO</code> (or omit <code>--suffix</code> for the default key), then ordinary <code>copilot</code>. See <a href="./agent.html#copilot-openai-quickstart">Copilot provider setup</a>.</p>
 </section>
 <section id="s3-compatible-storage---s3" class="level2">
 <h2 class="anchored" data-anchor-id="s3-compatible-storage---s3">S3-compatible storage (<code>--s3</code>)</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> auth <span class="at">--s3</span> <span class="at">--profile</span> hf</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> auth <span class="at">--s3</span> <span class="at">--profile</span> cloudflare</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> auth <span class="at">--s3</span> <span class="at">--profile</span> hf</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> auth <span class="at">--s3</span> <span class="at">--profile</span> cloudflare</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>To use credentials already supplied under different environment variable names, select both names explicitly. The destination is still the named AWS profile.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> auth <span class="at">--s3</span> <span class="at">--profile</span> research <span class="dt">\</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--access-key-env</span> LAB_ACCESS_ID <span class="dt">\</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--secret-key-env</span> LAB_SECRET_KEY <span class="dt">\</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--session-token-env</span> LAB_SESSION</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Omit <code>--session-token-env</code> for long-lived keys. Custom inputs read only the named variables, even in an interactive terminal. A missing value fails before updating the profile. An unrelated <code>AWS_SESSION_TOKEN</code> is ignored. These flags do not create additional token files or exports.</p>
 <p>S3 is opt-in. The profile defaults to <code>default</code> when <code>--profile</code> is omitted; profile names may contain letters, digits, periods, underscores, and hyphens. Interactive mode prompts without echoing the access key ID, secret access key, and optional session token. Non-interactive mode reads <code>AWS_ACCESS_KEY_ID</code>, <code>AWS_SECRET_ACCESS_KEY</code>, and optionally <code>AWS_SESSION_TOKEN</code>. Both access and secret keys are required. Obtain the pair from your S3 provider (for example, generate S3 credentials from a Hugging Face token with bucket permissions).</p>
 <p>The command updates the selected profile in <code>~/.aws/credentials</code> (or <code>AWS_SHARED_CREDENTIALS_FILE</code> when set), preserving unrelated profiles and settings. Omit the session token when rotating to long-lived credentials to remove the previous token. The file is replaced with mode <code>0600</code> on POSIX systems; on Windows the new file inherits the directory’s access controls, so use a private user directory. Symlink credentials files are not supported; set <code>AWS_SHARED_CREDENTIALS_FILE</code> to the real file if needed.</p>
 <p>No credentials are written to shell startup files. Use <code>AWS_PROFILE=hf</code> with compatible tools, or <code>aws-profile: hf</code> in a projr S3 remote. Bucket names, regions, and endpoints remain in the consuming tool’s configuration. <code>--suffix</code> applies only to the token services, not S3.</p>

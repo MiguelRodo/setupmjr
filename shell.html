@@ -81,7 +81,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-cb61c712ca1a7fe70a83faed8e4da2d7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-96e7cdb913fa55cb0816f9e453587b79.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -188,7 +188,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <ul>
   <li><a href="#commands" id="toc-commands" class="nav-link active" data-scroll-target="#commands">Commands</a></li>
   <li><a href="#rc.d" id="toc-rc.d" class="nav-link" data-scroll-target="#rc.d"><code>rc.d</code></a></li>
-  <li><a href="#details" id="toc-details" class="nav-link" data-scroll-target="#details">Details</a></li>
   <li><a href="#path" id="toc-path" class="nav-link" data-scroll-target="#path"><code>path</code></a></li>
   <li><a href="#login" id="toc-login" class="nav-link" data-scroll-target="#login"><code>login</code></a></li>
   </ul>
@@ -231,26 +230,23 @@ bash login [--not-profile]</code></pre>
 <h2 class="anchored" data-anchor-id="rc.d"><code>rc.d</code></h2>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> shell bash rc.d</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> shell zsh rc.d</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>This ensures <code>~/.&lt;shell&gt;rc.d</code> exists and configures <code>~/.&lt;shell&gt;rc</code> to source readable files from that directory.</p>
-</section>
-<section id="details" class="level2 callout-info" data-collapse="true">
-<h2 class="anchored" data-anchor-id="details">Details</h2>
-<p>The sourcing loop is:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> i <span class="kw">in</span> <span class="va">$HOME</span>/.<span class="op">&lt;</span>shell<span class="op">&gt;</span>rc.d/<span class="pp">*</span><span class="kw">;</span> <span class="cf">do</span> <span class="bu">[</span> <span class="ot">-r</span> <span class="st">"</span><span class="va">$i</span><span class="st">"</span> <span class="bu">]</span> <span class="kw">&amp;&amp;</span> <span class="bu">source</span> <span class="st">"</span><span class="va">$i</span><span class="st">"</span><span class="kw">;</span> <span class="cf">done</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>This creates <code>~/.&lt;shell&gt;rc.d</code> and configures <code>~/.&lt;shell&gt;rc</code> to load readable regular files from that directory. The login and interactive loaders share a guard so each shell loads its snippets once. Start a fresh shell to pick up changes. For batch jobs, source the specific snippet you need explicitly.</p>
+<p>Rerunning setup upgrades the exact startup loops written by older releases and leaves custom loaders in place. Setup refuses symlinks at the startup files and the <code>rc.d</code> directory it manages.</p>
 </section>
 <section id="path" class="level2">
 <h2 class="anchored" data-anchor-id="path"><code>path</code></h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> shell bash path</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> shell zsh path</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>This first ensures the shell’s <code>rc.d</code> directory is wired in, then installs <code>path-executables.sh</code> there so <code>~/bin</code> and <code>~/.local/bin</code> are available on <code>PATH</code> without duplicating entries.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> shell bash path</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> shell zsh path</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>This first ensures the shell’s <code>rc.d</code> directory is wired in, then installs <code>path-executables.sh</code> there so <code>~/bin</code> and <code>~/.local/bin</code> are available on <code>PATH</code> without duplicating entries. Setup refuses to overwrite local edits to this snippet.</p>
 </section>
 <section id="login" class="level2">
 <h2 class="anchored" data-anchor-id="login"><code>login</code></h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> shell bash login</span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> shell zsh login</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>This installs <code>login.sh</code> in the shell’s <code>rc.d</code> directory and configures the corresponding login profile to source the directory. Bash uses <code>~/.profile</code> unless <code>~/.bash_profile</code> already exists; Zsh uses <code>~/.zprofile</code>.</p>
-<p>Use <code>--not-profile</code> when you want the <code>login.sh</code> file but do not want setupmjr to modify the login profile:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> shell bash login <span class="at">--not-profile</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> shell bash login</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> shell zsh login</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>This installs <code>login.sh</code> in the shell’s <code>rc.d</code> directory and configures the corresponding login profile to source the directory. Setup preserves existing <code>login.sh</code> files, including authentication blocks.</p>
+<p>For Bash, setup uses the first existing file among <code>~/.bash_profile</code>, <code>~/.bash_login</code> and <code>~/.profile</code>, creating <code>~/.profile</code> if needed. Zsh uses <code>~/.zprofile</code>. When other shells such as dash also read <code>~/.profile</code>, keep your <code>~/.bashrc.d</code> snippets POSIX-compatible.</p>
+<p>Use <code>--not-profile</code> when you want the <code>login.sh</code> file but do not want setupmjr to modify the login profile.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> shell bash login <span class="at">--not-profile</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 
 
 </section>

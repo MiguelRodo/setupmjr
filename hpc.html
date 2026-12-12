@@ -81,7 +81,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-cb61c712ca1a7fe70a83faed8e4da2d7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-96e7cdb913fa55cb0816f9e453587b79.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -190,6 +190,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <li><a href="#master-setup" id="toc-master-setup" class="nav-link" data-scroll-target="#master-setup">Master setup</a></li>
   <li><a href="#git" id="toc-git" class="nav-link" data-scroll-target="#git">Git</a></li>
   <li><a href="#scratch-space" id="toc-scratch-space" class="nav-link" data-scroll-target="#scratch-space">Scratch space</a></li>
+  <li><a href="#install-or-update-the-helpers" id="toc-install-or-update-the-helpers" class="nav-link" data-scroll-target="#install-or-update-the-helpers">Install or update the helpers</a></li>
   <li><a href="#apptainer" id="toc-apptainer" class="nav-link" data-scroll-target="#apptainer">Apptainer</a></li>
   <li><a href="#slurm" id="toc-slurm" class="nav-link" data-scroll-target="#slurm">SLURM</a></li>
   <li><a href="#r" id="toc-r" class="nav-link" data-scroll-target="#r">R</a></li>
@@ -219,6 +220,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 
 <p>The <code>hpc</code> subcommand configures Linux HPC environments.</p>
+<p>This guide describes the current source. Version 0.12.6 bundles older helpers and uses different scratch defaults. See <a href="./environments.html">the environment guide</a> for the standalone tools.</p>
 <section id="commands" class="level2">
 <h2 class="anchored" data-anchor-id="commands">Commands</h2>
 <pre class="text"><code>hpc
@@ -247,35 +249,55 @@ hpc r [--not-arf] [--lintr] [--switch-r]</code></pre>
 <section id="git" class="level2">
 <h2 class="anchored" data-anchor-id="git">Git</h2>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> hpc git</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>This is the normal <code>setupmjr git</code> setup. It prefers a persistent GitHub CLI login and otherwise uses setupmjr’s protected-token credential helper. See <a href="./git.html">Git</a> for authentication, migration and Dev Container behaviour.</p>
+<p>This fills in missing Git identity details and selects <a href="./git.html#protected-token-fallback">protected-file authentication</a>, just like <code>setupmjr git auth text</code>. It skips GitHub CLI login even if <code>gh</code> is already authenticated. The master HPC command uses the same storage. On a login node without scheduler variables, use this explicit HPC command. For setupmjr 0.12.6, use <code>setupmjr git auth text</code> directly.</p>
+<p>The token must already have the permissions needed for your work. Editing GitHub Projects with a classic PAT requires the <code>project</code> scope and write access to the project.</p>
 </section>
 <section id="scratch-space" class="level2">
 <h2 class="anchored" data-anchor-id="scratch-space">Scratch space</h2>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> hpc scratch</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>This installs <code>~/.bashrc.d/hpc-scratch.sh</code>, which points large caches and artefacts at <code>/scratch/$USER</code> when available, including Apptainer/Singularity storage and R library/<code>renv</code> caches.</p>
-<p>The master setup wires Bash <code>rc.d</code> first. When running <code>hpc scratch</code> independently, run <code>setupmjr shell bash rc.d</code> first if Bash is not already sourcing <code>~/.bashrc.d</code>.</p>
+<p>This wires Bash and Zsh and installs <code>hpc-scratch.sh</code> in both <code>~/.bashrc.d</code> and <code>~/.zshrc.d</code>. Start a new shell. Unchanged legacy copies upgrade in place. Setup stops if a snippet has local edits or is a symbolic link.</p>
+<p>For a batch job, set job-specific paths first and load the snippet explicitly.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode sh code-with-copy"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="bu">.</span> <span class="st">"</span><span class="va">$HOME</span><span class="st">/.bashrc.d/hpc-scratch.sh"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>The snippet uses a writable absolute <code>$SCRATCH</code> or defaults to <code>/scratch/$USER</code>. It preserves explicit paths. If preparation fails, the job keeps its previous settings. It places XDG data and caches, Apptainer and Singularity storage under scratch. Native renv uses separate <code>renv/state</code>, <code>renv/library</code>, <code>renv/sandbox</code> and <code>renv/cache</code> directories. Existing <code>.local/lib/R/library</code> directories remain in use. The image cache <code>/renv/cache</code> is a fallback only when accessible. Ordinary R libraries, pak and sandbox policy stay under project control.</p>
+</section>
+<section id="install-or-update-the-helpers" class="level2">
+<h2 class="anchored" data-anchor-id="install-or-update-the-helpers">Install or update the helpers</h2>
+<p>On Linux, including WSL, install either tool or combine both flags. Repeat to upgrade. These tools are optional. They require Bash and the corresponding native commands on the machine where you run them.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> install <span class="at">--apptainermjr</span> <span class="at">--slurmmjr</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">PATH</span><span class="op">=</span><span class="st">"</span><span class="va">$HOME</span><span class="st">/.local/bin:</span><span class="va">$PATH</span><span class="st">"</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="ex">apptainermjr</span> <span class="at">--help</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="ex">slurmmjr</span> <span class="at">--help</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Each focused HPC command below uses the same installer. It resolves the latest stable GitHub release and checks the executable against that asset’s SHA-256 digest before switching the links in <code>~/.local/bin</code>. It needs outbound HTTPS to GitHub. Previous versions remain as hidden files named by digest. No sudo, scheduler access or container build is required to install.</p>
+<p>Existing scripts and jobs using the original <code>apptainer-*</code> and <code>slurm-*</code> helper names need no changes. If you installed v0.1.0, switch any direct <code>apptainer-utils</code> and <code>slurm-utils</code> invocations to <code>apptainermjr</code> and <code>slurmmjr</code>. The old install flags remain aliases. The installer updates the helper links and leaves old generic executables in place for you to review. Fresh installs create only the new names and original helpers. The installer replaces unchanged scripts from the final embedded distribution with symlinks. If it reports a conflict, compare the indicated file with your local edits, move it aside if appropriate, then repeat the command. Older unrecognised versions also trigger this check. Direct installation instructions are in each utility’s README.</p>
 </section>
 <section id="apptainer" class="level2">
 <h2 class="anchored" data-anchor-id="apptainer">Apptainer</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> hpc apptainer</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>This installs the embedded <code>apptainer-*</code> helper scripts into <code>~/.local/bin</code>, excluding <code>apptainer-vscode</code>.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> hpc apptainer</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><a href="https://miguelrodo.github.io/apptainermjr/">apptainermjr</a> supplies <code>apptainer-pull</code>, <code>apptainer-path</code>, <code>apptainer-exists</code>, <code>apptainer-run</code> and <code>apptainer-rscript</code>. For example, <code>apptainermjr path</code> and <code>apptainer-path</code> resolve the same image. New branch names are lowercased with dots and slashes changed to underscores. Lookup also checks legacy names. Set <code>APPTAINER_SIF_DIR</code> for images or keep using <code>APPTAINER_CACHE_DIR</code>. Apptainer’s internal cache uses <code>APPTAINER_CACHEDIR</code>. Prefer environment credentials to passwords on the command line.</p>
+<p>For an image built with <a href="./repo.html#repo-devcontainer">renv-cache</a>, use apptainermjr 0.3.0 or later. From a project with the intended lockfile, create a private directory once per compatible image build. Use the same directory for analysis and later jobs.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="va">runtime</span><span class="op">=</span><span class="st">"</span><span class="va">${SCRATCH</span><span class="op">:?</span>Set SCRATCH<span class="va">}</span><span class="st">/renv/my-project-r462"</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="kw">(</span><span class="bu">umask</span> 077 <span class="kw">&amp;&amp;</span> <span class="fu">mkdir</span> <span class="at">-p</span> <span class="st">"</span><span class="va">$runtime</span><span class="st">"</span><span class="kw">)</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="ex">apptainermjr</span> run <span class="at">--renv-runtime</span> <span class="st">"</span><span class="va">$runtime</span><span class="st">"</span> <span class="at">--</span> renv-cache-restore <span class="at">--restore</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="ex">apptainermjr</span> rscript <span class="at">--renv-runtime</span> <span class="st">"</span><span class="va">$runtime</span><span class="st">"</span> <span class="at">--</span> <span class="st">'print(.libPaths())'</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>This requests a clean environment and binds the canonical directory (mode 700) at <code>/renv/runtime</code>. The site must allow the bind and execution of compiled libraries. Mounted project and home files may still affect R startup. Use a new directory after incompatible image changes. No global bind is installed.</p>
 </section>
 <section id="slurm" class="level2">
 <h2 class="anchored" data-anchor-id="slurm">SLURM</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> hpc slurm</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>This installs SLURM helpers into <code>~/.local/bin</code>, including:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> hpc slurm</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><a href="https://miguelrodo.github.io/slurmmjr/">slurmmjr</a> supplies these commands.</p>
 <ul>
 <li><code>slurm-sbatch</code> for job submission and submission records;</li>
 <li><code>slurm-sintx</code> for interactive sessions;</li>
 <li><code>slurm-squeue</code> for listing the current user’s jobs.</li>
 </ul>
+<p>Each submission now gets a unique record directory under <code>_tmp/log/sbatch</code> by default. Decide whether to ignore this directory in your project. The wrapper no longer edits <code>.gitignore</code>. A submission ID confirms acceptance only. Use <code>slurm-sintx</code> for ROC’s <code>sintx</code>, or explicitly select <code>--srun</code> or <code>--salloc</code> and supply your site’s resource options.</p>
 </section>
 <section id="r" class="level2">
 <h2 class="anchored" data-anchor-id="r">R</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> hpc r</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> hpc r</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>This delegates to the normal R setup and accepts the same flags:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> hpc r <span class="at">--lintr</span></span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> hpc r <span class="at">--switch-r</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> hpc r <span class="at">--lintr</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> hpc r <span class="at">--switch-r</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>See <a href="./r.html">R setup</a> for the flag behaviour.</p>
 
 

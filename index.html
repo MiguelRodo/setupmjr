@@ -81,7 +81,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-cb61c712ca1a7fe70a83faed8e4da2d7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-96e7cdb913fa55cb0816f9e453587b79.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -227,10 +227,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="command-groups" class="level2">
 <h2 class="anchored" data-anchor-id="command-groups">Command groups</h2>
 <table class="caption-top table">
-<colgroup>
-<col style="width: 50%">
-<col style="width: 50%">
-</colgroup>
 <thead>
 <tr class="header">
 <th>Command</th>
@@ -252,21 +248,25 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 <tr class="even">
 <td><code>setupmjr r</code></td>
-<td>Configure <code>arf</code> with optional <code>lintr</code> settings and the project-local <code>switch_r</code> helper.</td>
+<td>Configure <code>arf</code> by default. The <code>lintr</code> settings and project-local <code>switch_r</code> helper are optional.</td>
 </tr>
 <tr class="odd">
+<td><code>setupmjr auth</code></td>
+<td><a href="./auth.html">Configure tokens by service or exact name and select S3 credentials</a>.</td>
+</tr>
+<tr class="even">
 <td><code>setupmjr git</code></td>
 <td>Configure Git identity and GitHub authentication.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>setupmjr repo</code></td>
 <td>Scaffold repository files, devcontainers and released workflow examples.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>setupmjr install</code></td>
 <td>Install or refresh external tools whose setup glue is owned by setupmjr.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>setupmjr agent</code></td>
 <td>Configure coding-agent credentials, providers and opt-in subagents.</td>
 </tr>

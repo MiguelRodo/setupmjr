@@ -81,7 +81,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-cb61c712ca1a7fe70a83faed8e4da2d7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-96e7cdb913fa55cb0816f9e453587b79.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -224,7 +224,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<p>Use <code>setupmjr agent</code> for user-level coding-agent configuration. <code>pj</code> launches already-configured agents; provider and credential setup belongs here.</p>
+<p>Use <code>setupmjr agent</code> for user-level coding-agent configuration. It uses the released <a href="https://github.com/MiguelRodo/agentmjr">agentmjr</a> Go package for Copilot provider selection, status, credential diagnostics and the Bash/Zsh function. Upgrading setupmjr updates that package. Existing commands work without installing an extra executable.</p>
+<p>Vendor CLI installation and updates, startup file edits, Codex provider setup and opt-in subagents remain in setupmjr. <a href="./auth.html">Shared authentication</a> uses the authmjr package. Existing OpenAI credentials stay in place. <code>pj</code> launches configured agents directly. Its Copilot launcher bypasses shell functions, so check the launch environment separately before assuming it uses a particular billing route.</p>
 <p>Install all three CLIs with <code>setupmjr install agents</code> (see <a href="./install.html#coding-agent-clis">installation</a>). It uses the existing native vendor installers, skips CLIs already on <code>PATH</code>, and leaves authentication, API credentials and configured model providers unchanged.</p>
 <p>Run <code>setupmjr agent --help</code> for authoritative option syntax and <code>setupmjr agent --list</code> for accepted endpoints, providers, subagents and aliases.</p>
 <section id="inspect-configuration" class="level2">
@@ -300,6 +301,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="copilot-provider" class="level2">
 <h2 class="anchored" data-anchor-id="copilot-provider">Copilot provider</h2>
 <p>These options configure <strong>GitHub Copilot CLI in Bash/Zsh</strong>, including Ubuntu/WSL. They do not configure the VS Code extension or native PowerShell.</p>
+<p>For standalone use, follow the <a href="https://miguelrodo.github.io/agentmjr/guide.html#install-or-update">verified Linux installation and upgrade instructions</a>. <code>agentmjr select openai --suffix PRO</code>, <code>agentmjr status</code> and <code>agentmjr doctor</code> share the same files and credential names with setupmjr. The standalone CLI leaves shell startup files alone. Load <code>copilot.sh</code> in each shell if you have not provisioned the startup blocks.</p>
 <p>Select a provider, then run plain <code>copilot</code>:</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> agent <span class="at">-p</span> openai      <span class="co"># aliases: -p o</span></span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Only for first-time setup in an already-open terminal:</span></span>
@@ -311,7 +313,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> agent <span class="at">-p</span> deepseek    <span class="co"># alias: -p d</span></span>
 <span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a><span class="ex">copilot</span>                      <span class="co"># DeepSeek API</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>The first selection installs a managed Bash/Zsh function named <code>copilot</code> through a bounded block in <code>.bashrc</code> and <code>.zshrc</code>. It calls the existing Copilot binary and reads the latest provider selection on every invocation. New shells load the integration automatically; a terminal already open during first-time setup needs to load <code>copilot.sh</code> once. The conditional sourcing reminder applies only to that initial setup, not to provider switches. Later selections apply to the next <code>copilot</code> invocation without restarting or sourcing again. After upgrading setupmjr from an older integration, run a provider selection and open a fresh terminal once so the updated function (including suffixed credential isolation) is loaded. Existing aliases and custom functions are preserved with a warning; use <code>type copilot</code> to check resolution. Calling an absolute binary path or <code>command copilot</code> bypasses the managed function.</p>
+<p>The first selection installs a managed Bash/Zsh function named <code>copilot</code> through a bounded block in <code>.bashrc</code> and <code>.zshrc</code>. It calls the existing Copilot binary and reads the latest provider selection on every invocation. New shells load the integration automatically; a terminal already open during first-time setup needs to load <code>copilot.sh</code> once. Later selections apply to the next <code>copilot</code> invocation without restarting or sourcing again. After upgrading, repeat the desired selection and run <code>source ~/.config/setupmjr/agent/copilot.sh</code> once to refresh the loaded function. If the function is too old to recognise, open a fresh terminal. Existing aliases and custom functions are preserved with a warning; use <code>type copilot</code> to check resolution. Calling an absolute binary path or <code>command copilot</code> bypasses the managed function.</p>
 <p>The non-secret selection is stored in <code>~/.config/setupmjr/agent/copilot.env</code>, with the function in <code>copilot.sh</code>. Both files are mode <code>0600</code> in the managed <code>0700</code> directory on POSIX. Selection writes are atomic, and non-regular file targets are rejected. The binary is never replaced. Do not source <code>copilot.env</code> directly; it is read inside the function’s isolated child environment.</p>
 <section id="copilot-openai-quickstart" class="level3">
 <h3 class="anchored" data-anchor-id="copilot-openai-quickstart">Quick start: OpenAI API credits</h3>
