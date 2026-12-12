@@ -42,6 +42,7 @@ External tools keep ownership of their own behaviour. In particular, use `repos`
 ## Guides
 
 - [Installation](install.qmd)
+- [GitHub Projects setup](projects.qmd)
 - [HPC](hpc.qmd)
 - [Shell](shell.qmd)
 - [R setup](r.qmd)

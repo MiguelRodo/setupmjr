@@ -4,6 +4,8 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"os/exec"
+	"path/filepath"
 	"strings"
 
 	"github.com/MiguelRodo/setupmjr/internal/hpc"
@@ -11,6 +13,7 @@ import (
 )
 
 var installRepos = repo.SetupRepoInstallRepos
+var installProjects = repo.InstallProjects
 
 func handleInstall(args []string) error {
 	if len(args) > 0 && (args[0] == "help" || args[0] == "--help" || args[0] == "-h") {
@@ -22,6 +25,8 @@ func handleInstall(args []string) error {
 			return fmt.Errorf("install %s does not accept additional arguments", args[0])
 		}
 		switch args[0] {
+		case "projects":
+			return installProjectTools()
 		case "agents":
 			return installCodingAgents()
 		case "agy", "claude", "codex", "copilot":
@@ -31,13 +36,14 @@ func handleInstall(args []string) error {
 			fmt.Printf("%s installer completed. Restart your shell if needed; sign-in is separate.\n", args[0])
 			return nil
 		default:
-			return fmt.Errorf("unknown install subcommand %q (choose agents, agy, claude, codex or copilot)", args[0])
+			return fmt.Errorf("unknown install subcommand %q (choose projects, agents, agy, claude, codex or copilot)", args[0])
 		}
 	}
 	fs := flag.NewFlagSet("install", flag.ContinueOnError)
 	apptainer := fs.Bool("apptainermjr", false, "Install or update Apptainer helpers on Linux")
 	slurm := fs.Bool("slurmmjr", false, "Install or update Slurm helpers on Linux")
 	reposFlag := fs.Bool("repos", false, "Install or update the repos CLI")
+	projects := fs.Bool("projects-cli", false, "Install the projects CLI only")
 	pj := fs.Bool("pj", false, "Install or update the pj launcher from MiguelRodo/pj")
 	// Accept flags from the first release installer without adding generic names to PATH.
 	fs.BoolVar(apptainer, "apptainer-utils", false, "Alias for --apptainermjr")
@@ -49,8 +55,8 @@ func handleInstall(args []string) error {
 	if fs.NArg() != 0 {
 		return fmt.Errorf("install does not accept positional arguments")
 	}
-	if !*reposFlag && !*pj && !*ghSkill && !*apptainer && !*slurm {
-		return fmt.Errorf("install requires agents, agy, claude, codex, copilot, --repos, --pj, --gh-skill, --apptainermjr or --slurmmjr")
+	if !*reposFlag && !*projects && !*pj && !*ghSkill && !*apptainer && !*slurm {
+		return fmt.Errorf("install requires projects, agents, agy, claude, codex, copilot, --repos, --projects-cli, --pj, --gh-skill, --apptainermjr or --slurmmjr")
 	}
 
 	if *reposFlag {
@@ -59,9 +65,14 @@ func handleInstall(args []string) error {
 			return fmt.Errorf("install repos: %w", err)
 		}
 	}
+	if *projects {
+		if err := installProjects(); err != nil {
+			return fmt.Errorf("install projects CLI: %w", err)
+		}
+	}
 	if *ghSkill {
 		if err := runInstallStage(os.Stdout, "github-projects skill", "installing with gh skill", installGhSkill); err != nil {
-			return fmt.Errorf("install github-projects skill: %w", err)
+			return fmt.Errorf("install github-projects skill: %w (requires GitHub CLI 2.96+ with gh skill install)", err)
 		}
 		fmt.Println("Installed github-projects at universal user scope.")
 	}
@@ -83,10 +94,49 @@ func handleInstall(args []string) error {
 	return nil
 }
 
+// Keep the bundle opt-in. Check support before installing anything and keep
+// an existing user skill, which may contain local changes.
+func installProjectTools() error {
+	for _, name := range []string{"bash", "git"} {
+		if _, err := exec.LookPath(name); err != nil {
+			return fmt.Errorf("install projects requires %s: %w", name, err)
+		}
+	}
+	if err := exec.Command("gh", "skill", "install", "--help").Run(); err != nil {
+		return fmt.Errorf("install projects requires GitHub CLI 2.96+ with gh skill install. Upgrade gh at https://cli.github.com/ or use setupmjr install --projects-cli for the CLI alone: %w", err)
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return err
+	}
+	skill := filepath.Join(home, ".agents", "skills", "github-projects")
+	flags := []string{"--projects-cli", "--pj"}
+	if _, err := os.Lstat(skill); os.IsNotExist(err) {
+		flags = append(flags, "--gh-skill")
+	} else if err != nil {
+		return err
+	} else if info, err := os.Stat(filepath.Join(skill, "SKILL.md")); err != nil || !info.Mode().IsRegular() {
+		return fmt.Errorf("missing SKILL.md in %s; review the existing directory before reinstalling", skill)
+	} else {
+		fmt.Printf("Keeping existing user skill in %s. Use setupmjr install --gh-skill to replace it.\n", skill)
+	}
+	if err := handleInstall(flags); err != nil {
+		return err
+	}
+	fmt.Println("Check projects --version, pj --show-default and gh skill list --scope user. Run pj --init only when ready to configure a repository.")
+	return nil
+}
+
 func printInstallUsage() {
 	fmt.Println(`Usage:
+  setupmjr install projects
   setupmjr install <agents|agy|claude|codex|copilot>
-  setupmjr install [--repos] [--gh-skill] [--pj] [--apptainermjr] [--slurmmjr]
+  setupmjr install [--repos] [--projects-cli] [--gh-skill] [--pj] [--apptainermjr] [--slurmmjr]
+
+The projects subcommand installs the projects CLI, the github-projects skill
+at user scope if absent, and the pj launcher. It requires Git, Bash and gh 2.96+.
+Use --projects-cli for the CLI alone, --pj for the launcher, or --gh-skill to
+install or replace the user skill. Repository setup is separate (pj --init).
 
 The Linux HPC flags install verified releases in ~/.local/bin. Native tools are separate.
 

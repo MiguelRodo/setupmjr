@@ -2,15 +2,18 @@ package repo
 
 import (
 	"archive/tar"
+	"archive/zip"
 	"bytes"
 	"compress/gzip"
+	"crypto/sha256"
+	"debug/buildinfo"
 	"encoding/json"
 	"fmt"
 	"io"
 	"io/fs"
 	"os"
-	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 
@@ -18,22 +21,20 @@ import (
 	"github.com/MiguelRodo/setupmjr/internal/sysutil"
 )
 
-func getLatestGitHubReleaseTag(ownerRepo string) (string, error) {
-	url := fmt.Sprintf("https://api.github.com/repos/%s/releases/latest", ownerRepo)
-	resp, err := netutil.Get(url)
+type githubRelease struct {
+	Tag    string `json:"tag_name"`
+	Assets []struct{ Name, Digest string }
+}
+
+func latestRelease(ownerRepo string) (githubRelease, error) {
+	var release githubRelease
+	resp, err := netutil.Get("https://api.github.com/repos/" + ownerRepo + "/releases/latest")
 	if err != nil {
-		return "", err
+		return release, err
 	}
 	defer resp.Body.Close()
-
-	var release struct {
-		TagName string `json:"tag_name"`
-	}
-	if err := json.NewDecoder(resp.Body).Decode(&release); err != nil {
-		return "", err
-	}
-
-	return release.TagName, nil
+	err = json.NewDecoder(resp.Body).Decode(&release)
+	return release, err
 }
 
 func extractDevcontainer(archive io.Reader, repoDirName, stage string) error {
@@ -183,7 +184,8 @@ func SetupRepoDevcontainer(repo, branch string, build bool) error {
 }
 
 func stageAction(stage, actionName string) (string, error) {
-	tag, err := getLatestGitHubReleaseTag("MiguelRodo/actions")
+	release, err := latestRelease("MiguelRodo/actions")
+	tag := release.Tag
 	if err != nil {
 		return "", fmt.Errorf("failed to fetch latest actions release: %w", err)
 	}
@@ -215,111 +217,135 @@ func SetupRepoAction(actionName string) error {
 	return nil
 }
 
-func SetupRepoInstallRepos() error {
-	tag, err := getLatestGitHubReleaseTag("MiguelRodo/repos")
-	if err != nil {
-		return fmt.Errorf("failed to fetch latest repos release: %w", err)
-	}
-	version := strings.TrimPrefix(tag, "v")
+func SetupRepoInstallRepos() error { return installCLI("MiguelRodo/repos", "repos") }
+func InstallProjects() error       { return installCLI("MiguelRodo/github-projects-skill", "projects") }
 
-	goos := runtime.GOOS
-	goarch := runtime.GOARCH
-
-	var ext string
-	if goos == "windows" {
-		ext = "zip"
-	} else if goos == "linux" {
-		ext = "tar.gz"
-	} else {
-		ext = "tar.gz"
-	}
-
-	assetName := fmt.Sprintf("repos_%s_%s_%s.%s", version, goos, goarch, ext)
-	url := fmt.Sprintf("https://github.com/MiguelRodo/repos/releases/download/v%s/%s", version, assetName)
-
-	tmpDir, err := os.MkdirTemp("", "setupmjr-repos-*")
+// Both tools publish the same GoReleaser archives. Only extract the requested
+// executable, and verify the archive against GitHub's release metadata first.
+func installCLI(ownerRepo, name string) error {
+	release, err := latestRelease(ownerRepo)
 	if err != nil {
 		return err
 	}
-	defer os.RemoveAll(tmpDir)
-
-	tmpFile := filepath.Join(tmpDir, assetName)
-	fmt.Printf("repos: downloading %s\n", url)
-	if err := netutil.DownloadFileWithProgress(url, tmpFile, netutil.ProgressPrinter(os.Stdout, "repos")); err != nil {
-		return fmt.Errorf("failed to download %s: %w", url, err)
+	if !regexp.MustCompile(`^v[0-9]+\.[0-9]+\.[0-9]+$`).MatchString(release.Tag) {
+		return fmt.Errorf("invalid release tag %q", release.Tag)
 	}
-
+	ext, binary := "tar.gz", name
+	if runtime.GOOS == "windows" {
+		ext, binary = "zip", name+".exe"
+	}
+	archive := fmt.Sprintf("%s_%s_%s_%s.%s", name, release.Tag[1:], runtime.GOOS, runtime.GOARCH, ext)
+	var digest string
+	for _, asset := range release.Assets {
+		if asset.Name == archive {
+			digest = asset.Digest
+			break
+		}
+	}
+	if digest == "" {
+		return fmt.Errorf("missing release asset or SHA-256 digest for %s", archive)
+	}
+	dir, err := os.MkdirTemp("", "setupmjr-"+name+"-*")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(dir)
+	path := filepath.Join(dir, archive)
+	url := "https://github.com/" + ownerRepo + "/releases/download/" + release.Tag + "/" + archive
+	fmt.Printf("%s: downloading %s\n", name, url)
+	if err := netutil.DownloadFileWithProgress(url, path, netutil.ProgressPrinter(os.Stdout, name)); err != nil {
+		return err
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	if fmt.Sprintf("sha256:%x", sha256.Sum256(data)) != digest {
+		return fmt.Errorf("SHA-256 mismatch for %s", archive)
+	}
+	exe, err := readExecutable(data, binary)
+	if err != nil {
+		return err
+	}
 	home, err := sysutil.HomeDir()
 	if err != nil {
 		return err
 	}
-
-	binDir := filepath.Join(home, ".local", "bin")
-	if err := sysutil.EnsureDirExists(binDir, 0755); err != nil {
+	bin := filepath.Join(home, ".local", "bin")
+	if err := os.MkdirAll(bin, 0755); err != nil {
 		return err
 	}
-
-	destPath := filepath.Join(binDir, "repos")
-	if goos == "windows" {
-		destPath += ".exe"
+	dest := filepath.Join(bin, binary)
+	if info, err := os.Lstat(dest); err == nil {
+		if !info.Mode().IsRegular() {
+			return fmt.Errorf("refusing to replace %s", dest)
+		}
+		old, err := os.ReadFile(dest)
+		if err != nil {
+			return err
+		}
+		if !bytes.Equal(old, exe) {
+			existing, err := buildinfo.Read(bytes.NewReader(old))
+			if err != nil || !strings.HasPrefix(existing.Path, "github.com/"+ownerRepo+"/") || !strings.HasSuffix(existing.Path, "/cmd/"+name) {
+				return fmt.Errorf("refusing to replace unrelated %s; move it aside before installing", dest)
+			}
+		}
+	} else if !os.IsNotExist(err) {
+		return err
 	}
-
-	if ext == "tar.gz" {
-		cmd := exec.Command("tar", "xzf", tmpFile, "-C", tmpDir)
-		if err := cmd.Run(); err != nil {
-			return fmt.Errorf("tar extraction failed: %w", err)
-		}
-
-		extractedBin := filepath.Join(tmpDir, "repos")
-		if err := moveBinary(extractedBin, destPath, 0755); err != nil {
-			return fmt.Errorf("failed to move binary to %s: %w", destPath, err)
-		}
-	} else if ext == "zip" {
-		cmd := exec.Command("unzip", "-o", tmpFile, "-d", tmpDir)
-		if err := cmd.Run(); err != nil {
-			return fmt.Errorf("unzip failed: %w", err)
-		}
-		extractedBin := filepath.Join(tmpDir, "repos.exe")
-		if err := moveBinary(extractedBin, destPath, 0755); err != nil {
-			return fmt.Errorf("failed to move binary to %s: %w", destPath, err)
-		}
+	if err := sysutil.WriteFileAtomic(dest, exe, 0755); err != nil {
+		return err
 	}
-
-	fmt.Printf("Successfully installed repos to %s\n", destPath)
+	fmt.Printf("Installed %s %s in %s\n", name, release.Tag, dest)
 	return nil
 }
 
-// moveBinary moves src to dst atomically when on the same filesystem, falling
-// back to a temp-copy + rename in dst's directory across filesystems (EXDEV).
-func moveBinary(src, dst string, mode os.FileMode) error {
-	if err := os.Chmod(src, mode); err != nil {
-		return err
+func readExecutable(data []byte, binary string) ([]byte, error) {
+	read := func(r io.Reader) ([]byte, error) {
+		const max = 64 << 20
+		content, err := io.ReadAll(io.LimitReader(r, max+1))
+		if err != nil {
+			return nil, err
+		}
+		if len(content) == 0 || len(content) > max {
+			return nil, fmt.Errorf("invalid size for %s", binary)
+		}
+		return content, nil
 	}
-	if err := os.Rename(src, dst); err == nil {
-		return nil
+	if strings.HasSuffix(binary, ".exe") {
+		zr, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
+		if err != nil {
+			return nil, err
+		}
+		for _, entry := range zr.File {
+			if entry.Name == binary && entry.Mode().IsRegular() {
+				r, err := entry.Open()
+				if err != nil {
+					return nil, err
+				}
+				defer r.Close()
+				return read(r)
+			}
+		}
+	} else {
+		gz, err := gzip.NewReader(bytes.NewReader(data))
+		if err != nil {
+			return nil, err
+		}
+		defer gz.Close()
+		tr := tar.NewReader(gz)
+		for {
+			header, err := tr.Next()
+			if err == io.EOF {
+				break
+			}
+			if err != nil {
+				return nil, err
+			}
+			if header.Name == binary && header.Typeflag == tar.TypeReg {
+				return read(tr)
+			}
+		}
 	}
-	in, err := os.Open(src)
-	if err != nil {
-		return err
-	}
-	defer in.Close()
-
-	tmp, err := os.CreateTemp(filepath.Dir(dst), "."+filepath.Base(dst)+".tmp-*")
-	if err != nil {
-		return err
-	}
-	tmpPath := tmp.Name()
-	defer os.Remove(tmpPath)
-
-	if _, err := io.Copy(tmp, in); err != nil {
-		_ = tmp.Close()
-		return err
-	}
-	if err := tmp.Close(); err != nil {
-		return err
-	}
-	if err := os.Chmod(tmpPath, mode); err != nil {
-		return err
-	}
-	return os.Rename(tmpPath, dst)
+	return nil, fmt.Errorf("archive missing executable %s", binary)
 }

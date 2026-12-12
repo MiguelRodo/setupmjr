@@ -24,6 +24,8 @@ website:
         text: Auth
       - href: repo.qmd
         text: Repository
+      - href: projects.qmd
+        text: Projects
       - href: agent.qmd
         text: Agents
 
