@@ -1,0 +1,54 @@
+---
+title: "Choose an environment"
+description: "Set up R projects, credentials, containers and cluster jobs with the released tools."
+---
+
+Start with the environment where the work will run. Then install only the command-line tools you need. Check `setupmjr --version` and `setupmjr --help` first. The examples below use the standalone utilities for features that setupmjr 0.12.6 does not include.
+
+## Local R and Python
+
+On Linux, macOS or WSL, start R in the project and inspect its active library. Use the Linux tools inside WSL.
+
+```sh
+Rscript -e 'print(R.version.string); print(.libPaths())'
+```
+
+For an existing renv project, check its profile and lockfile before restoring. Use [renvvv](https://miguelrodo.github.io/renvvv/) when you need a provisioning report, cache prewarming or recovery. Keep package updates separate from startup.
+
+For a new Python environment with uv installed, run `uv venv --seed .venv` from the project root. Activate it with `. .venv/bin/activate` in Bash or Zsh. Existing projects may already specify a Python version and a lockfile.
+
+## Dev Containers and Codespaces
+
+Start a new project with the [comp guide](https://miguelrodo.github.io/comp/). From a project without an existing Dev Container configuration, run
+
+```bash
+setupmjr repo devcontainer
+```
+
+For an existing configuration, compare it with [the template](https://github.com/MiguelRodo/comp/tree/main/.devcontainer) before making changes. The [production image](https://miguelrodo.github.io/devcontainers/) comes from `devcontainers/main`. It includes [renv-cache](https://miguelrodo.github.io/DevContainerFeatures/features/renv-cache.html). The R 4.0.0 image is for compatibility testing.
+
+Open a terminal in the rebuilt container and run this from the project root.
+
+```sh
+Rscript -e 'p <- renv::paths$lockfile(project = getwd()); print(p); stopifnot(file.exists(p))' &&
+  renv-cache-restore --restore
+```
+
+The check prevents a missing lockfile from looking like a successful restore. Keep the project activation files and private writable storage at `/renv/runtime`. Leave the baked cache at `/renv/cache` visible.
+
+## Linux clusters
+
+[HPC setup](hpc.qmd) configures a login node. Batch jobs may skip interactive shell startup. Set paths and load the required environment explicitly in the job. Check your site's rules for bind mounts and executable scratch storage.
+
+| Task | Tool |
+| --- | --- |
+| Locate a project SIF, run a command or use private renv storage | [apptainermjr](https://miguelrodo.github.io/apptainermjr/) |
+| Submit a job, inspect the queue or recover a submission log | [slurmmjr](https://miguelrodo.github.io/slurmmjr/) |
+
+The standalone releases also provide the familiar `apptainer-*` and `slurm-*` names. Review existing scripts before replacing them.
+
+## Credentials and Copilot
+
+Use [authmjr](https://miguelrodo.github.io/authmjr/) for custom credential names and S3 profiles. For example, `authmjr --token AZURE_CLIENT_SECRET` saves that exact name. Skip this step for temporary credentials supplied by a platform. Never pass the secret value as a command argument.
+
+Use [agentmjr](https://miguelrodo.github.io/agentmjr/) to select the provider for `copilot` in Bash or Zsh. Check `type copilot` and `agentmjr doctor` before launching. The checks inspect local configuration without contacting an inference service.
