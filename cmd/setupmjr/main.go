@@ -98,7 +98,7 @@ Usage:
 
 Commands:
   hpc
-  hpc scratch
+  hpc scratch [--migrate]
   hpc apptainer
   hpc slurm
   hpc git
@@ -143,7 +143,14 @@ func handleHPC(args []string) error {
 	var err error
 	switch subcmd {
 	case "scratch":
-		err = hpc.SetupHPCScratch()
+		switch {
+		case len(args) == 1:
+			err = hpc.SetupHPCScratch()
+		case len(args) == 2 && args[1] == "--migrate":
+			err = hpc.MigrateHPCScratch()
+		default:
+			return fmt.Errorf("usage: setupmjr hpc scratch [--migrate]")
+		}
 	case "apptainer":
 		err = hpc.SetupHPCApptainer()
 	case "slurm":
