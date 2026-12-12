@@ -4,7 +4,6 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
-	"strings"
 	"testing"
 )
 
@@ -43,28 +42,34 @@ func TestRSetup(t *testing.T) {
 			t.Fatalf("unexpected %s: %v", path, err)
 		}
 	}
+	const rules = "linters: linters_with_defaults(\n    object_length_linter = NULL,\n    object_name_linter = NULL)\n"
 	write(radian, "personal")
 	for _, flag := range []string{"--not-arf", "--not-radian"} {
 		if err := handleR([]string{flag, "--not-lintr"}); err != nil {
 			t.Fatal(err)
 		}
 		absent(arf)
+		absent(lint)
 	}
 	for range 2 {
 		if err := handleR(nil); err != nil {
 			t.Fatal(err)
 		}
 		check(arf, "[editor]\nauto_match = false\n")
-		absent(lint)
+		check(lint, rules)
 	}
-	write(arf, "[editor]\nauto_match = true\n")
-	if err := handleHPC([]string{"r", "--lintr"}); err != nil {
+	if err := os.Remove(lint); err != nil {
 		t.Fatal(err)
 	}
-	data, err := os.ReadFile(lint)
-	if err != nil || !strings.Contains(string(data), "object_name_linter = NULL") {
-		t.Fatalf("lintr: %q, %v", data, err)
+	if err := handleR([]string{"--lintr=false"}); err != nil {
+		t.Fatal(err)
 	}
+	absent(lint)
+	write(arf, "[editor]\nauto_match = true\n")
+	if err := handleHPC([]string{"r"}); err != nil {
+		t.Fatal(err)
+	}
+	check(lint, rules)
 	write(lint, "linters: list()\n")
 	if err := handleR([]string{"--lintr"}); err != nil {
 		t.Fatal(err)

@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-// SetupR creates console defaults and optionally configures linting and switch_r.
+// SetupR creates console and lint defaults and optionally configures switch_r.
 func SetupR(skipArf, lintr, switchR bool) error {
 	if !skipArf {
 		path, set := os.LookupEnv("ARF_CONFIG")
