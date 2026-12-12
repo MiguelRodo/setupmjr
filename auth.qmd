@@ -9,6 +9,8 @@ The command uses the released [authmjr](https://github.com/MiguelRodo/authmjr) G
 
 For independent use, [install authmjr](https://miguelrodo.github.io/authmjr/guide.html#install-or-update) and replace `setupmjr auth` with `authmjr` in the examples below. Both commands update the same managed exports. Setupmjr also configures shell startup. On a new standalone installation, source `~/.bashrc.d/login.sh` in Bash or `~/.zshrc.d/login.sh` in Zsh to load the exports.
 
+For setupmjr 0.12.6, use [authmjr 0.4.0](https://miguelrodo.github.io/authmjr/) directly for exact names, custom S3 inputs and interactive GitHub Projects authorization.
+
 ## Command
 
 ```text
@@ -44,10 +46,10 @@ Use `--suffix <NAME>` for project-scoped tokens (for example, `setupmjr auth --h
 
 ## Behaviour by environment
 
-- **`desktop`** uses an existing persistent GitHub CLI login when available and otherwise falls back to a protected token file. On a cluster login node without scheduler variables, select `--env hpc`.
+- **`desktop`** prefers [GitHub CLI with Projects access](git.qmd#github-projects) and can start browser authorization in an interactive terminal. On a cluster login node without scheduler variables, select `--env hpc`.
 - **`hpc`**: Stores tokens under `~/.config/setupmjr/auth/` (`github.token`, `huggingface.token`, `zenodo.token`) with `0700`/`0600` permissions and wires non-secret managed loader blocks into `~/.bashrc.d/login.sh` and `~/.zshrc.d/login.sh` (ensuring shell `rc.d` and profile sourcing are configured).
 - **`codespace`**: Wires `login.sh` so `GITHUB_PAT` falls back to `GH_TOKEN` then `GITHUB_TOKEN`, and `GH_TOKEN` falls back to `GITHUB_PAT` then `GITHUB_TOKEN`. Resets Codespaces' repo-scoped Git credential helper so Git uses the active token. Reuses `HF_TOKEN`/`HF_PAT` and `ZENODO_TOKEN` from the environment when present.
-- **`wsl`**: Configures Git to use Windows Git Credential Manager when installed, otherwise falls back to `gh auth login` or a protected token file. Stores Hugging Face and Zenodo tokens under `~/.config/setupmjr/auth/`.
+- **`wsl`**: Prefers GitHub CLI. Windows Git Credential Manager and protected token files are fallbacks. Stores Hugging Face and Zenodo tokens under `~/.config/setupmjr/auth/`.
 - **`devcontainer`**: Reuses forwarded GitHub environment variables when present (same fallback wiring as `codespace`), otherwise falls back to `gh auth login` or `~/.config/setupmjr/auth/`.
 
 ## Non-interactive mode

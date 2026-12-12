@@ -142,7 +142,9 @@ func handleHPC(args []string) error {
 	case "slurm":
 		err = hpc.SetupHPCSlurm()
 	case "git":
-		err = gitcmd.SetupGit()
+		if err = gitcmd.SetupGitProfile(); err == nil {
+			err = gitcmd.SetupGitAuthText("--global")
+		}
 	case "r":
 		err = handleR(args[1:])
 	default:

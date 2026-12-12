@@ -10,7 +10,8 @@ export HOME="$root/home"
 export XDG_CONFIG_HOME="$HOME/.config"
 export GIT_CONFIG_NOSYSTEM=1
 mkdir -p "$HOME" "$root/bin"
-export PATH="$(dirname "$bin"):$root/bin:$PATH"
+PATH="$(dirname "$bin"):$root/bin:$PATH"
+export PATH
 
 install_fake_gh() {
   cat > "$root/bin/gh" <<'EOF'
@@ -120,6 +121,18 @@ case "$scenario" in
     done
     creds="$(printf 'protocol=https\nhost=example.org\n\n' | git credential fill)"
     grep -Fxq 'password=fixture-only' <<<"$creds"
+    ;;
+
+  hpc-text)
+    install_fake_gh
+    export FAKE_GH_AUTHENTICATED=1 FAKE_GH_TOKEN=unused
+    export GH_TOKEN=fixture-cluster
+    unset GITHUB_PAT GITHUB_TOKEN
+    git config --global user.name test
+    git config --global user.email test@example.org
+    "$bin" hpc git </dev/null
+    test ! -s "$FAKE_GH_LOG"
+    assert_token_fallback fixture-cluster
     ;;
 
   token-env)

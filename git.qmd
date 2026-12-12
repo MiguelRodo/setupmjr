@@ -21,9 +21,17 @@ setupmjr git
 
 This fills in missing Git name/email values and then configures GitHub authentication.
 
-`setupmjr git auth` prefers a durable GitHub CLI login. If `gh auth login` has already authenticated `github.com`, setupmjr runs `gh auth setup-git --hostname github.com`. Otherwise it uses the protected-token fallback described below.
+On a desktop or WSL, `setupmjr git auth` prefers GitHub CLI. In an interactive terminal, it starts browser login if needed and runs `gh auth setup-git --hostname github.com` for global Git configuration. Cancelling authorization stops setup. A non-interactive run never opens a browser.
 
-The persistent-login check deliberately ignores `GH_TOKEN` and `GITHUB_TOKEN`, so an environment-only token is not mistaken for a durable GitHub CLI login.
+The persistent-login check ignores `GH_TOKEN`, `GITHUB_PAT` and `GITHUB_TOKEN`. Codespaces and Dev Containers with forwarded credentials use an environment-backed helper. HPC setup and detected Slurm or PBS sessions use the [protected file](#protected-token-fallback) without browser login. For a cluster login node without scheduler variables, use `setupmjr hpc git`.
+
+## GitHub Projects
+
+Interactive GitHub CLI login requests the additional [`project` scope](https://cli.github.com/manual/gh_project). If a stored OAuth login reports its scopes and lacks `project`, setup asks GitHub CLI to refresh it. When no scopes are reported, check the credential's permissions yourself. The helper cannot expand a personal access token.
+
+For setupmjr 0.12.6, first sign in with `gh auth login --hostname github.com --web --git-protocol https --scopes project`. For a saved login that needs Projects access, run `gh auth refresh --hostname github.com --scopes project`. Then run `setupmjr git auth`. Check `gh auth status` for the current account, reported scopes and credential storage. GitHub CLI may store a token in its configuration file if a secure credential store is unavailable.
+
+The same scope applies to personal and organization Projects. You still need [write access to the project](https://docs.github.com/en/issues/planning-and-tracking-with-projects/managing-your-project/managing-access-to-your-projects), and an organization may require SSO or approval.
 
 ## Scope and replacement
 
@@ -53,7 +61,7 @@ Use one scope flag for clarity. If both `--system` and `--local` are supplied, t
 
 ## Protected-token fallback
 
-When no persistent `gh` login is available, setupmjr reuses the first available credential from:
+The `text` helper uses the first available credential in this order.
 
 1. `GITHUB_PAT`;
 2. `GH_TOKEN`;

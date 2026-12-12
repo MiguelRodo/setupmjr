@@ -5,6 +5,8 @@ toc: true
 
 The `repo` subcommand configures the current repository. Repository orchestration itself belongs to the standalone `repos` CLI.
 
+The overwrite checks below are new since version 0.12.6. When using an older release, start in an empty directory and compare the generated files before copying them into an existing project.
+
 ## Commands
 
 ```text

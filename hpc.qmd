@@ -5,6 +5,8 @@ toc: true
 
 The `hpc` subcommand configures Linux HPC environments.
 
+This guide describes the current source. Version 0.12.6 bundles older helpers and uses different scratch defaults. See [the environment guide](environments.qmd) for the standalone tools.
+
 ## Commands
 
 ```text
@@ -42,7 +44,9 @@ The focused subcommands below run the same components independently.
 setupmjr hpc git
 ```
 
-This is the normal `setupmjr git` setup. It prefers a persistent GitHub CLI login and otherwise uses setupmjr's protected-token credential helper. See [Git](git.qmd) for authentication, migration and Dev Container behaviour.
+This fills in missing Git identity details and selects [protected-file authentication](git.qmd#protected-token-fallback), just like `setupmjr git auth text`. It skips GitHub CLI login even if `gh` is already authenticated. The master HPC command uses the same storage. On a login node without scheduler variables, use this explicit HPC command. For setupmjr 0.12.6, use `setupmjr git auth text` directly.
+
+The token must already have the permissions needed for your work. Editing GitHub Projects with a classic PAT requires the `project` scope and write access to the project.
 
 ## Scratch space
 
