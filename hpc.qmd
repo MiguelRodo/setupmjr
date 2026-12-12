@@ -5,7 +5,7 @@ toc: true
 
 The `hpc` subcommand configures Linux HPC environments.
 
-The command-scoped native R helper and explicit migration described below require the development version. Earlier scratch defaults are available in [setupmjr 0.13.0](https://github.com/MiguelRodo/setupmjr/releases/tag/v0.13.0). Version 0.12.6 bundles older helpers and uses different scratch defaults. See [the environment guide](environments.qmd) for the standalone tools.
+The command-scoped native R helper and explicit migration are available in [setupmjr 0.17.0](https://github.com/MiguelRodo/setupmjr/releases/tag/v0.17.0) and later. Earlier scratch defaults are available in [setupmjr 0.13.0](https://github.com/MiguelRodo/setupmjr/releases/tag/v0.13.0). Version 0.12.6 bundles older helpers and uses different scratch defaults. See [the environment guide](environments.qmd) for the standalone tools.
 
 ## Commands
 
@@ -137,7 +137,16 @@ after converting the image and confirm the R paths in the running SIF.
 
 ```bash
 apptainer inspect --labels image.sif
+apptainer-run -d "$PWD" -f image
 apptainer-rscript -d "$PWD" -f image -- 'print(.libPaths())'
+```
+
+Without the launcher, choose an existing private writable directory on
+scratch and bind it directly. This command does not require a `SCRATCH`
+environment variable.
+
+```bash
+apptainer shell --bind /path/to/writable-dir:/r-packages image.sif
 ```
 
 The launcher binds private scratch at `/r-packages` when needed. The image
