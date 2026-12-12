@@ -14,18 +14,18 @@
     "text": "Console setup\nsetupmjr r\narf config check\narf\nThe command creates an arf configuration when none exists. It leaves existing files, including ~/.radian_profile, alone. It does not install software or change what the R command launches.\nTo disable automatic closing of quotes and brackets in an existing file, set auto_match under the existing [editor] heading. Add the heading only if missing.\n[editor]\nauto_match = false\n\n\n\n\n\n\n\nPlatform\nDefault file\n\n\n\n\nLinux and WSL\n$XDG_CONFIG_HOME/arf/arf.toml, usually ~/.config/arf/arf.toml\n\n\nmacOS\n~/Library/Application Support/arf/arf.toml\n\n\nWindows\n%APPDATA%\\arf\\arf.toml\n\n\n\nAn explicit ARF_CONFIG selects a different file. Check it with arf config check. See arf configuration and editor integration."
   },
   {
-    "objectID": "r.html#optional-lint-rules",
-    "href": "r.html#optional-lint-rules",
+    "objectID": "r.html#default-lint-rules",
+    "href": "r.html#default-lint-rules",
     "title": "R setup with arf",
-    "section": "Optional lint rules",
-    "text": "Optional lint rules\narf runs without lintr. Use lintr separately for file diagnostics in an editor, CI or an R session. For team rules, keep a project-specific .lintr with the code.\nsetupmjr r --lintr\nsetupmjr r --not-arf --lintr\nThe first command configures both tools. The second requests just lint settings. If ~/.lintr is absent, setup writes the following defaults. Existing files are preserved.\nlinters: linters_with_defaults(\n    object_length_linter = NULL,\n    object_name_linter = NULL)\nThese settings disable two object naming checks. Other default rules remain active. With the package installed, run lintr::lint(\"analysis.R\") in arf to check a file."
+    "section": "Default lint rules",
+    "text": "Default lint rules\nStarting with 0.15.0, setupmjr r configures both arf and lintr by default. On 0.13.0 and 0.14.0, including the images pinned to those versions, run setupmjr r --lintr to configure both. Use lintr separately for file diagnostics in an editor, CI or an R session. For team rules, keep a project-specific .lintr with the code.\nsetupmjr r --not-lintr\nsetupmjr r --not-arf\nThe first command configures only arf. The second configures only lint settings. If ~/.lintr is absent, setup writes the following defaults. Existing files are preserved.\nlinters: linters_with_defaults(\n    object_length_linter = NULL,\n    object_name_linter = NULL)\nThese settings disable two object naming checks. Other default rules remain active. With the package installed, run lintr::lint(\"analysis.R\") in arf to check a file."
   },
   {
     "objectID": "r.html#flags-and-hpc",
     "href": "r.html#flags-and-hpc",
     "title": "R setup with arf",
     "section": "Flags and HPC",
-    "text": "Flags and HPC\nsetupmjr hpc r accepts the same options as setupmjr r.\n\n--not-arf skips console setup. The older --not-radian flag is an alias.\n--lintr opts into the home lint settings. The old --not-lintr flag is still accepted.\n--switch-r creates scripts/r/switch_r.R if absent and places try(source(\"scripts/r/switch_r.R\")) at the top of the current project’s .Rprofile.\n\nSave your work before calling switch_r(). It clears global objects and loads project files in the same R process."
+    "text": "Flags and HPC\nsetupmjr hpc r accepts the same options as setupmjr r.\n\n--not-arf skips console setup. The older --not-radian flag is an alias.\n--not-lintr skips home lint settings. The explicit --lintr flag remains supported.\n--switch-r creates scripts/r/switch_r.R if absent and places try(source(\"scripts/r/switch_r.R\")) at the top of the current project’s .Rprofile.\n\nSave your work before calling switch_r(). It clears global objects and loads project files in the same R process."
   },
   {
     "objectID": "projects.html",
@@ -333,7 +333,7 @@
     "href": "hpc.html#commands",
     "title": "hpc",
     "section": "Commands",
-    "text": "Commands\nhpc\nhpc scratch\nhpc apptainer\nhpc slurm\nhpc git\nhpc r [--not-arf] [--lintr] [--switch-r]\nInstall setupmjr using a supported Linux method from Installation, then verify it with setupmjr --version."
+    "text": "Commands\nhpc\nhpc scratch\nhpc apptainer\nhpc slurm\nhpc git\nhpc r [--not-arf] [--not-lintr] [--switch-r]\nInstall setupmjr using a supported Linux method from Installation, then verify it with setupmjr --version."
   },
   {
     "objectID": "hpc.html#master-setup",
@@ -382,7 +382,7 @@
     "href": "hpc.html#r",
     "title": "hpc",
     "section": "R",
-    "text": "R\nsetupmjr hpc r\nThis delegates to the normal R setup and accepts the same flags:\nsetupmjr hpc r --lintr\nsetupmjr hpc r --switch-r\nSee R setup for the flag behaviour."
+    "text": "R\nsetupmjr hpc r\nThis delegates to the normal R setup and accepts the same flags:\nsetupmjr hpc r --not-lintr\nsetupmjr hpc r --switch-r\nSee R setup for the flag behaviour."
   },
   {
     "objectID": "environments.html",
@@ -438,7 +438,7 @@
     "href": "index.html#command-groups",
     "title": "setupmjr",
     "section": "Command groups",
-    "text": "Command groups\n\n\n\nCommand\nPurpose\n\n\n\n\nsetupmjr hpc\nConfigure Linux HPC shell, Git, scratch, Apptainer, SLURM and R setup.\n\n\nsetupmjr shell\nConfigure Bash or Zsh startup, executable paths and login integration.\n\n\nsetupmjr bash\nShorthand for setupmjr shell bash.\n\n\nsetupmjr r\nConfigure arf by default. The lintr settings and project-local switch_r helper are optional.\n\n\nsetupmjr auth\nConfigure tokens by service or exact name and select S3 credentials.\n\n\nsetupmjr git\nConfigure Git identity and GitHub authentication.\n\n\nsetupmjr repo\nScaffold repository files, devcontainers and released workflow examples.\n\n\nsetupmjr install\nInstall or refresh external tools whose setup glue is owned by setupmjr.\n\n\nsetupmjr agent\nConfigure coding-agent credentials, providers and opt-in subagents.\n\n\n\nExternal tools keep ownership of their own behaviour. In particular, use repos directly after setupmjr install --repos, and use pj directly after setupmjr install --pj."
+    "text": "Command groups\n\n\n\nCommand\nPurpose\n\n\n\n\nsetupmjr hpc\nConfigure Linux HPC shell, Git, scratch, Apptainer, SLURM and R setup.\n\n\nsetupmjr shell\nConfigure Bash or Zsh startup, executable paths and login integration.\n\n\nsetupmjr bash\nShorthand for setupmjr shell bash.\n\n\nsetupmjr r\nConfigure arf and lintr by default. Use --not-lintr to skip lint settings. The project-local switch_r helper is optional.\n\n\nsetupmjr auth\nConfigure tokens by service or exact name and select S3 credentials.\n\n\nsetupmjr git\nConfigure Git identity and GitHub authentication.\n\n\nsetupmjr repo\nScaffold repository files, devcontainers and released workflow examples.\n\n\nsetupmjr install\nInstall or refresh external tools whose setup glue is owned by setupmjr.\n\n\nsetupmjr agent\nConfigure coding-agent credentials, providers and opt-in subagents.\n\n\n\nExternal tools keep ownership of their own behaviour. In particular, use repos directly after setupmjr install --repos, and use pj directly after setupmjr install --pj."
   },
   {
     "objectID": "index.html#guides",

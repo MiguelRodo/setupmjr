@@ -191,7 +191,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
    
   <ul>
   <li><a href="#console-setup" id="toc-console-setup" class="nav-link active" data-scroll-target="#console-setup">Console setup</a></li>
-  <li><a href="#optional-lint-rules" id="toc-optional-lint-rules" class="nav-link" data-scroll-target="#optional-lint-rules">Optional lint rules</a></li>
+  <li><a href="#default-lint-rules" id="toc-default-lint-rules" class="nav-link" data-scroll-target="#default-lint-rules">Default lint rules</a></li>
   <li><a href="#flags-and-hpc" id="toc-flags-and-hpc" class="nav-link" data-scroll-target="#flags-and-hpc">Flags and HPC</a></li>
   </ul>
 </nav>
@@ -269,12 +269,12 @@ Note
 </table>
 <p>An explicit <code>ARF_CONFIG</code> selects a different file. Check it with <code>arf config check</code>. See <a href="https://github.com/eitsupi/arf/blob/v0.7.2/docs/configuration.md">arf configuration</a> and <a href="https://github.com/eitsupi/arf/blob/v0.7.2/docs/editors.md">editor integration</a>.</p>
 </section>
-<section id="optional-lint-rules" class="level2">
-<h2 class="anchored" data-anchor-id="optional-lint-rules">Optional lint rules</h2>
-<p>arf runs without <a href="https://lintr.r-lib.org/">lintr</a>. Use lintr separately for file diagnostics in an editor, CI or an R session. For team rules, keep a project-specific <code>.lintr</code> with the code.</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> r <span class="at">--lintr</span></span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> r <span class="at">--not-arf</span> <span class="at">--lintr</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>The first command configures both tools. The second requests just lint settings. If <code>~/.lintr</code> is absent, setup writes the following defaults. Existing files are preserved.</p>
+<section id="default-lint-rules" class="level2">
+<h2 class="anchored" data-anchor-id="default-lint-rules">Default lint rules</h2>
+<p>Starting with 0.15.0, <code>setupmjr r</code> configures both arf and <a href="https://lintr.r-lib.org/">lintr</a> by default. On 0.13.0 and 0.14.0, including the images pinned to those versions, run <code>setupmjr r --lintr</code> to configure both. Use lintr separately for file diagnostics in an editor, CI or an R session. For team rules, keep a project-specific <code>.lintr</code> with the code.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> r <span class="at">--not-lintr</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> r <span class="at">--not-arf</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>The first command configures only arf. The second configures only lint settings. If <code>~/.lintr</code> is absent, setup writes the following defaults. Existing files are preserved.</p>
 <pre class="text"><code>linters: linters_with_defaults(
     object_length_linter = NULL,
     object_name_linter = NULL)</code></pre>
@@ -285,7 +285,7 @@ Note
 <p><code>setupmjr hpc r</code> accepts the same options as <code>setupmjr r</code>.</p>
 <ul>
 <li><code>--not-arf</code> skips console setup. The older <code>--not-radian</code> flag is an alias.</li>
-<li><code>--lintr</code> opts into the home lint settings. The old <code>--not-lintr</code> flag is still accepted.</li>
+<li><code>--not-lintr</code> skips home lint settings. The explicit <code>--lintr</code> flag remains supported.</li>
 <li><code>--switch-r</code> creates <code>scripts/r/switch_r.R</code> if absent and places <code>try(source("scripts/r/switch_r.R"))</code> at the top of the current project’s <code>.Rprofile</code>.</li>
 </ul>
 <p>Save your work before calling <code>switch_r()</code>. It clears global objects and loads project files in the same R process.</p>
