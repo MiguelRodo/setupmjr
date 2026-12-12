@@ -1,0 +1,3 @@
+[submodule "_reference/devcontainers"]
+	path = _reference/devcontainers
+	url = https://github.com/MiguelRodo/devcontainers.git
