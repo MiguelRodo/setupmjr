@@ -67,7 +67,7 @@ setupmjr install copilot
 
 - `setupmjr hpc` configures Linux HPC environments and exposes focused `scratch`, `apptainer`, `slurm`, `git` and `r` setup steps.
 - `setupmjr shell` configures Bash or Zsh startup files; `setupmjr bash` is shorthand for Bash.
-- `setupmjr r` configures `radian`, `lintr` and the optional project-local `switch_r` helper.
+- `setupmjr r` configures `arf` by default. The `lintr` settings and project-local `switch_r` helper are optional.
 - `setupmjr auth` configures [shared credentials](auth.qmd) for GitHub, Hugging Face, Zenodo, OpenAI and S3.
 - `setupmjr git` configures Git identity and GitHub authentication. In a Codespace, rerun `setupmjr git auth` after upgrading to apply the host-specific helper order. See [Git configuration](git.qmd#scope-and-replacement).
 - `setupmjr repo` scaffolds repository files, devcontainers and released workflow examples.

@@ -30,7 +30,7 @@ setupmjr agent --help
 | `setupmjr hpc` | Configure Linux HPC shell, Git, scratch, Apptainer, SLURM and R setup. |
 | `setupmjr shell` | Configure Bash or Zsh startup, executable paths and login integration. |
 | `setupmjr bash` | Shorthand for `setupmjr shell bash`. |
-| `setupmjr r` | Configure `radian`, `lintr` and the optional project-local `switch_r` helper. |
+| `setupmjr r` | Configure `arf` by default. The `lintr` settings and project-local `switch_r` helper are optional. |
 | `setupmjr auth` | [Configure tokens by service or exact name and select S3 credentials](auth.qmd). |
 | `setupmjr git` | Configure Git identity and GitHub authentication. |
 | `setupmjr repo` | Scaffold repository files, devcontainers and released workflow examples. |
