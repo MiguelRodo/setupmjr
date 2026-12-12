@@ -7,6 +7,8 @@ toc: true
 
 ## Start here
 
+[Choose an environment](environments.qmd) for a local R or Python project, a Dev Container, Codespaces or a Linux cluster. The guide also covers the standalone credential, Copilot, Apptainer and Slurm tools.
+
 Install the CLI using a supported package manager, release installer or source build. See [Installation](install.qmd) for the canonical commands.
 
 For authoritative top-level syntax, run:
@@ -43,5 +45,6 @@ External tools keep ownership of their own behaviour. In particular, use `repos`
 - [Shell](shell.qmd)
 - [R setup](r.qmd)
 - [Git](git.qmd)
+- [Authentication](auth.qmd)
 - [Repository setup](repo.qmd)
 - [Agent configuration](agent.qmd)
