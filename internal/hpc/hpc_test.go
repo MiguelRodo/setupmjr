@@ -53,23 +53,41 @@ func TestScratchStartup(t *testing.T) {
 			}
 			cmd := exec.Command(bin, "-euc", `
 . "$HOME/$ENTRY"
-test "$RENV_PATHS_ROOT" = "$SCRATCH/renv/state"
-test "$RENV_PATHS_LIBRARY_ROOT" = "$SCRATCH/renv/library"
-test "$RENV_PATHS_SANDBOX" = "$SCRATCH/renv/sandbox"
-test -d "$SCRATCH/renv/cache"
-test ! -e "$SCRATCH/renv/cache:"
-test "${RENV_PATHS_CACHE%%:*}" = "$SCRATCH/renv/cache"
-test -z "${R_LIBS+x}${RENV_CONFIG_SANDBOX_ENABLED+x}${RENV_CONFIG_PAK_ENABLED+x}"
+check_clean() {
+    test -z "${RENV_PATHS_ROOT+x}${RENV_PATHS_LIBRARY_ROOT+x}${RENV_PATHS_CACHE+x}${RENV_PATHS_SANDBOX+x}"
+    test -z "${R_LIBS+x}${RENV_CONFIG_SANDBOX_ENABLED+x}${RENV_CONFIG_PAK_ENABLED+x}"
+}
+check_clean
+test ! -e "$SCRATCH/renv"
 test "$APPTAINER_CACHEDIR" = "/job/native"
 test "$XDG_DATA_HOME" = "/job/data"
-export RENV_PATHS_CACHE="$SCRATCH/custom:/readonly" RENV_PATHS_ROOT=/job/root
-unset RENV_PATHS_LIBRARY_ROOT
+test -d "$SCRATCH/.cache/singularity"
+Rscript() {
+    test "$1" = "a b"
+    test "$RENV_PATHS_ROOT" = "$SCRATCH/renv/state"
+    test "$RENV_PATHS_LIBRARY_ROOT" = "$SCRATCH/renv/library"
+    test "$RENV_PATHS_SANDBOX" = "$SCRATCH/renv/sandbox"
+    test "$RENV_PATHS_CACHE" = "$SCRATCH/renv/cache"
+    test -d "$RENV_PATHS_CACHE"
+}
+setupmjr_native_r Rscript "a b"
+check_clean
+if setupmjr_native_r apptainer; then exit 1; fi
+if APPTAINER_CONTAINER=pinned.sif setupmjr_native_r Rscript "a b"; then exit 1; fi
+export RENV_PATHS_CACHE="$SCRATCH/custom:/readonly" RENV_PATHS_ROOT=/job/root RENV_PATHS_SANDBOX=""
 mkdir -p "$SCRATCH/.local/lib/R/library"
 . "$HOME/.bashrc.d/hpc-scratch.sh"
-test "$RENV_PATHS_LIBRARY_ROOT" = "$SCRATCH/.local/lib/R/library"
+R() {
+    test "$RENV_PATHS_LIBRARY_ROOT" = "$SCRATCH/.local/lib/R/library"
+    test "$RENV_PATHS_CACHE" = "$SCRATCH/custom:/readonly"
+    test "$RENV_PATHS_ROOT" = /job/root
+    test -z "$RENV_PATHS_SANDBOX"
+}
+setupmjr_native_r R
+test ! -e "$SCRATCH/custom:"
 test "$RENV_PATHS_CACHE" = "$SCRATCH/custom:/readonly"
 test "$RENV_PATHS_ROOT" = /job/root
-test ! -e "$SCRATCH/custom:"
+test -z "${RENV_PATHS_LIBRARY_ROOT+x}"
 unset RENV_PATHS_ROOT
 SCRATCH="$SCRATCH/broken"
 . "$HOME/.bashrc.d/hpc-scratch.sh"
@@ -77,6 +95,7 @@ test ! -e "$SCRATCH"
 mkdir "$SCRATCH"
 touch "$SCRATCH/renv"
 . "$HOME/.bashrc.d/hpc-scratch.sh"
+if setupmjr_native_r R; then exit 1; fi
 test -z "${RENV_PATHS_ROOT+x}"
 echo survived
 `)
@@ -95,5 +114,40 @@ echo survived
 	}
 	if data, err := os.ReadFile(dst); err != nil || string(data) != "local" {
 		t.Fatal("lost local edits")
+	}
+}
+
+func TestScratchMigrationOnlyTouchesManagedSnippets(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Unix shells")
+	}
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	if err := MigrateHPCScratch(); err != nil {
+		t.Fatal(err)
+	}
+	if files, err := os.ReadDir(home); err != nil || len(files) != 0 {
+		t.Fatalf("migration touched empty home: %v, %v", files, err)
+	}
+	dir := filepath.Join(home, ".bashrc.d")
+	if err := os.Mkdir(dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	dst := filepath.Join(dir, "hpc-scratch.sh")
+	if err := os.WriteFile(dst, []byte("local"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := MigrateHPCScratch(); err == nil {
+		t.Fatal("migration accepted local edits")
+	}
+	link := filepath.Join(home, ".zshrc.d")
+	if err := os.Symlink(dir, link); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(dst); err != nil {
+		t.Fatal(err)
+	}
+	if err := MigrateHPCScratch(); err == nil {
+		t.Fatal("migration accepted linked startup directory")
 	}
 }
