@@ -1,3 +1,7 @@
+github.com/MiguelRodo/agentmjr v0.2.0 h1:Y0Ydsfehp65JLwqqKRx/JPo8qqFjrQjLUn8Opl2BPOI=
+github.com/MiguelRodo/agentmjr v0.2.0/go.mod h1:0cKWgvWURoFHpKgv9EjFueNRhe5VorASZDBGwr/BTlc=
+github.com/MiguelRodo/authmjr v0.4.0 h1:JD22IydHq50r8jO5D+AyH2fz79e3DINOGuo7inxO/wM=
+github.com/MiguelRodo/authmjr v0.4.0/go.mod h1:XWw9LYEShfuQQvHi3iObtfFj4nXGoxpPGjWVkOGA+xY=
 golang.org/x/sys v0.44.0 h1:ildZl3J4uzeKP07r2F++Op7E9B29JRUy+a27EibtBTQ=
 golang.org/x/sys v0.44.0/go.mod h1:4GL1E5IUh+htKOUEOaiffhrAeqysfVGipDYzABqnCmw=
 golang.org/x/term v0.43.0 h1:S4RLU2sB31O/NCl+zFN9Aru9A/Cq2aqKpTZJ6B+DwT4=

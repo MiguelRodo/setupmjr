@@ -4,5 +4,5 @@ import (
 	"embed"
 )
 
-//go:embed scripts/* bashrc.d/*
+//go:embed bashrc.d/*
 var FS embed.FS

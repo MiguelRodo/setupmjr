@@ -52,6 +52,7 @@ Install external tools through the top-level `install` command:
 
 ```bash
 setupmjr install --repos --pj --gh-skill
+setupmjr install --apptainermjr --slurmmjr  # optional on Linux
 setupmjr install agents
 setupmjr install claude
 setupmjr install codex
@@ -66,15 +67,36 @@ setupmjr install copilot
 
 - `setupmjr hpc` configures Linux HPC environments and exposes focused `scratch`, `apptainer`, `slurm`, `git` and `r` setup steps.
 - `setupmjr shell` configures Bash or Zsh startup files; `setupmjr bash` is shorthand for Bash.
-- `setupmjr r` configures `arf` with optional `lintr` settings and the project-local `switch_r` helper.
+- `setupmjr r` configures `arf` by default. The `lintr` settings and project-local `switch_r` helper are optional.
+- `setupmjr auth` configures [shared credentials](auth.qmd) for GitHub, Hugging Face, Zenodo, OpenAI and S3.
 - `setupmjr git` configures Git identity and GitHub authentication. In a Codespace, rerun `setupmjr git auth` after upgrading to apply the host-specific helper order. See [Git configuration](git.qmd#scope-and-replacement).
 - `setupmjr repo` scaffolds repository files, devcontainers and released workflow examples.
 - `setupmjr install` installs or refreshes setupmjr-managed external tools and can invoke the official Claude Code, Codex and Copilot CLI installers.
 - `setupmjr agent` configures coding-agent credentials, providers and opt-in subagents. `setupmjr agent update <claude|codex|copilot>` updates one installed CLI; `setupmjr agent update --all` attempts every supported CLI on PATH. See [supported update paths](agent.qmd#update-installed-clis).
 
-Choose the provider for plain `copilot` with `setupmjr agent -p github`, `-p deepseek` or `-p openai`. To use OpenAI API credits directly through Copilot CLI, follow the [OpenAI API key and billing-route quick start](agent.qmd#copilot-openai-quickstart). In an existing Bash/Zsh terminal, load the integration once with `source ~/.config/setupmjr/agent/copilot.sh`; future switches apply on the next `copilot` invocation. After upgrading an existing integration, reselect a provider and open a new terminal once. Use `setupmjr auth --openai` or `setupmjr auth --openai --suffix PRO` to store a protected shared credential; select it with `setupmjr agent -p openai` or `setupmjr agent -p openai --suffix PRO`. Inspect the configured route with `setupmjr agent copilot-status`. See [Copilot provider setup](agent.qmd#copilot-provider).
+Choose the provider for plain `copilot` with `setupmjr agent -p github`, `-p deepseek` or `-p openai`. To use OpenAI API credits directly through Copilot CLI, follow the [OpenAI API key and billing-route quick start](agent.qmd#copilot-openai-quickstart). In an existing Bash/Zsh terminal, load the integration once with `source ~/.config/setupmjr/agent/copilot.sh`; future switches apply on the next `copilot` invocation. After upgrading, reselect a provider and source the function once more. Existing user functions and aliases are preserved. Use `setupmjr auth --openai` or `setupmjr auth --openai --suffix PRO` to store a protected shared credential; select it with `setupmjr agent -p openai` or `setupmjr agent -p openai --suffix PRO`. Inspect the configured route with `setupmjr agent copilot-status`. See [Copilot provider setup](agent.qmd#copilot-provider).
 
 `setupmjr --help` is the authoritative top-level syntax. `setupmjr agent --help` gives the detailed agent options.
+
+## Utility ownership and migration
+
+[apptainermjr](https://github.com/MiguelRodo/apptainermjr) and
+[slurmmjr](https://github.com/MiguelRodo/slurmmjr) ship separately.
+[Upgrade on the HPC](hpc.qmd#install-or-update-the-helpers) to keep existing
+job scripts working. The commands and fake native tests now live upstream.
+[agentmjr](https://github.com/MiguelRodo/agentmjr) provides Copilot
+selection, shell integration and diagnostics through a tagged Go module.
+Keep using `setupmjr agent` to provision the shell and `pj` to launch
+configured agents. The standalone `agentmjr` binary is optional.
+
+[authmjr](https://github.com/MiguelRodo/authmjr) supplies the credential
+commands through a tagged Go module. Use `setupmjr auth` as before to
+include shell startup wiring. The standalone `authmjr` command accepts
+the same flags. Both use the same protected files, named credentials and
+AWS profiles. No migration or additional sign-in is needed.
+
+The interactive README template stays in `setupmjr repo`. It fits repository
+setup and has no equivalent command in `repos`.
 
 ## Guides
 
@@ -83,6 +105,7 @@ Choose the provider for plain `copilot` with `setupmjr agent -p github`, `-p dee
 - [Shell](shell.qmd)
 - [R setup](r.qmd)
 - [Git](git.qmd)
+- [Authentication](auth.qmd)
 - [Repository setup](repo.qmd)
 - [Agent configuration](agent.qmd)
 

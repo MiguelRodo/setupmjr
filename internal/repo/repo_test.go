@@ -175,7 +175,7 @@ func TestSetupRepoActionReportsReleaseLookupFailure(t *testing.T) {
 	}
 }
 
-func devcontainerArchive(t *testing.T, repoDirName string) *bytes.Reader {
+func devcontainerArchive(t *testing.T, repoDirName string, extra ...tar.Header) *bytes.Reader {
 	t.Helper()
 
 	var buf bytes.Buffer
@@ -193,6 +193,11 @@ func devcontainerArchive(t *testing.T, repoDirName string) *bytes.Reader {
 	if _, err := tw.Write(body); err != nil {
 		t.Fatal(err)
 	}
+	for _, header := range extra {
+		if err := tw.WriteHeader(&header); err != nil {
+			t.Fatal(err)
+		}
+	}
 	if err := tw.Close(); err != nil {
 		t.Fatal(err)
 	}
@@ -201,4 +206,95 @@ func devcontainerArchive(t *testing.T, repoDirName string) *bytes.Reader {
 	}
 
 	return bytes.NewReader(buf.Bytes())
+}
+
+func TestScaffoldConflicts(t *testing.T) {
+	t.Chdir(t.TempDir())
+	original := netutil.Client.Transport
+	defer func() { netutil.Client.Transport = original }()
+	netutil.Client.Transport = roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		var body io.Reader
+		switch req.URL.Host {
+		case "github.com":
+			body = devcontainerArchive(t, "comp-main")
+		case "api.github.com":
+			body = strings.NewReader(`{"tag_name":"v1"}`)
+		case "raw.githubusercontent.com":
+			body = strings.NewReader("name: example")
+		default:
+			t.Fatal(req.URL)
+		}
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(body), Request: req}, nil
+	})
+	config := filepath.Join(".devcontainer", "devcontainer.json")
+	workflow := filepath.Join(".github", "workflows", "prebuild-devcontainer.yml")
+	setup := func() error { return SetupRepoDevcontainer("", "", true) }
+	for range 2 {
+		if err := setup(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := SetupRepoAction("prebuild-devcontainer"); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{config, workflow} {
+		if err := os.WriteFile(path, []byte("edited"), 0644); err != nil {
+			t.Fatal(err)
+		}
+		if err := setup(); err == nil || !strings.Contains(err.Error(), path) {
+			t.Fatalf("expected conflict with %s, got %v", path, err)
+		}
+		if path == workflow {
+			if err := SetupRepoAction("prebuild-devcontainer"); err == nil {
+				t.Fatal("accepted edited workflow")
+			}
+			if _, err := os.Stat(config); !os.IsNotExist(err) {
+				t.Fatalf("workflow conflict should prevent creating %s, got %v", config, err)
+			}
+		}
+		if got, err := os.ReadFile(path); err != nil || string(got) != "edited" {
+			t.Fatalf("%s = %q, %v", path, got, err)
+		}
+		if err := os.Remove(path); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, path := range []string{workflow, ".devcontainer"} {
+		t.Run(path, func(t *testing.T) {
+			t.Chdir(t.TempDir())
+			if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+				t.Fatal(err)
+			}
+			target := t.TempDir()
+			if path == workflow {
+				target = filepath.Join(target, "workflow")
+				if err := os.WriteFile(target, []byte("name: example"), 0644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := os.Symlink(target, path); err != nil {
+				t.Skipf("symlinks unavailable: %v", err)
+			}
+			if err := setup(); err == nil || !strings.Contains(err.Error(), path) {
+				t.Fatalf("expected symlink conflict with %s, got %v", path, err)
+			}
+			if _, err := os.Stat(config); !os.IsNotExist(err) {
+				t.Fatalf("unexpected config after symlink conflict: %v", err)
+			}
+		})
+	}
+}
+
+func TestRejectUnsafeDevcontainerEntries(t *testing.T) {
+	const prefix = "comp-main/.devcontainer/"
+	for _, header := range []tar.Header{
+		{Name: prefix + "../outside", Typeflag: tar.TypeReg},
+		{Name: prefix + "link", Typeflag: tar.TypeSymlink, Linkname: "../outside"},
+		{Name: prefix + "duplicate", Typeflag: tar.TypeLink, Linkname: prefix + "devcontainer.json"},
+	} {
+		archive := devcontainerArchive(t, "comp-main", header)
+		if err := extractDevcontainer(archive, "comp-main", t.TempDir()); err == nil {
+			t.Errorf("accepted unsafe entry %s", header.Name)
+		}
+	}
 }

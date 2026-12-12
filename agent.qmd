@@ -3,7 +3,9 @@ title: "agent"
 toc: true
 ---
 
-Use `setupmjr agent` for user-level coding-agent configuration. `pj` launches already-configured agents; provider and credential setup belongs here.
+Use `setupmjr agent` for user-level coding-agent configuration. It uses the released [agentmjr](https://github.com/MiguelRodo/agentmjr) Go package for Copilot provider selection, status, credential diagnostics and the Bash/Zsh function. Upgrading setupmjr updates that package. Existing commands work without installing an extra executable.
+
+Vendor CLI installation and updates, startup file edits, Codex provider setup and opt-in subagents remain in setupmjr. [Shared authentication](auth.qmd) uses the authmjr package. Existing OpenAI credentials stay in place. `pj` launches configured agents directly. Its Copilot launcher bypasses shell functions, so check the launch environment separately before assuming it uses a particular billing route.
 
 Install all three CLIs with `setupmjr install agents` (see [installation](install.qmd#coding-agent-clis)). It uses the existing native vendor installers, skips CLIs already on `PATH`, and leaves authentication, API credentials and configured model providers unchanged.
 
@@ -83,6 +85,8 @@ The file is private and can be reused by both managed DeepSeek provider paths. D
 
 These options configure **GitHub Copilot CLI in Bash/Zsh**, including Ubuntu/WSL. They do not configure the VS Code extension or native PowerShell.
 
+For standalone use, follow the [verified Linux installation and upgrade instructions](https://miguelrodo.github.io/agentmjr/guide.html#install-or-update). `agentmjr select openai --suffix PRO`, `agentmjr status` and `agentmjr doctor` share the same files and credential names with setupmjr. The standalone CLI leaves shell startup files alone. Load `copilot.sh` in each shell if you have not provisioned the startup blocks.
+
 Select a provider, then run plain `copilot`:
 
 ```bash
@@ -98,7 +102,7 @@ setupmjr agent -p deepseek    # alias: -p d
 copilot                      # DeepSeek API
 ```
 
-The first selection installs a managed Bash/Zsh function named `copilot` through a bounded block in `.bashrc` and `.zshrc`. It calls the existing Copilot binary and reads the latest provider selection on every invocation. New shells load the integration automatically; a terminal already open during first-time setup needs to load `copilot.sh` once. The conditional sourcing reminder applies only to that initial setup, not to provider switches. Later selections apply to the next `copilot` invocation without restarting or sourcing again. After upgrading setupmjr from an older integration, run a provider selection and open a fresh terminal once so the updated function (including suffixed credential isolation) is loaded. Existing aliases and custom functions are preserved with a warning; use `type copilot` to check resolution. Calling an absolute binary path or `command copilot` bypasses the managed function.
+The first selection installs a managed Bash/Zsh function named `copilot` through a bounded block in `.bashrc` and `.zshrc`. It calls the existing Copilot binary and reads the latest provider selection on every invocation. New shells load the integration automatically; a terminal already open during first-time setup needs to load `copilot.sh` once. Later selections apply to the next `copilot` invocation without restarting or sourcing again. After upgrading, repeat the desired selection and run `source ~/.config/setupmjr/agent/copilot.sh` once to refresh the loaded function. If the function is too old to recognise, open a fresh terminal. Existing aliases and custom functions are preserved with a warning; use `type copilot` to check resolution. Calling an absolute binary path or `command copilot` bypasses the managed function.
 
 The non-secret selection is stored in `~/.config/setupmjr/agent/copilot.env`, with the function in `copilot.sh`. Both files are mode `0600` in the managed `0700` directory on POSIX. Selection writes are atomic, and non-regular file targets are rejected. The binary is never replaced. Do not source `copilot.env` directly; it is read inside the function's isolated child environment.
 

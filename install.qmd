@@ -161,7 +161,14 @@ setupmjr install --pj
 setupmjr install --gh-skill
 ```
 
-Flags may be combined. Regardless of flag order, setupmjr runs `--repos`, then `--gh-skill`, then `--pj`, and stops at the first failure:
+For setupmjr 0.12.6, use the [Apptainer](https://miguelrodo.github.io/apptainermjr/guide.html#install-or-upgrade) and [Slurm](https://miguelrodo.github.io/slurmmjr/guide.html#install-or-upgrade) installation guides. Check `setupmjr --help` for the newer flags below.
+
+On Linux, `setupmjr install --apptainermjr --slurmmjr` installs or
+updates the optional [HPC helpers](hpc.qmd#install-or-update-the-helpers).
+You can also select just one. Native Apptainer and Slurm are provided separately.
+
+Flags may be combined. The order is `--repos`, `--gh-skill`, `--pj`,
+`--apptainermjr`, then `--slurmmjr`. Installation stops at the first failure.
 
 ```bash
 setupmjr install --repos --gh-skill --pj

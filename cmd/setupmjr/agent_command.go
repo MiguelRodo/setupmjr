@@ -7,7 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/MiguelRodo/setupmjr/internal/auth"
+	"github.com/MiguelRodo/agentmjr"
+	"github.com/MiguelRodo/authmjr"
 )
 
 type agentOptions struct {
@@ -34,7 +35,7 @@ func handleAgent(args []string) error {
 			if err != nil {
 				return err
 			}
-			printCopilotStatus(home)
+			copilot.Status(home)
 			return nil
 		case "update":
 			return handleAgentUpdate(args[1:])
@@ -65,11 +66,7 @@ func handleAgent(args []string) error {
 		}
 	}
 	if opts.copilotProvider != "" {
-		if opts.copilotProvider == "openai" {
-			if err := configureCopilotOpenAISelection(home, opts.copilotSuffix, opts.copilotModel, opts.copilotEffort); err != nil {
-				return err
-			}
-		} else if err := switchCopilotProvider(home, opts.copilotProvider); err != nil {
+		if err := selectCopilot(home, opts); err != nil {
 			return err
 		}
 		if _, err := exec.LookPath("copilot"); err != nil {
@@ -136,7 +133,7 @@ func parseAgentArgs(args []string) (agentOptions, error) {
 				value = args[i+1]
 				i++
 			}
-			normalised, err := normaliseCopilotProvider(value)
+			normalised, err := copilot.Provider(value)
 			if err != nil {
 				return agentOptions{}, err
 			}
@@ -157,7 +154,7 @@ func parseAgentArgs(args []string) (agentOptions, error) {
 			}
 			i++
 			var err error
-			opts.copilotSuffix, err = auth.NormalizeSuffix(args[i])
+			opts.copilotSuffix, err = authmjr.NormalizeSuffix(args[i])
 			if err != nil {
 				return agentOptions{}, err
 			}
@@ -202,7 +199,7 @@ func parseAgentArgs(args []string) (agentOptions, error) {
 			return agentOptions{}, fmt.Errorf("--model and --effort require --copilot-provider openai")
 		}
 		var err error
-		opts.copilotModel, opts.copilotEffort, err = normaliseCopilotOpenAIOptions(opts.copilotModel, opts.copilotEffort)
+		opts.copilotModel, opts.copilotEffort, err = copilot.OpenAIOptions(opts.copilotModel, opts.copilotEffort)
 		if err != nil {
 			return agentOptions{}, err
 		}
@@ -246,7 +243,7 @@ Commands:
 
 Options:
   -a, --auth <endpoint>              Store authentication for an endpoint.
-  -p, --copilot-provider [provider]  Select provider for plain copilot. Defaults to github.
+  -p, --copilot-provider [provider]  Select via agentmjr for plain copilot. Defaults to github.
       --suffix <NAME>                Select a named OpenAI credential with -p openai.
       --model <ID>                   OpenAI API model (default gpt-6.2-sol).
       --effort <LEVEL>                OpenAI reasoning effort (default medium); alias --reasoning-effort.
@@ -297,7 +294,7 @@ func printAgentConfig(home string) error {
 		return err
 	}
 	fmt.Printf("Codex provider:   %s\n", provider)
-	printCopilotStatus(home)
+	copilot.Status(home)
 	fmt.Printf("Subagent:         %s\n", subagent)
 	return nil
 }

@@ -17,6 +17,7 @@ jobs:
       matrix:
         scenario:
           - inherited-helpers
+          - hpc-text
           - token-env
           - existing-token
           - gh-helper

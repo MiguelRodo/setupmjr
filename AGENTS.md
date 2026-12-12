@@ -22,6 +22,9 @@ For GitHub issue or Project administration, use
 
 `setupmjr` owns installation, configuration, environment setup, and the glue needed to connect external tools. It should not become a second implementation of tools owned elsewhere.
 
+- `MiguelRodo/apptainermjr` and `MiguelRodo/slurmmjr` own the HPC helper commands, compatibility names and release assets. Keep scratch setup and verified installation here.
+- `MiguelRodo/agentmjr` owns Copilot routing, runtime shell function, status and diagnostics. Consume its tagged Go module. Keep shell startup wiring, vendor installation, Codex provisioning, opt-in subagents and agent-specific DeepSeek setup here.
+- `MiguelRodo/authmjr` owns shared credential provisioning and GitHub authentication. Consume its tagged Go module in `setupmjr auth` and Git setup. Keep startup file wiring here and preserve the existing credential paths and suffix semantics.
 - `MiguelRodo/pj` owns `pj` behaviour and its installer/release contract.
 - `MiguelRodo/repos` owns `repos` behaviour and its installer/release contract.
 - `MiguelRodo/actions` owns reusable GitHub Actions and canonical workflow examples.

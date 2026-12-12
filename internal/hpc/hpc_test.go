@@ -25,98 +25,75 @@ func TestSetupHPCRejectsNonLinuxBeforeChangingHome(t *testing.T) {
 	}
 }
 
-func TestSlurmSbatchRespectsGitIgnoreAndIncludesJobID(t *testing.T) {
-	if runtime.GOOS != "linux" {
-		t.Skip("SLURM helper scripts are Linux-only")
+func TestScratchStartup(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Unix shells")
 	}
-
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	if err := SetupHPCSlurm(); err != nil {
-		t.Fatalf("SetupHPCSlurm() error = %v", err)
+	for range 2 {
+		if err := SetupHPCScratch(); err != nil {
+			t.Fatal(err)
+		}
 	}
-
-	binDir := filepath.Join(home, ".local", "bin")
-	stubSbatch := filepath.Join(binDir, "sbatch")
-	argsFile := filepath.Join(t.TempDir(), "sbatch-args.txt")
-	stubContent := "#!/usr/bin/env bash\nprintf '%s\\n' \"$@\" > '" + argsFile + "'\necho 'Submitted batch job 424242'\n"
-	if err := os.WriteFile(stubSbatch, []byte(stubContent), 0o755); err != nil {
-		t.Fatalf("write stub sbatch: %v", err)
+	for _, name := range []string{"bash", "zsh", "dash"} {
+		t.Run(name, func(t *testing.T) {
+			bin, err := exec.LookPath(name)
+			if err != nil {
+				t.Skip(err)
+			}
+			dir := t.TempDir()
+			scratch := filepath.Join(dir, "job space")
+			if err := os.Mkdir(scratch, 0700); err != nil {
+				t.Fatal(err)
+			}
+			entry := ".bashrc.d/hpc-scratch.sh"
+			if name != "dash" {
+				entry = "." + name + "rc"
+			}
+			cmd := exec.Command(bin, "-euc", `
+. "$HOME/$ENTRY"
+test "$RENV_PATHS_ROOT" = "$SCRATCH/renv/state"
+test "$RENV_PATHS_LIBRARY_ROOT" = "$SCRATCH/renv/library"
+test "$RENV_PATHS_SANDBOX" = "$SCRATCH/renv/sandbox"
+test -d "$SCRATCH/renv/cache"
+test ! -e "$SCRATCH/renv/cache:"
+test "${RENV_PATHS_CACHE%%:*}" = "$SCRATCH/renv/cache"
+test -z "${R_LIBS+x}${RENV_CONFIG_SANDBOX_ENABLED+x}${RENV_CONFIG_PAK_ENABLED+x}"
+test "$APPTAINER_CACHEDIR" = "/job/native"
+test "$XDG_DATA_HOME" = "/job/data"
+export RENV_PATHS_CACHE="$SCRATCH/custom:/readonly" RENV_PATHS_ROOT=/job/root
+unset RENV_PATHS_LIBRARY_ROOT
+mkdir -p "$SCRATCH/.local/lib/R/library"
+. "$HOME/.bashrc.d/hpc-scratch.sh"
+test "$RENV_PATHS_LIBRARY_ROOT" = "$SCRATCH/.local/lib/R/library"
+test "$RENV_PATHS_CACHE" = "$SCRATCH/custom:/readonly"
+test "$RENV_PATHS_ROOT" = /job/root
+test ! -e "$SCRATCH/custom:"
+unset RENV_PATHS_ROOT
+SCRATCH="$SCRATCH/broken"
+. "$HOME/.bashrc.d/hpc-scratch.sh"
+test ! -e "$SCRATCH"
+mkdir "$SCRATCH"
+touch "$SCRATCH/renv"
+. "$HOME/.bashrc.d/hpc-scratch.sh"
+test -z "${RENV_PATHS_ROOT+x}"
+echo survived
+`)
+			cmd.Env = []string{"HOME=" + home, "ENTRY=" + entry, "PATH=" + os.Getenv("PATH"), "SCRATCH=" + scratch, "APPTAINER_CACHEDIR=/job/native", "XDG_DATA_HOME=/job/data"}
+			if out, err := cmd.CombinedOutput(); err != nil || !strings.Contains(string(out), "cannot prepare scratch") || !strings.Contains(string(out), "survived") {
+				t.Fatalf("%v: %s", err, out)
+			}
+		})
 	}
-
-	repo := t.TempDir()
-	initCmd := exec.Command("git", "init", repo)
-	if out, err := initCmd.CombinedOutput(); err != nil {
-		t.Fatalf("git init failed: %v (%s)", err, out)
+	dst := filepath.Join(home, ".bashrc.d", "hpc-scratch.sh")
+	if err := os.WriteFile(dst, []byte("local"), 0600); err != nil {
+		t.Fatal(err)
 	}
-	gitignorePath := filepath.Join(repo, ".gitignore")
-	initialIgnore := "_tmp/**\n"
-	if err := os.WriteFile(gitignorePath, []byte(initialIgnore), 0o644); err != nil {
-		t.Fatalf("write .gitignore: %v", err)
+	if err := SetupHPCScratch(); err == nil {
+		t.Fatal("accepted local edits")
 	}
-
-	jobScript := filepath.Join(repo, "job.sbatch")
-	if err := os.WriteFile(jobScript, []byte("#!/usr/bin/env bash\necho ok\n"), 0o755); err != nil {
-		t.Fatalf("write job script: %v", err)
-	}
-
-	cmd := exec.Command(filepath.Join(binDir, "slurm-sbatch"), "job.sbatch")
-	cmd.Dir = repo
-	cmd.Env = append(os.Environ(), "PATH="+binDir+":"+os.Getenv("PATH"))
-	out, err := cmd.CombinedOutput()
-	if err != nil {
-		t.Fatalf("slurm-sbatch failed: %v\n%s", err, out)
-	}
-
-	gotIgnore, err := os.ReadFile(gitignorePath)
-	if err != nil {
-		t.Fatalf("read .gitignore: %v", err)
-	}
-	if string(gotIgnore) != initialIgnore {
-		t.Fatalf(".gitignore was modified:\ngot:\n%s\nwant:\n%s", gotIgnore, initialIgnore)
-	}
-
-	argsBytes, err := os.ReadFile(argsFile)
-	if err != nil {
-		t.Fatalf("read sbatch args: %v", err)
-	}
-	if !strings.Contains(string(argsBytes), "_%j_out.txt") {
-		t.Fatalf("sbatch args missing %%j log pattern: %s", argsBytes)
-	}
-	if !strings.Contains(string(out), "_424242_out.txt") {
-		t.Fatalf("slurm-sbatch output did not resolve job ID in log path:\n%s", out)
-	}
-}
-
-func TestApptainerPathFindsSIFWhenOptionalDirsMissing(t *testing.T) {
-	if runtime.GOOS != "linux" {
-		t.Skip("Apptainer helper scripts are Linux-only")
-	}
-
-	home := t.TempDir()
-	cacheDir := t.TempDir()
-	t.Setenv("HOME", home)
-	if err := SetupHPCApptainer(); err != nil {
-		t.Fatalf("SetupHPCApptainer() error = %v", err)
-	}
-
-	wantSIF := filepath.Join(cacheDir, "compacscytoftcells.sif")
-	if err := os.WriteFile(wantSIF, []byte("sif"), 0o644); err != nil {
-		t.Fatalf("write dummy sif: %v", err)
-	}
-
-	binDir := filepath.Join(home, ".local", "bin")
-	cmd := exec.Command(filepath.Join(binDir, "apptainer-path"), "-f", "compacscytoftcells")
-	cmd.Env = append(os.Environ(),
-		"HOME="+home,
-		"APPTAINER_CACHE_DIR="+cacheDir,
-		"USER=nonexistent_user_for_test",
-	)
-	out, err := cmd.CombinedOutput()
-	if err != nil {
-		t.Fatalf("apptainer-path failed: %v\n%s", err, out)
-	}
-	if got := strings.TrimSpace(string(out)); got != wantSIF {
-		t.Fatalf("apptainer-path = %q, want %q", got, wantSIF)
+	if data, err := os.ReadFile(dst); err != nil || string(data) != "local" {
+		t.Fatal("lost local edits")
 	}
 }
