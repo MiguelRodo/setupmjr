@@ -194,6 +194,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <li><a href="#set-up-this-computer" id="toc-set-up-this-computer" class="nav-link active" data-scroll-target="#set-up-this-computer">Set up this computer</a></li>
   <li><a href="#verify-without-changing-a-project" id="toc-verify-without-changing-a-project" class="nav-link" data-scroll-target="#verify-without-changing-a-project">Verify without changing a Project</a></li>
   <li><a href="#connect-a-new-repository" id="toc-connect-a-new-repository" class="nav-link" data-scroll-target="#connect-a-new-repository">Connect a new repository</a></li>
+  <li><a href="#optional-hourly-queue" id="toc-optional-hourly-queue" class="nav-link" data-scroll-target="#optional-hourly-queue">Optional hourly queue</a>
+  <ul class="collapse">
+  <li><a href="#inspect-or-stop-the-job" id="toc-inspect-or-stop-the-job" class="nav-link" data-scroll-target="#inspect-or-stop-the-job">Inspect or stop the job</a></li>
+  </ul></li>
   </ul>
 </nav>
     </div>
@@ -279,8 +283,57 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </ul>
 <p>For a separate issue store, read the <a href="https://github.com/MiguelRodo/github-projects-skill/blob/main/skills/github-projects/references/onboarding.md">onboarding guide</a> first. It explains the Python 3 requirement and how to prepare the two checkouts.</p>
 <p>The separate <a href="https://miguelrodo.github.io/projects/"><code>project-bootstrap</code> skill</a> coordinates a research or teaching project across Drive, GitHub, the project registry and a ChatGPT handoff. Install it separately if you need that workflow.</p>
+</section>
+<section id="optional-hourly-queue" class="level2">
+<h2 class="anchored" data-anchor-id="optional-hourly-queue">Optional hourly queue</h2>
+<p>Starting with setupmjr 0.16.0, you can schedule administrative work for the private <code>MiguelRodo/issues</code> dispatcher. Use <strong>one scheduler on one computer</strong>. The lock prevents overlap on that computer only. The ordinary installation leaves scheduling off.</p>
+<p>Run these commands from the account that will run the task. Use a stable installation path for setupmjr. You need Git, Bash, Python 3 and the three tools installed above. On Windows, run the commands inside your usual WSL distribution.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> install projects</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> projects auth</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> projects schedule <span class="at">--check</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>auth</code> uses the active GitHub CLI login for MiguelRodo. It can open a browser for login or refresh to request <code>project</code> and <code>read:org</code>. If a different user is active, switch accounts deliberately with <code>gh auth switch --hostname github.com --user MiguelRodo</code>. The scheduler uses the standard GitHub CLI credential store. It ignores forwarded token variables and saves no additional credentials.</p>
+<p>If missing, <code>auth</code> clones the issue store into <code>~/planning/issues_miguel</code> or <code>$PJ_WORKSPACE/issues_miguel</code>. It checks repository write access and update access to every Project listed in the local dispatcher. The read-only check also compares the local routing files to GitHub and runs upstream queue discovery. Neither command edits issues or Project items.</p>
+<p>To enable hourly processing, run the following.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> projects schedule</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> projects status</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Platform</th>
+<th>Scheduler</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>WSL</td>
+<td>Windows Task Scheduler, <code>pj unattended GitHub Projects</code>, bound to the distribution and user. Sign in to Windows for it to run.</td>
+</tr>
+<tr class="even">
+<td>Linux</td>
+<td>User systemd timer <code>setupmjr-projects.timer</code>. A running user manager is required.</td>
+</tr>
+<tr class="odd">
+<td>macOS</td>
+<td>Login LaunchAgent <code>io.github.miguelrodo.setupmjr.projects</code>. Sign in to the graphical session.</td>
+</tr>
+</tbody>
+</table>
+<p>Scheduling repeats the checks before registering the job. Each run checks access and discovery again, then calls <code>pj -i --repo MiguelRodo/issues --agent never</code>. The <a href="https://github.com/MiguelRodo/github-projects-skill/blob/main/skills/github-projects/references/local-implementation-queue.md">upstream queue policy</a> determines which administrative changes can be made. Items needing an agent or review stay queued. Skipped items can be a successful run.</p>
+<section id="inspect-or-stop-the-job" class="level3">
+<h3 class="anchored" data-anchor-id="inspect-or-stop-the-job">Inspect or stop the job</h3>
+<p><code>setupmjr projects status</code> shows the local scheduler and the last result. Use <code>setupmjr projects unschedule</code> to remove the trigger. It keeps the checkout, tools, GitHub login and private diagnostics. Let an in-progress run finish before moving the schedule to a different machine.</p>
+<p>The runner lives under <code>~/.local/share/pj-scheduled</code>. It pins executable paths and checks the contents of pj, projects, gh and the user skill scripts. Review any updates and repeat <code>setupmjr projects schedule</code> to accept them. Setup preserves an existing unmanaged <code>run.sh</code>. To migrate one, stop its schedule first, inspect and archive the script and keep any review marker in place.</p>
+<ul>
+<li><strong>Read-only failures</strong> stop before the queue runs. Check connectivity, authentication and local changes. For stale routing files, inspect <code>git status</code> in the planning checkout and fast-forward a clean main branch with <code>git pull --ff-only</code>. Repeat the read-only check. Discovery and access checks have a four-minute limit.</li>
+<li><strong>Queue failures</strong> leave <code>review-required</code> and a private receipt under <code>log/</code>. The queue has a 20-minute limit. A timeout or missing summary can mean some writes succeeded. Compare the receipt, issue timeline, membership, fields and queue labels with GitHub. Resolve any partial work before archiving the marker outside the runner directory. The next trigger can then run. Keep diagnostic contents private.</li>
+</ul>
 
 
+</section>
 </section>
 
 </main> <!-- /main -->
