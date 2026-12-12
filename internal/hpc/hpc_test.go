@@ -54,6 +54,8 @@ func TestScratchStartup(t *testing.T) {
 			cmd := exec.Command(bin, "-euc", `
 . "$HOME/$ENTRY"
 check_clean() {
+    test -z "${R_PACKAGES_AUTO_RENV_PATHS_ROOT+x}${R_PACKAGES_AUTO_RENV_PATHS_LIBRARY_ROOT+x}"
+    test -z "${R_PACKAGES_AUTO_RENV_PATHS_CACHE+x}${R_PACKAGES_AUTO_RENV_PATHS_SANDBOX+x}"
     test -z "${RENV_PATHS_ROOT+x}${RENV_PATHS_LIBRARY_ROOT+x}${RENV_PATHS_CACHE+x}${RENV_PATHS_SANDBOX+x}"
     test -z "${R_LIBS+x}${RENV_CONFIG_SANDBOX_ENABLED+x}${RENV_CONFIG_PAK_ENABLED+x}"
 }
@@ -69,6 +71,13 @@ Rscript() {
     test "$RENV_PATHS_SANDBOX" = "$SCRATCH/renv/sandbox"
     test "$RENV_PATHS_CACHE" = "$SCRATCH/renv/cache"
     test -d "$RENV_PATHS_CACHE"
+    # Verify the environment inherited by children of native R.
+    sh -eu -c '
+        test "$R_PACKAGES_AUTO_RENV_PATHS_ROOT" = "$RENV_PATHS_ROOT"
+        test "$R_PACKAGES_AUTO_RENV_PATHS_LIBRARY_ROOT" = "$RENV_PATHS_LIBRARY_ROOT"
+        test "$R_PACKAGES_AUTO_RENV_PATHS_SANDBOX" = "$RENV_PATHS_SANDBOX"
+        test "$R_PACKAGES_AUTO_RENV_PATHS_CACHE" = "$RENV_PATHS_CACHE"
+    '
 }
 setupmjr_native_r Rscript "a b"
 check_clean
@@ -82,12 +91,22 @@ R() {
     test "$RENV_PATHS_CACHE" = "$SCRATCH/custom:/readonly"
     test "$RENV_PATHS_ROOT" = /job/root
     test -z "$RENV_PATHS_SANDBOX"
+    test "$R_PACKAGES_AUTO_RENV_PATHS_LIBRARY_ROOT" = "$RENV_PATHS_LIBRARY_ROOT"
+    test -z "${R_PACKAGES_AUTO_RENV_PATHS_ROOT+x}${R_PACKAGES_AUTO_RENV_PATHS_SANDBOX+x}${R_PACKAGES_AUTO_RENV_PATHS_CACHE+x}"
 }
 setupmjr_native_r R
 test ! -e "$SCRATCH/custom:"
 test "$RENV_PATHS_CACHE" = "$SCRATCH/custom:/readonly"
 test "$RENV_PATHS_ROOT" = /job/root
 test -z "${RENV_PATHS_LIBRARY_ROOT+x}"
+# A pre-existing value identical to the automatic path is still explicit.
+export RENV_PATHS_ROOT="$SCRATCH/renv/state"
+. "$HOME/.bashrc.d/hpc-scratch.sh"
+Rscript() {
+    test "$RENV_PATHS_ROOT" = "$SCRATCH/renv/state"
+    test -z "${R_PACKAGES_AUTO_RENV_PATHS_ROOT+x}"
+}
+setupmjr_native_r Rscript
 unset RENV_PATHS_ROOT
 SCRATCH="$SCRATCH/broken"
 . "$HOME/.bashrc.d/hpc-scratch.sh"

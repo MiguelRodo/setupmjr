@@ -154,6 +154,40 @@ chooses the R paths and the project controls restoration. Avoid wrapping
 the launcher in `setupmjr_native_r`. Explicit settings, including older
 shell exports, can override image defaults.
 
+### Passing host defaults to a launcher
+
+The development version of `setupmjr_native_r` marks only the defaults it
+assigns to `RENV_PATHS_ROOT`, `RENV_PATHS_LIBRARY_ROOT`, `RENV_PATHS_SANDBOX`
+and `RENV_PATHS_CACHE`. Each `R_PACKAGES_AUTO_<variable>` holds the original
+value for child processes. Login still sets no R paths. The snippet shipped
+with 0.17.0 has no markers. Upgrading the executable leaves it unchanged.
+Use the explicit migration above only after reviewing both startup files.
+
+For sites that already supply R defaults, add the marker at the original
+assignment. For example, in a site snippet with a validated scratch root:
+
+```sh
+if [ -z "${RENV_PATHS_CACHE+x}" ]; then
+    export RENV_PATHS_CACHE="$SCRATCH/renv/cache"
+    export R_PACKAGES_AUTO_RENV_PATHS_CACHE="$RENV_PATHS_CACHE"
+fi
+```
+
+The same convention applies to site defaults for `R_LIBS` and `R_PROFILE`.
+Never infer an origin from an existing value, even an empty one. Start a
+fresh login after updating old snippets. Re-sourcing cannot identify
+defaults already exported by an older session.
+
+With [launcher support](https://github.com/MiguelRodo/apptainermjr/issues/10),
+only unchanged marked defaults are omitted for images labelled
+`io.github.miguelrodo.r-packages=1`. Changed values, including an empty
+string, survive. To explicitly keep the exact original value, remove its
+marker for that launch:
+
+```bash
+env -u R_PACKAGES_AUTO_RENV_PATHS_CACHE apptainer-run -f image
+```
+
 For an image built with [renv-cache](repo.qmd#repo-devcontainer), use apptainermjr 0.3.0 or later. From a project with the intended lockfile, create a private directory once per compatible image build. Use the same directory for analysis and later jobs.
 
 ```bash

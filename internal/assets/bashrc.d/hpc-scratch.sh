@@ -52,9 +52,23 @@ setupmjr_native_r() (
         printf '%s\n' 'setupmjr: native R needs writable scratch' >&2
         exit 1
     fi
-    export RENV_PATHS_LIBRARY_ROOT="${RENV_PATHS_LIBRARY_ROOT-$_setupmjr_library}"
-    export RENV_PATHS_ROOT="${RENV_PATHS_ROOT-$_setupmjr_root/renv/state}"
-    export RENV_PATHS_SANDBOX="${RENV_PATHS_SANDBOX-$_setupmjr_root/renv/sandbox}"
-    export RENV_PATHS_CACHE="${RENV_PATHS_CACHE-$_setupmjr_root/renv/cache}"
+    # Only defaults assigned here have an origin for child launchers.
+    if [ -z "${RENV_PATHS_LIBRARY_ROOT+x}" ]; then
+        RENV_PATHS_LIBRARY_ROOT="$_setupmjr_library"
+        export R_PACKAGES_AUTO_RENV_PATHS_LIBRARY_ROOT="$RENV_PATHS_LIBRARY_ROOT"
+    fi
+    if [ -z "${RENV_PATHS_ROOT+x}" ]; then
+        RENV_PATHS_ROOT="$_setupmjr_root/renv/state"
+        export R_PACKAGES_AUTO_RENV_PATHS_ROOT="$RENV_PATHS_ROOT"
+    fi
+    if [ -z "${RENV_PATHS_SANDBOX+x}" ]; then
+        RENV_PATHS_SANDBOX="$_setupmjr_root/renv/sandbox"
+        export R_PACKAGES_AUTO_RENV_PATHS_SANDBOX="$RENV_PATHS_SANDBOX"
+    fi
+    if [ -z "${RENV_PATHS_CACHE+x}" ]; then
+        RENV_PATHS_CACHE="$_setupmjr_root/renv/cache"
+        export R_PACKAGES_AUTO_RENV_PATHS_CACHE="$RENV_PATHS_CACHE"
+    fi
+    export RENV_PATHS_LIBRARY_ROOT RENV_PATHS_ROOT RENV_PATHS_SANDBOX RENV_PATHS_CACHE
     "$@"
 )
