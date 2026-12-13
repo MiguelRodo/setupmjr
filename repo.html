@@ -81,7 +81,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-96e7cdb913fa55cb0816f9e453587b79.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-cb61c712ca1a7fe70a83faed8e4da2d7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -261,7 +261,7 @@ repo action &lt;action-name&gt;</code></pre>
 <section id="repo-action" class="level2">
 <h2 class="anchored" data-anchor-id="repo-action"><code>repo action</code></h2>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> repo action <span class="op">&lt;</span>action-name<span class="op">&gt;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>Workflow examples are owned by <a href="https://github.com/MiguelRodo/actions"><code>MiguelRodo/actions</code></a>. setupmjr resolves its latest published release and installs <code>examples/&lt;action-name&gt;.yml</code> from that exact tag into <code>.github/workflows/</code>.</p>
+<p>Workflow examples are owned by <a href="https://github.com/MiguelRodo/actions"><code>MiguelRodo/actions</code></a>. setupmjr resolves its latest published release and installs <code>examples/&lt;action-name&gt;.yml</code> from the commit behind that tag into <code>.github/workflows/</code>. The generated workflow pins its MiguelRodo action to that same commit and preserves third-party pins.</p>
 <p>As with <code>repo devcontainer</code>, rerunning leaves an identical workflow untouched and refuses conflicting files or symbolic links.</p>
 <p>Use the released example filename without the <code>.yml</code> suffix. setupmjr keeps no embedded workflow copies and does not fall back to mutable <code>actions/main</code>; a missing released example is an error.</p>
 </section>

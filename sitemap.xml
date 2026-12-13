@@ -1,47 +1,47 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://miguelrodo.github.io/setupmjr/projects.html</loc>
-    <lastmod>2026-12-13T07:25:57.363Z</lastmod>
-  </url>
-  <url>
-    <loc>https://miguelrodo.github.io/setupmjr/auth.html</loc>
-    <lastmod>2026-12-13T07:25:57.360Z</lastmod>
-  </url>
-  <url>
-    <loc>https://miguelrodo.github.io/setupmjr/environments.html</loc>
-    <lastmod>2026-12-13T07:25:57.361Z</lastmod>
-  </url>
-  <url>
-    <loc>https://miguelrodo.github.io/setupmjr/hpc.html</loc>
-    <lastmod>2026-12-13T07:25:57.361Z</lastmod>
-  </url>
-  <url>
-    <loc>https://miguelrodo.github.io/setupmjr/install.html</loc>
-    <lastmod>2026-12-13T07:25:57.361Z</lastmod>
-  </url>
-  <url>
-    <loc>https://miguelrodo.github.io/setupmjr/repo.html</loc>
-    <lastmod>2026-12-13T07:25:57.363Z</lastmod>
-  </url>
-  <url>
-    <loc>https://miguelrodo.github.io/setupmjr/shell.html</loc>
-    <lastmod>2026-12-13T07:25:57.363Z</lastmod>
-  </url>
-  <url>
-    <loc>https://miguelrodo.github.io/setupmjr/index.html</loc>
-    <lastmod>2026-12-13T07:25:57.361Z</lastmod>
-  </url>
-  <url>
-    <loc>https://miguelrodo.github.io/setupmjr/agent.html</loc>
-    <lastmod>2026-12-13T07:25:57.360Z</lastmod>
-  </url>
-  <url>
     <loc>https://miguelrodo.github.io/setupmjr/r.html</loc>
-    <lastmod>2026-12-13T07:25:57.363Z</lastmod>
+    <lastmod>2026-12-13T07:40:00.902Z</lastmod>
+  </url>
+  <url>
+    <loc>https://miguelrodo.github.io/setupmjr/projects.html</loc>
+    <lastmod>2026-12-13T07:40:00.902Z</lastmod>
   </url>
   <url>
     <loc>https://miguelrodo.github.io/setupmjr/git.html</loc>
-    <lastmod>2026-12-13T07:25:57.361Z</lastmod>
+    <lastmod>2026-12-13T07:40:00.900Z</lastmod>
+  </url>
+  <url>
+    <loc>https://miguelrodo.github.io/setupmjr/auth.html</loc>
+    <lastmod>2026-12-13T07:40:00.898Z</lastmod>
+  </url>
+  <url>
+    <loc>https://miguelrodo.github.io/setupmjr/install.html</loc>
+    <lastmod>2026-12-13T07:40:00.900Z</lastmod>
+  </url>
+  <url>
+    <loc>https://miguelrodo.github.io/setupmjr/repo.html</loc>
+    <lastmod>2026-12-13T07:40:00.902Z</lastmod>
+  </url>
+  <url>
+    <loc>https://miguelrodo.github.io/setupmjr/shell.html</loc>
+    <lastmod>2026-12-13T07:40:00.902Z</lastmod>
+  </url>
+  <url>
+    <loc>https://miguelrodo.github.io/setupmjr/hpc.html</loc>
+    <lastmod>2026-12-13T07:40:00.900Z</lastmod>
+  </url>
+  <url>
+    <loc>https://miguelrodo.github.io/setupmjr/environments.html</loc>
+    <lastmod>2026-12-13T07:40:00.900Z</lastmod>
+  </url>
+  <url>
+    <loc>https://miguelrodo.github.io/setupmjr/index.html</loc>
+    <lastmod>2026-12-13T07:40:00.900Z</lastmod>
+  </url>
+  <url>
+    <loc>https://miguelrodo.github.io/setupmjr/agent.html</loc>
+    <lastmod>2026-12-13T07:40:00.898Z</lastmod>
   </url>
 </urlset>
