@@ -81,7 +81,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-cb61c712ca1a7fe70a83faed8e4da2d7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-96e7cdb913fa55cb0816f9e453587b79.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -231,7 +231,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<p>The <code>hpc</code> subcommand configures Linux HPC environments.</p>
+<p>The <code>hpc</code> subcommand configures Linux HPC environments. On a cluster without sudo access, <a href="./install.html#linux-macos-user-local-installer">install setupmjr in your home directory</a> first.</p>
 <p>The command-scoped native R helper and explicit migration are available in <a href="https://github.com/MiguelRodo/setupmjr/releases/tag/v0.17.0">setupmjr 0.17.0</a> and later. Earlier scratch defaults are available in <a href="https://github.com/MiguelRodo/setupmjr/releases/tag/v0.13.0">setupmjr 0.13.0</a>. Version 0.12.6 bundles older helpers and uses different scratch defaults. See <a href="./environments.html">the environment guide</a> for the standalone tools.</p>
 <section id="commands" class="level2">
 <h2 class="anchored" data-anchor-id="commands">Commands</h2>
@@ -241,7 +241,6 @@ hpc apptainer
 hpc slurm
 hpc git
 hpc r [--not-arf] [--not-lintr] [--switch-r]</code></pre>
-<p>Install <code>setupmjr</code> using a supported Linux method from <a href="./install.html">Installation</a>, then verify it with <code>setupmjr --version</code>.</p>
 </section>
 <section id="master-setup" class="level2">
 <h2 class="anchored" data-anchor-id="master-setup">Master setup</h2>
