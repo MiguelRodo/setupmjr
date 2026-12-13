@@ -6,6 +6,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"github.com/MiguelRodo/setupmjr/internal/sysutil"
 )
 
 var runExternalCommand = func(name string, args ...string) error {
@@ -49,6 +51,22 @@ func installGhSkill() error {
 }
 
 func installPj() error {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return err
+	}
+	config := os.Getenv("XDG_CONFIG_HOME")
+	if config == "" {
+		config = filepath.Join(home, ".config")
+	}
+	record, err := os.ReadFile(filepath.Join(config, "pj", "install-bin-dir"))
+	if err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	if err := sysutil.CheckInstallPath("pj", strings.TrimSpace(string(record))); err != nil {
+		return err
+	}
+
 	tmpDir, err := os.MkdirTemp("", "setupmjr-pj-*")
 	if err != nil {
 		return fmt.Errorf("create temp dir: %w", err)

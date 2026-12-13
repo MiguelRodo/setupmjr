@@ -32,6 +32,19 @@ The bundle keeps an existing user skill at `~/.agents/skills/github-projects`. T
 
 The `pj` installer follows its `v0` release line. It creates the planning workspace (default `~/planning`), manages sections of the home and workspace `AGENTS.md` files and configures agent instruction links and a Codex rule for `agy`. Set `PJ_WORKSPACE` before installation to choose another workspace. Keep that setting when using `pj`. Installing and signing in to [an agent](agent.qmd) is separate.
 
+## Updating pj and projects
+
+Check `pj --help` and `projects --help` for `self-update` before running the commands below. Older pj releases, including 0.1.6, can interpret the command as a prompt. For an older standalone pj, use the original installer once a compatible release is available. For a clean, checkout-free installation, follow [pj’s verified release instructions](https://github.com/MiguelRodo/pj#standalone-releases-and-updates).
+
+```bash
+pj self-update --check
+projects self-update --check
+```
+
+Omit `--check` to update a standalone copy. Select an exact stable version with `--version X.Y.Z` or restore the previous local copy with `--rollback`. For package-managed copies, use the package manager. [Bulk updates](install.qmd#updating-installed-tools) leave installed skills alone. The separate `pj --update-skill` command refreshes the managed repositories’ skill copies.
+
+If you use the optional scheduler, review the new scripts and binaries and rerun `setupmjr projects schedule` to accept their hashes.
+
 ## Verify without changing a Project
 
 Open a fresh terminal. If a command is missing, check `command -v projects` and `command -v pj`, then add the directories printed during installation to your [shell path](shell.qmd).

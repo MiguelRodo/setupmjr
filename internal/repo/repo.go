@@ -223,6 +223,14 @@ func InstallProjects() error       { return installCLI("MiguelRodo/github-projec
 // Both tools publish the same GoReleaser archives. Only extract the requested
 // executable, and verify the archive against GitHub's release metadata first.
 func installCLI(ownerRepo, name string) error {
+	home, err := sysutil.HomeDir()
+	if err != nil {
+		return err
+	}
+	bin := filepath.Join(home, ".local", "bin")
+	if err := sysutil.CheckInstallPath(name, bin); err != nil {
+		return err
+	}
 	release, err := latestRelease(ownerRepo)
 	if err != nil {
 		return err
@@ -267,11 +275,6 @@ func installCLI(ownerRepo, name string) error {
 	if err != nil {
 		return err
 	}
-	home, err := sysutil.HomeDir()
-	if err != nil {
-		return err
-	}
-	bin := filepath.Join(home, ".local", "bin")
 	if err := os.MkdirAll(bin, 0755); err != nil {
 		return err
 	}

@@ -15,6 +15,8 @@ import (
 )
 
 func TestHandleInstallDispatchesAllTargetsInOrder(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	originalInstallRepos := installRepos
 	originalRunner := runExternalCommand
 	originalStdout := os.Stdout
@@ -99,6 +101,8 @@ func TestHandleInstallDispatchesAllTargetsInOrder(t *testing.T) {
 }
 
 func TestFlagInstallReportsSlowStages(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	oldRunner, oldStdout, oldHeartbeat := runExternalCommand, os.Stdout, installHeartbeat
 	read, write, err := os.Pipe()
 	if err != nil {
@@ -274,5 +278,48 @@ func TestPonytailSkill(t *testing.T) {
 	const prefix = "gh skill install DietrichGebert/ponytail ponytail --agent universal --scope "
 	if !reflect.DeepEqual(calls, []string{prefix + "project --force", prefix + "user --force"}) {
 		t.Fatalf("unexpected calls: %v", calls)
+	}
+}
+
+func TestInstallRejectsOtherCopiesBeforeCloningOrDownloading(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
+	bin := filepath.Join(home, ".local", "bin")
+	managed := filepath.Join(home, "scoop", "shims")
+	for _, dir := range []string{bin, managed} {
+		if err := os.MkdirAll(dir, 0755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+managed)
+	original := runExternalCommand
+	t.Cleanup(func() { runExternalCommand = original })
+	runExternalCommand = func(string, ...string) error { t.Fatal("invoked an external installer"); return nil }
+	for name, flag := range map[string]string{"repos": "--repos", "projects": "--projects-cli", "pj": "--pj"} {
+		if runtime.GOOS == "windows" {
+			name += ".exe"
+		}
+		if err := os.WriteFile(filepath.Join(managed, name), []byte("managed"), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := handleInstall([]string{flag}); err == nil || !strings.Contains(err.Error(), "scoop update") {
+			t.Fatalf("%s: %v", flag, err)
+		}
+		if _, err := os.Stat(filepath.Join(bin, name)); !os.IsNotExist(err) {
+			t.Fatalf("unexpected shadow copy: %s", name)
+		}
+	}
+	// A standalone executable earlier on PATH must not mask a second installation.
+	repos := "repos"
+	if runtime.GOOS == "windows" {
+		repos += ".exe"
+	}
+	if err := os.WriteFile(filepath.Join(bin, repos), []byte("standalone"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := handleInstall([]string{"--repos"}); err == nil || !strings.Contains(err.Error(), "scoop update") {
+		t.Fatal(err)
 	}
 }

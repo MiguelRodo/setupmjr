@@ -59,6 +59,7 @@ func TestReleaseExecutable(t *testing.T) {
 }
 
 func TestInstallCLI(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)
