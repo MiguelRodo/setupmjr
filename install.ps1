@@ -108,8 +108,11 @@ try {
     if ($target -match '[\\/](scoop|apps|shims)[\\/]') {
         throw "Managed directory. Use scoop update $binaryName."
     }
-    foreach ($existing in @(Get-Command "$binaryName.exe" -All -ErrorAction SilentlyContinue)) {
-        if ($existing.Source -ne $target) {
+    if ((Test-Path Env:SETUPMJR_VERSION) -and !$env:SETUPMJR_VERSION) {
+        throw "SETUPMJR_VERSION must be latest or X.Y.Z, not empty."
+    }
+    foreach ($existing in @(Get-Command $binaryName -All -ErrorAction SilentlyContinue)) {
+        if ($existing.CommandType -ne "Application" -or $existing.Source -ne $target) {
             throw "Found $($existing.Source). Use its existing upgrade path, including scoop update for managed installations."
         }
     }
@@ -173,6 +176,9 @@ try {
     }
     if ($release -and $release.immutable) {
         if (Get-Command gh -ErrorAction SilentlyContinue) {
+            $namedAsset = Join-Path $tmpDir $downloadedAsset
+            Move-Item -LiteralPath $tmpFile -Destination $namedAsset
+            $tmpFile = $namedAsset
             gh release verify-asset $tag $tmpFile --repo "github.com/$releaseRepo"
             if ($LASTEXITCODE -ne 0) { throw "Release attestation verification failed." }
         } else {
@@ -182,11 +188,27 @@ try {
     Write-Host "Verified SHA-256 for $downloadedAsset."
 
     New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
-    if (Test-Path -LiteralPath $target) {
-        $existing = Get-Item -LiteralPath $target -Force
-        if ($existing.PSIsContainer -or ($existing.Attributes -band [System.IO.FileAttributes]::ReparsePoint)) {
-            throw "Installation target is a directory or reparse point."
+    New-Item -ItemType Directory -Path $stateDir -Force | Out-Null
+    foreach ($directory in @($InstallDir, $stateDir)) {
+        $parent = Get-Item -LiteralPath $directory -Force
+        while ($parent) {
+            if ($parent.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+                throw "Refusing a linked directory at $($parent.FullName)."
+            }
+            $parent = $parent.Parent
         }
+    }
+    foreach ($file in @($target, $stateFile)) {
+        if (Test-Path -LiteralPath $file) {
+            $existing = Get-Item -LiteralPath $file -Force
+            if ($existing.PSIsContainer -or ($existing.Attributes -band [System.IO.FileAttributes]::ReparsePoint)) {
+                throw "Refusing a directory or reparse point at $file."
+            }
+        }
+    }
+    $backup = Join-Path $InstallDir ".$binaryName-self-update"
+    if (Test-Path -LiteralPath $backup) {
+        throw "Existing update data at $backup. Use self-update or move the backup aside before reinstalling."
     }
     if (Test-Path -LiteralPath $stateFile -PathType Leaf) {
         $previousDir = Get-Content -LiteralPath $stateFile -TotalCount 1
@@ -194,9 +216,33 @@ try {
             Write-Warning "Previous recorded install directory: $previousDir. Its binary was not removed; check Get-Command $binaryName -All."
         }
     }
-    Move-Item -LiteralPath $tmpFile -Destination $target -Force
-    New-Item -ItemType Directory -Path $stateDir -Force | Out-Null
-    Set-Content -LiteralPath $stateFile -Value $InstallDir -Encoding utf8
+    $id = [guid]::NewGuid().ToString()
+    $stage = Join-Path $InstallDir ".$id.new"
+    $old = Join-Path $InstallDir ".$id.old"
+    $record = Join-Path $stateDir ".$id.record"
+    try {
+        Set-Content -LiteralPath $record -Value $InstallDir -Encoding utf8
+        [IO.File]::Copy($tmpFile, $stage)
+        if (Test-Path -LiteralPath $target) {
+            [IO.File]::Replace($stage, $target, $old)
+        } else {
+            [IO.File]::Move($stage, $target)
+        }
+        try {
+            [IO.File]::Move($record, $stateFile, $true)
+        } catch {
+            if (Test-Path -LiteralPath $old) {
+                [IO.File]::Move($old, $target, $true)
+            } else {
+                [IO.File]::Delete($target)
+            }
+            throw
+        }
+        [IO.File]::Delete($old)
+    } finally {
+        [IO.File]::Delete($stage)
+        [IO.File]::Delete($record)
+    }
     Write-Host "Installed $binaryName ($downloadedAsset) to $target" -ForegroundColor Green
 } finally {
     Remove-Item -LiteralPath $tmpDir -Recurse -Force -ErrorAction SilentlyContinue

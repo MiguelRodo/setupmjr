@@ -47,8 +47,23 @@ func updateInstalled(self string, out io.Writer) error {
 			continue
 		}
 		cmd := exec.Command(path, "self-update")
-		cmd.Stdout, cmd.Stderr = out, out
+		var log strings.Builder
+		stream := io.MultiWriter(out, &log)
+		cmd.Stdout, cmd.Stderr = stream, stream
 		if err := cmd.Run(); err != nil {
+			reported := false
+			for _, line := range strings.Split(log.String(), "\n") {
+				if strings.HasPrefix(line, name+" current=") && strings.Contains(line, " outcome=") {
+					reported = true
+					break
+				}
+			}
+			if !reported {
+				if log.Len() > 0 && !strings.HasSuffix(log.String(), "\n") {
+					fmt.Fprintln(out)
+				}
+				fmt.Fprintf(out, "%s current=? target=? method=unknown outcome=failed\n", name)
+			}
 			fmt.Fprintf(out, "%s update failed (%v)\n", name, err)
 			failures = append(failures, fmt.Errorf("%s: %w", name, err))
 		}

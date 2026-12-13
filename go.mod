@@ -9,6 +9,6 @@ require (
 )
 
 require (
-	github.com/MiguelRodo/actions/selfupdate v0.0.0-20261213064009-a5afae7244f2
+	github.com/MiguelRodo/actions/selfupdate v0.0.0-20261213065704-a3dfaa708916
 	golang.org/x/sys v0.44.0 // indirect
 )

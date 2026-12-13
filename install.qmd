@@ -81,7 +81,7 @@ The published Scoop manifest declares `repos` as a dependency.
 
 ### Installer script
 
-For a clean installation in an empty directory, check `Get-Command setupmjr -All` first. Use the existing installation’s upgrade path if present.
+Use PowerShell 7 or newer. For a clean installation in an empty directory, check `Get-Command setupmjr -All` first. Use the existing installation’s upgrade path if present.
 
 ```powershell
 Invoke-WebRequest https://raw.githubusercontent.com/MiguelRodo/setupmjr/main/install.ps1 -OutFile install.ps1
@@ -117,7 +117,7 @@ The default follows GitHub’s latest stable release. It skips equal or older ve
 
 ### Moving an existing installation
 
-For an older standalone copy, back up the current executable before running the reviewed installer with `SETUPMJR_INSTALL_DIR` set to its existing directory and `SETUPMJR_VERSION=latest`. The installer itself does not create an update backup. Confirm the installed version and help before discarding your copy.
+For an older standalone copy, back up the current executable before running the reviewed installer with `SETUPMJR_INSTALL_DIR` set to its existing directory and `SETUPMJR_VERSION=latest`. The installer itself does not create an update backup. If a prior install left a `.setupmjr-self-update` directory, keep it intact. Once no updater is running, move it to a private recovery directory outside the installation directory and retry. Never set `SETUPMJR_VERSION` to an empty string. Omit it or specify `latest` for the latest stable release. Confirm the installed version and help before discarding your copy.
 
 Keep package-managed installations on their native upgrade path. To switch deliberately to standalone releases, record the package version and check that the package manager can restore it first. Review dependent packages before removing the managed copy through its manager. Confirm that no other copy remains on PATH before a clean installation. To reverse the migration, remove the standalone executable and reinstall the original package with its manager.
 
@@ -125,7 +125,7 @@ Keep package-managed installations on their native upgrade path. To switch delib
 
 The updater trusts the GitHub API over HTTPS and verifies the SHA-256 of exactly one uploaded binary for the selected tag, operating system and architecture. This protects against incomplete or mismatched downloads. Releases such as v0.18.0 are mutable and publish no separate signature asset. For immutable releases the installer and updater also run `gh release verify-asset` when GitHub CLI is available. Use an authenticated, current version. If verification fails, installation stops. Without gh, the API digest is the trust boundary. The local backup is checked against its saved digest, so keep the user bin directory private.
 
-Standalone updates require one user-owned copy in `~/.local/bin`, `~/bin` or `~/.bin`. On Unix, the executable and its directory must be writable only by the owner, and the filesystem must support hard links. Resolve duplicate PATH entries that refer to different files first. Use the original installer for custom locations. For managed files use `brew upgrade setupmjr`, `scoop update setupmjr` or the APT upgrade above. Rebuild a root-owned container from reviewed pins. The updater never elevates privileges.
+Standalone updates require one user-owned copy in `~/.local/bin`, `~/bin` or `~/.bin`. On Unix, the executable and its directory must be writable only by the owner, and the filesystem must support hard links. Resolve duplicate PATH entries that refer to different files first. When using `~/.local/bin`, ensure `~/.local` is also owned by you and writable only by you. Use the original installer for custom locations. For managed files use `brew upgrade setupmjr`, `scoop update setupmjr` or the APT upgrade above. Rebuild a root-owned container from reviewed pins. The updater never elevates privileges.
 
 The previous executable is retained in `.setupmjr-self-update` beside the executable for offline rollback. Unix uses atomic replacement. Windows renames the running executable to its backup first and attempts to restore it on replacement failure. If interrupted during that interval, close running copies and restore the saved file to `setupmjr.exe` after verifying its SHA-256 against the suffix of its filename. Inspect a leftover `stage` directory before removing it when no updater is running.
 

@@ -34,4 +34,9 @@ func TestMixedUpdates(t *testing.T) {
 	if strings.Contains(out.String(), "prompt-launched") {
 		t.Fatal(out.String())
 	}
+	tool("pj", `if [ "$1" = --help ]; then echo 'pj self-update'; else printf 'missing helper' >&2; exit 1; fi`)
+	out.Reset()
+	if err := updateInstalled(self, &out); err == nil || !strings.Contains(out.String(), "missing helper\npj current=? target=? method=unknown outcome=failed") || strings.Count(out.String(), "repos current=") != 1 {
+		t.Fatalf("missing or duplicate outcomes: %v\n%s", err, out.String())
+	}
 }

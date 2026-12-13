@@ -78,12 +78,13 @@ func TestInstallCLI(t *testing.T) {
 		}
 		archive := releaseArchive(t, binary)
 		asset := fmt.Sprintf("%s_1.2.3_%s_%s.%s", tool.name, runtime.GOOS, runtime.GOARCH, ext)
+		immutable := false
 		digest := fmt.Sprintf("sha256:%x", sha256.Sum256(archive))
 		netutil.Client = &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
 			var body io.Reader
 			switch r.URL.String() {
 			case "https://api.github.com/repos/MiguelRodo/" + tool.repo + "/releases/latest":
-				body = strings.NewReader(fmt.Sprintf(`{"tag_name":"v1.2.3","assets":[{"name":"%s","digest":"%s"}]}`, asset, digest))
+				body = strings.NewReader(fmt.Sprintf(`{"tag_name":"v1.2.3","immutable":%t,"assets":[{"state":"uploaded","name":"%s","digest":"%s"}]}`, immutable, asset, digest))
 			case "https://github.com/MiguelRodo/" + tool.repo + "/releases/download/v1.2.3/" + asset:
 				body = bytes.NewReader(archive)
 			default:
@@ -92,6 +93,19 @@ func TestInstallCLI(t *testing.T) {
 			return &http.Response{StatusCode: 200, Body: io.NopCloser(body)}, nil
 		})}
 		dest := filepath.Join(home, ".local", "bin", binary)
+		if runtime.GOOS != "windows" {
+			immutable = true
+			if err := os.WriteFile(filepath.Join(os.Getenv("PATH"), "gh"), []byte("#!/bin/sh\nexit 1\n"), 0700); err != nil {
+				t.Fatal(err)
+			}
+			if err := tool.install(); err == nil || !strings.Contains(err.Error(), "attestation") {
+				t.Fatalf("expected failed attestation, got %v", err)
+			}
+			if _, err := os.Stat(dest); !os.IsNotExist(err) {
+				t.Fatal("unverified archive installed")
+			}
+			immutable = false
+		}
 		for range 2 {
 			if err := tool.install(); err != nil {
 				t.Fatal(err)

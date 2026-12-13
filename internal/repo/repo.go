@@ -8,10 +8,12 @@ import (
 	"crypto/sha256"
 	"debug/buildinfo"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"runtime"
@@ -22,8 +24,9 @@ import (
 )
 
 type githubRelease struct {
-	Tag    string `json:"tag_name"`
-	Assets []struct{ Name, Digest string }
+	Tag                          string `json:"tag_name"`
+	Draft, Prerelease, Immutable bool
+	Assets                       []struct{ Name, Digest, State string }
 }
 
 func latestRelease(ownerRepo string) (githubRelease, error) {
@@ -235,7 +238,7 @@ func installCLI(ownerRepo, name string) error {
 	if err != nil {
 		return err
 	}
-	if !regexp.MustCompile(`^v[0-9]+\.[0-9]+\.[0-9]+$`).MatchString(release.Tag) {
+	if release.Draft || release.Prerelease || !regexp.MustCompile(`^v[0-9]+\.[0-9]+\.[0-9]+$`).MatchString(release.Tag) {
 		return fmt.Errorf("invalid release tag %q", release.Tag)
 	}
 	ext, binary := "tar.gz", name
@@ -246,8 +249,10 @@ func installCLI(ownerRepo, name string) error {
 	var digest string
 	for _, asset := range release.Assets {
 		if asset.Name == archive {
+			if digest != "" || asset.State != "uploaded" || asset.Digest == "" {
+				return fmt.Errorf("ambiguous or incomplete release archive %s", archive)
+			}
 			digest = asset.Digest
-			break
 		}
 	}
 	if digest == "" {
@@ -271,12 +276,31 @@ func installCLI(ownerRepo, name string) error {
 	if fmt.Sprintf("sha256:%x", sha256.Sum256(data)) != digest {
 		return fmt.Errorf("SHA-256 mismatch for %s", archive)
 	}
+	if release.Immutable {
+		if gh, err := exec.LookPath("gh"); err == nil {
+			verify := exec.Command(gh, "release", "verify-asset", release.Tag, path, "--repo", "github.com/"+ownerRepo)
+			verify.Stderr = os.Stderr
+			if err := verify.Run(); err != nil {
+				return fmt.Errorf("verify release attestation for %s: %w", archive, err)
+			}
+		} else if !errors.Is(err, exec.ErrNotFound) {
+			return err
+		} else {
+			fmt.Fprintln(os.Stderr, "GitHub CLI unavailable. Verified the release API digest only.")
+		}
+	}
 	exe, err := readExecutable(data, binary)
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(bin, 0755); err != nil {
-		return err
+	for _, folder := range []string{filepath.Dir(bin), bin} {
+		if err := os.Mkdir(folder, 0700); err != nil && !os.IsExist(err) {
+			return err
+		}
+		fi, err := os.Lstat(folder)
+		if err != nil || !fi.IsDir() || (runtime.GOOS != "windows" && fi.Mode().Perm()&0022 != 0) {
+			return fmt.Errorf("refusing unsafe installation directory %s", folder)
+		}
 	}
 	dest := filepath.Join(bin, binary)
 	if info, err := os.Lstat(dest); err == nil {

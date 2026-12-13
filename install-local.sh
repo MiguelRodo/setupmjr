@@ -102,11 +102,18 @@ DOWNLOADED_ASSET=""
 expected_sum=""
 
 # Keep the installer for first installs. A managed command must never be shadowed.
-case "$INSTALL_DIR/" in
-  /usr/*|/bin/*|*/Cellar/*|*/homebrew/*|*/linuxbrew/*)
-    echo 'Error: use a user-local installation directory.' >&2
-    exit 1 ;;
-esac
+check_user_location() {
+  case "$1/" in
+    /usr/*|/bin/*|*/Cellar/*|*/homebrew/*|*/linuxbrew/*)
+      echo 'Error: use a user-local installation directory.' >&2
+      exit 1 ;;
+  esac
+}
+check_user_location "$INSTALL_DIR"
+if [[ ${SETUPMJR_VERSION+x} && -z "$SETUPMJR_VERSION" ]]; then
+  echo 'Error: SETUPMJR_VERSION must be latest or X.Y.Z, not empty.' >&2
+  exit 1
+fi
 while IFS= read -r existing; do
   if [[ "$existing" != "$INSTALL_DIR/$BINARY_NAME" ]]; then
     echo "Error: found $existing. Use its existing upgrade path (brew upgrade or apt-get install --only-upgrade for managed installs)." >&2
@@ -201,6 +208,8 @@ if [[ "$(printf '%s' "$expected_sum" | tr A-F a-f)" != "$actual_sum" ]]; then
 fi
 if [[ "$immutable" == true ]]; then
   if command -v gh >/dev/null; then
+    mv "$TMP_BIN" "$TMP_DIR/$DOWNLOADED_ASSET"
+    TMP_BIN="$TMP_DIR/$DOWNLOADED_ASSET"
     gh release verify-asset "$tag" "$TMP_BIN" --repo "github.com/$RELEASE_REPO"
   else
     echo 'GitHub CLI unavailable. Verified the release API digest only.' >&2
@@ -209,9 +218,28 @@ fi
 echo "Verified SHA-256 for ${DOWNLOADED_ASSET}."
 
 # Only touch the installation after integrity verification succeeds.
-mkdir -p "$INSTALL_DIR"
-if [ -L "${INSTALL_DIR}/${BINARY_NAME}" ] || [ -d "${INSTALL_DIR}/${BINARY_NAME}" ]; then
-  echo 'Error: installation target is a symlink or directory; choose a different location.' >&2
+(umask 077; mkdir -p "$INSTALL_DIR" "$STATE_DIR")
+physical="$(cd -P "$INSTALL_DIR" && pwd -P)"
+check_user_location "$physical"
+directories=("$INSTALL_DIR" "$STATE_DIR")
+if [[ "${INSTALL_DIR%/}" == "$HOME/.local/bin" ]]; then directories+=("$HOME/.local"); fi
+for dir in "${directories[@]}"; do
+  mode="$(stat -c %a "$dir" 2>/dev/null || stat -f %Lp "$dir")"
+  if [[ -L "$dir" || ! -O "$dir" ]] || (( (8#$mode & 0222) != 0200 )); then
+    echo "Error: $dir must be a real directory writable only by its owner. Choose a private directory." >&2
+    exit 1
+  fi
+done
+target="$INSTALL_DIR/$BINARY_NAME"
+for file in "$target" "$STATE_FILE"; do
+  if [[ -L "$file" || ( -e "$file" && ! -f "$file" ) ]]; then
+    echo "Error: refusing unsafe target $file." >&2
+    exit 1
+  fi
+done
+backup="$INSTALL_DIR/.$BINARY_NAME-self-update"
+if [[ -e "$backup" || -L "$backup" ]]; then
+  echo "Error: existing update data at $backup. Use self-update or move the backup aside before reinstalling." >&2
   exit 1
 fi
 if [ -f "$STATE_FILE" ]; then
@@ -222,14 +250,25 @@ if [ -f "$STATE_FILE" ]; then
   fi
 fi
 if [[ ! -s "$TMP_BIN" ]]; then echo 'Empty release binary.' >&2; exit 1; fi
-stage="$(mktemp "$INSTALL_DIR/.setupmjr-install.XXXXXX")"
-trap 'rm -rf "$TMP_DIR"; rm -f "$stage"' EXIT
-cp "$TMP_BIN" "$stage"
-chmod 0755 "$stage"
-mv -f "$stage" "$INSTALL_DIR/$BINARY_NAME"
-
-mkdir -p "$STATE_DIR"
-printf '%s\n' "$INSTALL_DIR" > "$STATE_FILE"
+stage="$(mktemp -d "$INSTALL_DIR/.setupmjr-install.XXXXXX")"
+trap 'rm -rf "$TMP_DIR" "$stage"; if [[ -n "${record:-}" ]]; then rm -f "$record"; fi' EXIT
+record="$(mktemp "$STATE_DIR/.install-dir.XXXXXX")"
+printf '%s\n' "$INSTALL_DIR" > "$record"
+cp "$TMP_BIN" "$stage/new"
+chmod 0755 "$stage/new"
+if [[ -f "$target" ]]; then ln "$target" "$stage/old"; fi
+mv -f "$stage/new" "$target"
+if ! mv -f "$record" "$STATE_FILE"; then
+  if [[ -e "$stage/old" ]]; then
+    if ! mv -f "$stage/old" "$target"; then
+      echo "Error: previous executable retained at $stage/old" >&2
+      trap 'rm -rf "$TMP_DIR"; rm -f "$record"' EXIT
+    fi
+  else
+    rm -f "$target"
+  fi
+  exit 1
+fi
 
 echo
 echo -e "${GREEN}✓ Installed ${BINARY_NAME} (${DOWNLOADED_ASSET}) to ${INSTALL_DIR}/${BINARY_NAME}${NC}"
