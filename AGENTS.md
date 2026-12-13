@@ -83,3 +83,17 @@ Use `.github/workflows/go-version-release.yml` and the canonical reusable action
 - Keep `setupmjr hpc scratch` responsible for shell integration. Scope native R paths to `setupmjr_native_r` and its children. Preserve explicitly empty variables and ordered cache lists. Leave container paths to the image and apptainermjr.
 - Existing managed snippets may support pinned images. Keep migration explicit, check both shells before writing, and preserve user edits, links and unrelated state. Cover these cases with temporary homes and scratch paths in `go test ./internal/hpc`.
 - Update `hpc.qmd` when the helper or migration changes. Check which release includes the behavior before recommending an upgrade.
+
+## Engineering principles
+
+Optimise for operational simplicity, reliability, reproducibility and
+recoverability. Assume capable coding agents will maintain the
+implementation. Additional implementation complexity is acceptable when
+it demonstrably improves these properties or reduces human intervention.
+Prefer the simplest design that achieves those outcomes. Avoid unnecessary
+coupling, dependencies and failure modes. Preserve deliberate safeguards
+unless they are redundant, obsolete or better addressed by a simpler design.
+
+Keep scientific assumptions, statistical methods, data transformations
+and analytical decisions transparent, independently testable and
+understandable to human researchers.
