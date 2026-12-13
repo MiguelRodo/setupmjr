@@ -6,6 +6,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"github.com/MiguelRodo/setupmjr/internal/sysutil"
 )
 
 var runExternalCommand = func(name string, args ...string) error {
@@ -16,25 +18,63 @@ var runExternalCommand = func(name string, args ...string) error {
 	return cmd.Run()
 }
 
+const ponytailGuidance = `## Engineering principles
+
+Optimise for operational simplicity, reliability, reproducibility and
+recoverability. Assume capable coding agents will maintain the
+implementation. Additional implementation complexity is acceptable when
+it demonstrably improves these properties or reduces human intervention.
+Prefer the simplest design that achieves those outcomes. Avoid unnecessary
+coupling, dependencies and failure modes. Preserve deliberate safeguards
+unless they are redundant, obsolete or better addressed by a simpler design.
+
+Keep scientific assumptions, statistical methods, data transformations
+and analytical decisions transparent, independently testable and
+understandable to human researchers.`
+
 func handleSkill(args []string) error {
 	const usage = "Usage: setupmjr skill ponytail [--user]"
 	if len(args) > 0 && (args[0] == "--help" || args[0] == "-h" || args[0] == "help") {
 		fmt.Println(usage)
-		fmt.Println("Install or replace Ponytail in the current repository, or in ~/.agents/skills with --user. Local skill edits are overwritten.")
+		fmt.Println("Install the latest Ponytail with setupmjr engineering principles in the current repository, or in ~/.agents/skills with --user. Local skill edits are overwritten.")
 		return nil
 	}
 	if len(args) == 0 || args[0] != "ponytail" || len(args) > 2 || (len(args) == 2 && args[1] != "--user") {
 		return fmt.Errorf("%s", usage)
 	}
-	scope := "project"
+	scope, root := "project", "."
 	if len(args) == 2 {
 		scope = "user"
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return err
+		}
+		root = home
+	} else if top, err := exec.Command("git", "rev-parse", "--show-toplevel").Output(); err == nil {
+		// gh uses the repository root, or the current directory outside Git.
+		root = strings.TrimRight(string(top), "\r\n")
 	}
 	if err := runExternalCommand("gh", "skill", "install", "DietrichGebert/ponytail", "ponytail",
 		"--agent", "universal", "--scope", scope, "--force"); err != nil {
 		return fmt.Errorf("install ponytail with gh skill install: %w", err)
 	}
-	return nil
+	path := filepath.Join(root, ".agents", "skills", "ponytail", "SKILL.md")
+	info, err := os.Lstat(path)
+	if err != nil {
+		return err
+	}
+	if !info.Mode().IsRegular() {
+		return fmt.Errorf("refusing non-regular file %s", path)
+	}
+	skill, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	if strings.Contains(string(skill), ponytailGuidance) {
+		return nil
+	}
+	skill = append(skill, "\n\n"+ponytailGuidance+"\n"...)
+	return sysutil.WriteFileAtomic(path, skill, info.Mode().Perm())
 }
 
 func installGhSkill() error {
