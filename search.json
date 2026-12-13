@@ -1,33 +1,5 @@
 [
   {
-    "objectID": "r.html",
-    "href": "r.html",
-    "title": "R setup with arf",
-    "section": "",
-    "text": "Use arf as the interactive R console. The production Dev Container includes it. Elsewhere, install R and arf first. Start the console with arf."
-  },
-  {
-    "objectID": "r.html#console-setup",
-    "href": "r.html#console-setup",
-    "title": "R setup with arf",
-    "section": "Console setup",
-    "text": "Console setup\nsetupmjr r\narf config check\narf\nThe command creates an arf configuration when none exists. It leaves existing files, including ~/.radian_profile, alone. It does not install software or change what the R command launches.\nTo disable automatic closing of quotes and brackets in an existing file, set auto_match under the existing [editor] heading. Add the heading only if missing.\n[editor]\nauto_match = false\n\n\n\n\n\n\n\nPlatform\nDefault file\n\n\n\n\nLinux and WSL\n$XDG_CONFIG_HOME/arf/arf.toml, usually ~/.config/arf/arf.toml\n\n\nmacOS\n~/Library/Application Support/arf/arf.toml\n\n\nWindows\n%APPDATA%\\arf\\arf.toml\n\n\n\nAn explicit ARF_CONFIG selects a different file. Check it with arf config check. See arf configuration and editor integration."
-  },
-  {
-    "objectID": "r.html#default-lint-rules",
-    "href": "r.html#default-lint-rules",
-    "title": "R setup with arf",
-    "section": "Default lint rules",
-    "text": "Default lint rules\nStarting with 0.15.0, setupmjr r configures both arf and lintr by default. On 0.13.0 and 0.14.0, including the images pinned to those versions, run setupmjr r --lintr to configure both. Use lintr separately for file diagnostics in an editor, CI or an R session. For team rules, keep a project-specific .lintr with the code.\nsetupmjr r --not-lintr\nsetupmjr r --not-arf\nThe first command configures only arf. The second configures only lint settings. If ~/.lintr is absent, setup writes the following defaults. Existing files are preserved.\nlinters: linters_with_defaults(\n    object_length_linter = NULL,\n    object_name_linter = NULL)\nThese settings disable two object naming checks. Other default rules remain active. With the package installed, run lintr::lint(\"analysis.R\") in arf to check a file."
-  },
-  {
-    "objectID": "r.html#flags-and-hpc",
-    "href": "r.html#flags-and-hpc",
-    "title": "R setup with arf",
-    "section": "Flags and HPC",
-    "text": "Flags and HPC\nsetupmjr hpc r accepts the same options as setupmjr r.\n\n--not-arf skips console setup. The older --not-radian flag is an alias.\n--not-lintr skips home lint settings. The explicit --lintr flag remains supported.\n--switch-r creates scripts/r/switch_r.R if absent and places try(source(\"scripts/r/switch_r.R\")) at the top of the current project’s .Rprofile.\n\nSave your work before calling switch_r(). It clears global objects and loads project files in the same R process."
-  },
-  {
     "objectID": "projects.html",
     "href": "projects.html",
     "title": "GitHub Projects",
@@ -40,6 +12,13 @@
     "title": "GitHub Projects",
     "section": "",
     "text": "Use Bash on Linux, macOS or WSL with Git, GitHub CLI 2.96 or newer and setupmjr 0.14.0 or newer. Check that setupmjr install --help lists install projects. Upgrade if it is missing.\ngh skill install --help\ngh auth status\nIf you need to sign in, run gh auth login --web --scopes project,read:org. To extend an existing interactive login, run gh auth refresh --scopes project,read:org. You still need access to the Project.\nsetupmjr install projects\nThis installs three tools for your account. It leaves the current repository and live GitHub Projects alone. To install only one component, choose its flag below.\n\n\n\nComponent\nWhat it does\nInstall separately\n\n\n\n\nprojects\nValidates local configuration and runs supported issue and Project commands.\nsetupmjr install --projects-cli\n\n\ngithub-projects\nGives agents instructions for working with issues and Projects.\nsetupmjr install --gh-skill\n\n\npj\nLaunches a local coding agent in your planning workspace and helps configure repositories.\nsetupmjr install --pj\n\n\n\nThe CLI comes from the latest stable release of MiguelRodo/github-projects-skill. The installer checks the archive’s SHA-256 digest and puts the executable in ~/.local/bin. The CLI alone also supports native Windows. Use WSL for the Bash launcher and run the Linux setup commands inside WSL.\nThe bundle keeps an existing user skill at ~/.agents/skills/github-projects. The separate --gh-skill flag replaces that copy from main, including local changes. Neither command updates a repository’s own copy.\nThe pj installer follows its v0 release line. It creates the planning workspace (default ~/planning), manages sections of the home and workspace AGENTS.md files and configures agent instruction links and a Codex rule for agy. Set PJ_WORKSPACE before installation to choose another workspace. Keep that setting when using pj. Installing and signing in to an agent is separate."
+  },
+  {
+    "objectID": "projects.html#updating-pj-and-projects",
+    "href": "projects.html#updating-pj-and-projects",
+    "title": "GitHub Projects",
+    "section": "Updating pj and projects",
+    "text": "Updating pj and projects\nCheck pj --help and projects --help for self-update before running the commands below. Older pj releases, including 0.1.6, can interpret the command as a prompt. For an older standalone pj, use the original installer once a compatible release is available. For a clean, checkout-free installation, follow pj’s verified release instructions.\npj self-update --check\nprojects self-update --check\nOmit --check to update a standalone copy. Select an exact stable version with --version X.Y.Z or restore the previous local copy with --rollback. For package-managed copies, use the package manager. Bulk updates leave installed skills alone. The separate pj --update-skill command refreshes the managed repositories’ skill copies.\nIf you use the optional scheduler, review the new scripts and binaries and rerun setupmjr projects schedule to accept their hashes."
   },
   {
     "objectID": "projects.html#verify-without-changing-a-project",
@@ -61,69 +40,6 @@
     "title": "GitHub Projects",
     "section": "Optional hourly queue",
     "text": "Optional hourly queue\nStarting with setupmjr 0.16.0, you can schedule administrative work for the private MiguelRodo/issues dispatcher. Use one scheduler on one computer. The lock prevents overlap on that computer only. The ordinary installation leaves scheduling off.\nRun these commands from the account that will run the task. Use a stable installation path for setupmjr. You need Git, Bash, Python 3 and the three tools installed above. On Windows, run the commands inside your usual WSL distribution.\nsetupmjr install projects\nsetupmjr projects auth\nsetupmjr projects schedule --check\nauth uses the active GitHub CLI login for MiguelRodo. It can open a browser for login or refresh to request project and read:org. If a different user is active, switch accounts deliberately with gh auth switch --hostname github.com --user MiguelRodo. The scheduler uses the standard GitHub CLI credential store. It ignores forwarded token variables and saves no additional credentials.\nIf missing, auth clones the issue store into ~/planning/issues_miguel or $PJ_WORKSPACE/issues_miguel. It checks repository write access and update access to every Project listed in the local dispatcher. The read-only check also compares the local routing files to GitHub and runs upstream queue discovery. Neither command edits issues or Project items.\nTo enable hourly processing, run the following.\nsetupmjr projects schedule\nsetupmjr projects status\n\n\n\n\n\n\n\nPlatform\nScheduler\n\n\n\n\nWSL\nWindows Task Scheduler, pj unattended GitHub Projects, bound to the distribution and user. Sign in to Windows for it to run.\n\n\nLinux\nUser systemd timer setupmjr-projects.timer. A running user manager is required.\n\n\nmacOS\nLogin LaunchAgent io.github.miguelrodo.setupmjr.projects. Sign in to the graphical session.\n\n\n\nScheduling repeats the checks before registering the job. Each run checks access and discovery again, then calls pj -i --repo MiguelRodo/issues --agent never. The upstream queue policy determines which administrative changes can be made. Items needing an agent or review stay queued. Skipped items can be a successful run.\n\nInspect or stop the job\nsetupmjr projects status shows the local scheduler and the last result. Use setupmjr projects unschedule to remove the trigger. It keeps the checkout, tools, GitHub login and private diagnostics. Let an in-progress run finish before moving the schedule to a different machine.\nThe runner lives under ~/.local/share/pj-scheduled. It pins executable paths and checks the contents of pj, projects, gh and the user skill scripts. Review any updates and repeat setupmjr projects schedule to accept them. Setup preserves an existing unmanaged run.sh. To migrate one, stop its schedule first, inspect and archive the script and keep any review marker in place.\n\nRead-only failures stop before the queue runs. Check connectivity, authentication and local changes. For stale routing files, inspect git status in the planning checkout and fast-forward a clean main branch with git pull --ff-only. Repeat the read-only check. Discovery and access checks have a four-minute limit.\nQueue failures leave review-required and a private receipt under log/. The queue has a 20-minute limit. A timeout or missing summary can mean some writes succeeded. Compare the receipt, issue timeline, membership, fields and queue labels with GitHub. Resolve any partial work before archiving the marker outside the runner directory. The next trigger can then run. Keep diagnostic contents private."
-  },
-  {
-    "objectID": "git.html",
-    "href": "git.html",
-    "title": "git",
-    "section": "",
-    "text": "The git subcommand configures Git identity and GitHub authentication."
-  },
-  {
-    "objectID": "git.html#commands",
-    "href": "git.html#commands",
-    "title": "git",
-    "section": "Commands",
-    "text": "Commands\ngit\ngit profile\ngit auth [text|cache|mngr] [--system|--local] [--remove]"
-  },
-  {
-    "objectID": "git.html#default-setup",
-    "href": "git.html#default-setup",
-    "title": "git",
-    "section": "Default setup",
-    "text": "Default setup\nsetupmjr git\nThis fills in missing Git name/email values and then configures GitHub authentication.\nOn a desktop or WSL, setupmjr git auth prefers GitHub CLI. In an interactive terminal, it starts browser login if needed and runs gh auth setup-git --hostname github.com for global Git configuration. Cancelling authorization stops setup. A non-interactive run never opens a browser.\nThe persistent-login check ignores GH_TOKEN, GITHUB_PAT and GITHUB_TOKEN. Codespaces and Dev Containers with forwarded credentials use an environment-backed helper. HPC setup and detected Slurm or PBS sessions use the protected file without browser login. For a cluster login node without scheduler variables, use setupmjr hpc git."
-  },
-  {
-    "objectID": "git.html#github-projects",
-    "href": "git.html#github-projects",
-    "title": "git",
-    "section": "GitHub Projects",
-    "text": "GitHub Projects\nInteractive GitHub CLI login requests the additional project scope. If a stored OAuth login reports its scopes and lacks project, setup asks GitHub CLI to refresh it. When no scopes are reported, check the credential’s permissions yourself. The helper cannot expand a personal access token.\nFor setupmjr 0.12.6, first sign in with gh auth login --hostname github.com --web --git-protocol https --scopes project. For a saved login that needs Projects access, run gh auth refresh --hostname github.com --scopes project. Then run setupmjr git auth. Check gh auth status for the current account, reported scopes and credential storage. GitHub CLI may store a token in its configuration file if a secure credential store is unavailable.\nThe same scope applies to personal and organization Projects. You still need write access to the project, and an organization may require SSO or approval."
-  },
-  {
-    "objectID": "git.html#scope-and-replacement",
-    "href": "git.html#scope-and-replacement",
-    "title": "git",
-    "section": "Scope and replacement",
-    "text": "Scope and replacement\nAuthentication configuration is global by default. Use --system or --local to select another Git config scope:\nsetupmjr git auth --local\nFor HTTPS requests to github.com, Git reads an empty helper entry before the chosen helper. This resets helpers inherited from earlier configuration, including the credential cache and repository-scoped helper supplied by GitHub Codespaces. Other hosts continue using their configured helpers.\nAfter upgrading an existing Codespace, rerun setupmjr git auth to apply the new helper order. To reuse a token already saved in the protected file when the Codespace exports its own token, run:\nenv -u GH_TOKEN -u GITHUB_TOKEN setupmjr git auth text\nCheck access without displaying credentials by running GIT_TERMINAL_PROMPT=0 git ls-remote https://github.com/OWNER/PRIVATE-REPO.git HEAD with a repository the selected account can read.\n--remove clears existing credential helpers in the selected scope before setupmjr configures the requested authentication path:\nsetupmjr git auth --local --remove\nUse one scope flag for clarity. If both --system and --local are supplied, the current CLI selects --system."
-  },
-  {
-    "objectID": "git.html#protected-token-fallback",
-    "href": "git.html#protected-token-fallback",
-    "title": "git",
-    "section": "Protected-token fallback",
-    "text": "Protected-token fallback\nThe text helper uses the first available credential in this order.\n\nGITHUB_PAT;\nGH_TOKEN;\n~/.config/setupmjr/auth/github.token;\nGITHUB_TOKEN;\na token entered at the prompt.\n\nBecause the saved token file takes precedence over GITHUB_TOKEN, rerunning setupmjr git auth text inside a Codespace preserves your saved durable PAT instead of overwriting it with an ephemeral GITHUB_TOKEN.\nThe auth directory is mode 0700 and github.token is mode 0600 on POSIX systems. Git is configured with a host-specific credential helper that reads this file when Git requests a credential; the literal token is not written into Git configuration or shell startup files.\nFor tools that consume GH_TOKEN or GITHUB_PAT, setupmjr places a non-secret managed block in Bash and Zsh login.sh files. The block reads the protected token file when the shell starts and exports both variables if unset.\nsetupmjr git auth text explicitly selects this fallback. The text name remains for backwards compatibility."
-  },
-  {
-    "objectID": "git.html#migration",
-    "href": "git.html#migration",
-    "title": "git",
-    "section": "Migration",
-    "text": "Migration\nCurrent authentication setup removes active legacy GH_TOKEN= and GITHUB_USERNAME= assignments written by older setupmjr versions. It also migrates the short-lived managed block that older versions could place directly in .bashrc or .zshrc into the corresponding login.sh file."
-  },
-  {
-    "objectID": "git.html#consumers",
-    "href": "git.html#consumers",
-    "title": "git",
-    "section": "Consumers",
-    "text": "Consumers\nBoth authentication paths use Git’s standard credential interface. That is the integration boundary for command-line Git, R gitcreds and VS Code Dev Containers’ credential forwarding.\nFor Remote SSH → HPC → Dev Container workflows, configure authentication on the host first. If a container cannot reuse the helper, treat that as a forwarding problem rather than copying a PAT into devcontainer.json, a Dockerfile, an image or a repository file."
-  },
-  {
-    "objectID": "git.html#legacy-explicit-helpers",
-    "href": "git.html#legacy-explicit-helpers",
-    "title": "git",
-    "section": "Legacy explicit helpers",
-    "text": "Legacy explicit helpers\nThese older explicit helpers remain available but are not part of the default authentication path:\nsetupmjr git auth cache\nsetupmjr git auth mngr"
   },
   {
     "objectID": "auth.html",
@@ -182,158 +98,39 @@
     "text": "S3-compatible storage (--s3)\nsetupmjr auth --s3 --profile hf\nsetupmjr auth --s3 --profile cloudflare\nTo use credentials already supplied under different environment variable names, select both names explicitly. The destination is still the named AWS profile.\nsetupmjr auth --s3 --profile research \\\n  --access-key-env LAB_ACCESS_ID \\\n  --secret-key-env LAB_SECRET_KEY \\\n  --session-token-env LAB_SESSION\nOmit --session-token-env for long-lived keys. Custom inputs read only the named variables, even in an interactive terminal. A missing value fails before updating the profile. An unrelated AWS_SESSION_TOKEN is ignored. These flags do not create additional token files or exports.\nS3 is opt-in. The profile defaults to default when --profile is omitted; profile names may contain letters, digits, periods, underscores, and hyphens. Interactive mode prompts without echoing the access key ID, secret access key, and optional session token. Non-interactive mode reads AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, and optionally AWS_SESSION_TOKEN. Both access and secret keys are required. Obtain the pair from your S3 provider (for example, generate S3 credentials from a Hugging Face token with bucket permissions).\nThe command updates the selected profile in ~/.aws/credentials (or AWS_SHARED_CREDENTIALS_FILE when set), preserving unrelated profiles and settings. Omit the session token when rotating to long-lived credentials to remove the previous token. The file is replaced with mode 0600 on POSIX systems; on Windows the new file inherits the directory’s access controls, so use a private user directory. Symlink credentials files are not supported; set AWS_SHARED_CREDENTIALS_FILE to the real file if needed.\nNo credentials are written to shell startup files. Use AWS_PROFILE=hf with compatible tools, or aws-profile: hf in a projr S3 remote. Bucket names, regions, and endpoints remain in the consuming tool’s configuration. --suffix applies only to the token services, not S3."
   },
   {
-    "objectID": "install.html",
-    "href": "install.html",
-    "title": "Installation",
+    "objectID": "environments.html",
+    "href": "environments.html",
+    "title": "Choose an environment",
     "section": "",
-    "text": "setupmjr is distributed as a compiled Go CLI. Use the native package path where available, the release installers when you want a user-local binary, or build from source."
+    "text": "Start with the environment where the work will run. Then install only the command-line tools you need. Check setupmjr --version and setupmjr --help first. setupmjr 0.13.0 includes the new Git authentication defaults, arf setup and installers for the optional HPC tools. The standalone utilities also work independently."
   },
   {
-    "objectID": "install.html#ubuntu-debian",
-    "href": "install.html#ubuntu-debian",
-    "title": "Installation",
-    "section": "Ubuntu / Debian",
-    "text": "Ubuntu / Debian\n\nAPT repository\nConfigure the published apt-miguelrodo repository once:\nsudo apt-get install -y curl gpg\ncurl -fsSL https://miguelrodo.github.io/apt-miguelrodo/KEY.gpg \\\n  | sudo gpg --dearmor -o /usr/share/keyrings/apt-miguelrodo.gpg\necho \"deb [signed-by=/usr/share/keyrings/apt-miguelrodo.gpg] https://miguelrodo.github.io/apt-miguelrodo stable main\" \\\n  | sudo tee /etc/apt/sources.list.d/apt-miguelrodo.list &gt;/dev/null\nsudo apt-get update\nsudo apt-get install -y setupmjr\nThe Debian package depends on bash and repos, so APT resolves those dependencies through the repository.\n\n\nUpgrade an existing APT installation\nsudo apt-get update\nsudo apt-get install --only-upgrade setupmjr repos\nsetupmjr --version\nrepos --version\nIf APT reports an unexpected index size during publication, wait for the mirror to finish syncing and run sudo apt-get update again. Keep signature verification enabled.\nStarting with setupmjr 0.13.0, run the HPC installers separately on machines that need them. repos 2.10.0 limits new clones to the selected and default branches. Use repos clone --fetch-all-deferred for scripts that expect later fetches to discover every branch."
+    "objectID": "environments.html#local-r-and-python",
+    "href": "environments.html#local-r-and-python",
+    "title": "Choose an environment",
+    "section": "Local R and Python",
+    "text": "Local R and Python\nOn Linux, macOS or WSL, start R in the project and inspect its active library. Use the Linux tools inside WSL.\nRscript -e 'print(R.version.string); print(.libPaths())'\nFor an existing renv project, check its profile and lockfile before restoring. Use renvvv when you need a provisioning report, cache prewarming or recovery. Keep package updates separate from startup.\nFor a new Python environment with uv installed, run uv venv --seed .venv from the project root. Activate it with . .venv/bin/activate in Bash or Zsh. Existing projects may already specify a Python version and a lockfile."
   },
   {
-    "objectID": "install.html#macos",
-    "href": "install.html#macos",
-    "title": "Installation",
-    "section": "macOS",
-    "text": "macOS\n\nHomebrew\nThe GitHub repository MiguelRodo/homebrew-tap is the Homebrew tap MiguelRodo/tap:\nbrew tap MiguelRodo/tap\nbrew trust MiguelRodo/tap\nbrew install MiguelRodo/tap/setupmjr\nHomebrew 6 requires explicit trust for non-official taps. The setupmjr formula depends on MiguelRodo/tap/repos, so trusting the tap allows Homebrew to resolve that dependency automatically."
+    "objectID": "environments.html#dev-containers-and-codespaces",
+    "href": "environments.html#dev-containers-and-codespaces",
+    "title": "Choose an environment",
+    "section": "Dev Containers and Codespaces",
+    "text": "Dev Containers and Codespaces\nStart a new project with the comp guide. From a project without an existing Dev Container configuration, run\nsetupmjr repo devcontainer\nFor an existing configuration, compare it with the template before making changes. The production image comes from devcontainers/main. It includes renv-cache. The R 4.0.0 image is for compatibility testing.\nOpen a terminal in the rebuilt container and run this from the project root.\nRscript -e 'p &lt;- renv::paths$lockfile(project = getwd()); print(p); stopifnot(file.exists(p))' &&\n  renv-cache-restore --restore\nThe check prevents a missing lockfile from looking like a successful restore. Keep the project activation files and private writable storage at /renv/runtime. Leave the baked cache at /renv/cache visible."
   },
   {
-    "objectID": "install.html#linux-macos-user-local-installer",
-    "href": "install.html#linux-macos-user-local-installer",
-    "title": "Installation",
-    "section": "Linux / macOS user-local installer",
-    "text": "Linux / macOS user-local installer\nFor a no-sudo release installation on Linux or macOS:\ngit clone https://github.com/MiguelRodo/setupmjr.git\ncd setupmjr\nbash install-local.sh\nThe installer selects the first existing, writable conventional user binary directory on PATH: ~/.local/bin, ~/bin or ~/.bin. It ignores unrelated directories, including editor extension and language-runtime directories. If none of these conventional locations is usable, it creates or uses ~/.local/bin and prints a PATH instruction if necessary. Set SETUPMJR_INSTALL_DIR=/absolute/path before running it to deliberately install elsewhere. If an older installer recorded another location, the new installer warns but does not remove that binary; check type -a setupmjr and move or remove the old copy yourself if appropriate. Put the chosen directory ahead of older copies on PATH. If repos is missing, the installed binary runs setupmjr install --repos.\nThe installer requires curl, sha256sum or shasum, and (for GitHub release metadata) jq or python3. It resolves the latest release once via the GitHub API, downloads the exact asset from that release tag, and verifies the GitHub-published SHA-256 asset digest before writing or executing the binary. Missing or invalid digests and mismatches fail closed; an existing binary is not replaced. Explicit SETUPMJR_DOWNLOAD_BASE_URL mirrors must provide a checksums.txt containing one exact-name SHA-256 entry per binary. This override should point to a fixed release, not a mutable latest alias. Hash verification checks integrity against GitHub/mirror metadata, not an independent publisher signature.\nThe installer supports both amd64 and arm64 release binaries.\nTo uninstall an installation recorded by this installer:\nbash uninstall-local.sh"
+    "objectID": "environments.html#linux-clusters",
+    "href": "environments.html#linux-clusters",
+    "title": "Choose an environment",
+    "section": "Linux clusters",
+    "text": "Linux clusters\nHPC setup configures a login node. Batch jobs may skip interactive shell startup. Set paths and load the required environment explicitly in the job. Check your site’s rules for bind mounts and executable scratch storage.\n\n\n\nTask\nTool\n\n\n\n\nLocate a project SIF, run a command or use private renv storage\napptainermjr\n\n\nSubmit a job, inspect the queue or recover a submission log\nslurmmjr\n\n\n\nThe standalone releases also provide the familiar apptainer-* and slurm-* names. Review existing scripts before replacing them."
   },
   {
-    "objectID": "install.html#windows",
-    "href": "install.html#windows",
-    "title": "Installation",
-    "section": "Windows",
-    "text": "Windows\n\nScoop\nscoop bucket add MiguelRodo https://github.com/MiguelRodo/scoop-bucket\nscoop install setupmjr\nThe published Scoop manifest declares repos as a dependency.\n\n\nInstaller script\nAlternatively:\ngit clone https://github.com/MiguelRodo/setupmjr.git\ncd setupmjr\n.\\install.ps1\nThe script selects the first existing, writable conventional user binary directory on Path: $HOME\\.local\\bin, $HOME\\bin or $HOME\\.bin, falling back to $HOME\\.local\\bin if none is usable. Pass -InstallDir C:\\path\\to\\bin or set SETUPMJR_INSTALL_DIR to deliberately install elsewhere. It does not choose arbitrary writable Path entries. Old recorded copies are left untouched with a warning; check Get-Command setupmjr -All and place the intended directory first on your user Path.\nAs on Linux/macOS, the script resolves one GitHub release and verifies the exact binary against its SHA-256 digest using Get-FileHash; explicit mirrors require checksums.txt. Missing, invalid or mismatched hashes stop installation. If repos is missing, it runs setupmjr install --repos and fails if that dependency installation fails.\nTo uninstall the recorded installation:\n.\\install.ps1 -Uninstall"
-  },
-  {
-    "objectID": "install.html#from-source",
-    "href": "install.html#from-source",
-    "title": "Installation",
-    "section": "From source",
-    "text": "From source\nWith Go installed:\ngo install github.com/MiguelRodo/setupmjr/cmd/setupmjr@latest\nOr build a local clone:\ngit clone https://github.com/MiguelRodo/setupmjr.git\ncd setupmjr\ngo build -o setupmjr ./cmd/setupmjr"
-  },
-  {
-    "objectID": "install.html#coding-agent-clis",
-    "href": "install.html#coding-agent-clis",
-    "title": "Installation",
-    "section": "Coding-agent CLIs",
-    "text": "Coding-agent CLIs\nInstall the terminal applications independently of provider selection:\nsetupmjr install agents\nThis installs Antigravity CLI (agy), Claude Code, Codex and GitHub Copilot in order, skipping each CLI already found on PATH. Each agent gets a completion, skip or error result. If an installation fails, the command still attempts the remaining agents and returns an error listing the failures. It does not update already-installed CLIs; ensure their installation directories are on PATH before running it again.\nTo run an individual installer instead:\nsetupmjr install agy\nsetupmjr install claude\nsetupmjr install codex\nsetupmjr install copilot\nThese are subcommands, not combinable flags. They delegate to the same vendors’ supported installers, whether run individually or via agents; they do not sign in, change API credentials, set a model provider, or modify existing agent configuration. Use setupmjr agent --config to inspect configuration.\n\n\n\n\n\n\n\n\nCLI\nLinux, macOS and WSL\nNative Windows\n\n\n\n\nClaude Code\nAnthropic native install.sh via Bash\nwinget install --id Anthropic.ClaudeCode --exact --source winget\n\n\nCodex\nOpenAI native install.sh via sh\nOpenAI native install.ps1 via Windows PowerShell\n\n\nGitHub Copilot\nGitHub’s gh.io/copilot-install script via Bash\nwinget install --id GitHub.Copilot --exact --source winget\n\n\n\nOn Windows, install WinGet before the Claude and Copilot commands if it is absent. On Unix-like hosts, Bash is required for Claude and Copilot; Codex requires sh. No Node.js installation is required for these paths. On WSL, run the Linux setupmjr executable to install Linux CLIs, not the Windows executable.\nFor scripts, setupmjr uses a bounded download into a temporary file and executes it only after a complete download. This avoids partial-download execution, but the scripts are still mutable third-party code without a pinned checksum; review the vendors’ installer sources if that trust model is inappropriate for your environment. Native package managers handle their own validation and elevation prompts. Installers may use the network and request additional system dependencies.\nAfter installation, start a fresh terminal if the CLI was added to your PATH. Run setupmjr agent doctor for read-only installation, local authentication and managed-configuration diagnostics (see agent diagnostics), or check versions individually:\nclaude --version\ncodex --version\ncopilot --version\nThen authenticate using each CLI’s own flow, for example claude, codex login or copilot followed by /login. None of the setupmjr install subcommands handles authentication.\nOfficial references: Claude Code, Codex, GitHub Copilot CLI.\nUpdate installed agents with setupmjr agent update &lt;claude|codex|copilot&gt; or setupmjr agent update --all. See agent updates for supported installation methods, platform details and per-tool results."
-  },
-  {
-    "objectID": "install.html#ponytail",
-    "href": "install.html#ponytail",
-    "title": "Installation",
-    "section": "Ponytail",
-    "text": "Ponytail\nUse GitHub CLI with gh skill install support to install the Ponytail agent skill. Run the same command again to update it.\nsetupmjr skill ponytail         # current repository, .agents/skills/ponytail\nsetupmjr skill ponytail --user  # home directory, ~/.agents/skills/ponytail\nBoth commands replace local edits to the selected skill without prompting. GitHub CLI selects the latest release, falling back to the default branch. setupmjr appends the following guidance to the installed SKILL.md, preserving GitHub CLI source metadata and leaving AGENTS.md unchanged. Rerun setupmjr after a direct gh skill update to restore the guidance.\n## Engineering principles\n\nOptimise for operational simplicity, reliability, reproducibility and\nrecoverability. Assume capable coding agents will maintain the\nimplementation. Additional implementation complexity is acceptable when\nit demonstrably improves these properties or reduces human intervention.\nPrefer the simplest design that achieves those outcomes. Avoid unnecessary\ncoupling, dependencies and failure modes. Preserve deliberate safeguards\nunless they are redundant, obsolete or better addressed by a simpler design.\n\nKeep scientific assumptions, statistical methods, data transformations\nand analytical decisions transparent, independently testable and\nunderstandable to human researchers."
-  },
-  {
-    "objectID": "install.html#managed-components",
-    "href": "install.html#managed-components",
-    "title": "Installation",
-    "section": "Managed components",
-    "text": "Managed components\nThe top-level install command owns installation glue for external tools:\nsetupmjr install --repos\nsetupmjr install projects\nsetupmjr install --projects-cli\nsetupmjr install --pj\nsetupmjr install --gh-skill\nFor setupmjr 0.12.6, use the Apptainer and Slurm installation guides. Check setupmjr --help for the newer flags below.\nOn Linux, setupmjr install --apptainermjr --slurmmjr installs or updates the optional HPC helpers. You can also select just one. Native Apptainer and Slurm are provided separately.\nUse GitHub Projects setup for prerequisites, installation effects and verification. The projects subcommand installs all three components and keeps an existing user skill. Use individual flags to choose which tools to install.\nFlags may be combined. The order is --repos, --projects-cli, --gh-skill, --pj, --apptainermjr, then --slurmmjr. Installation stops at the first failure.\nsetupmjr install --repos --projects-cli\n\n--repos installs the latest released MiguelRodo/repos binary into ~/.local/bin; use repos directly afterwards.\n--projects-cli installs the latest released projects executable into ~/.local/bin. Both CLI installers verify the release archive against its GitHub SHA-256 digest.\n--gh-skill installs or replaces github-projects from MiguelRodo/github-projects-skill for universal agents at user scope from main.\n--pj installs or updates the launcher from MiguelRodo/pj using its floating v0 release line.\n\nUse a subcommand or at least one target flag."
-  },
-  {
-    "objectID": "install.html#release-assets",
-    "href": "install.html#release-assets",
-    "title": "Installation",
-    "section": "Release assets",
-    "text": "Release assets\nGitHub Releases publish Linux, macOS and Windows binaries for amd64 and arm64. Archives are .tar.gz on Linux/macOS and .zip on Windows. Installer scripts use the stable bare-binary names:\nsetupmjr_linux_&lt;arch&gt;\nsetupmjr_darwin_&lt;arch&gt;\nsetupmjr_windows_&lt;arch&gt;.exe"
-  },
-  {
-    "objectID": "install.html#verify-installation",
-    "href": "install.html#verify-installation",
-    "title": "Installation",
-    "section": "Verify installation",
-    "text": "Verify installation\nsetupmjr --version\nsetupmjr --help"
-  },
-  {
-    "objectID": "repo.html",
-    "href": "repo.html",
-    "title": "repo",
-    "section": "",
-    "text": "The repo subcommand configures the current repository. Repository orchestration itself belongs to the standalone repos CLI.\nThe overwrite checks below are new since version 0.12.6. When using an older release, start in an empty directory and compare the generated files before copying them into an existing project."
-  },
-  {
-    "objectID": "repo.html#commands",
-    "href": "repo.html#commands",
-    "title": "repo",
-    "section": "Commands",
-    "text": "Commands\nrepo readme\nrepo devcontainer [--repo &lt;owner/repo&gt;@&lt;branch&gt;] [--build]\nrepo action &lt;action-name&gt;"
-  },
-  {
-    "objectID": "repo.html#repo-readme",
-    "href": "repo.html#repo-readme",
-    "title": "repo",
-    "section": "repo readme",
-    "text": "repo readme\nsetupmjr repo readme\nInteractively scaffold a standard README.md with title, purpose, contacts, links and details sections.\nBlank contacts are omitted. A contact’s name and email share one bullet; name-only and email-only contacts are also supported. If both contacts are blank, the contact section is omitted. The generated file ends with a newline.\nOn POSIX terminals, including Ubuntu/WSL and macOS, interactive input uses line editing sized to the actual terminal, so backspace remains visible across wrapped lines. Arrow-key editing is supported. Terminal settings are restored after completion or cancellation; native Windows keeps its console’s line-input behavior. Piped input also works, including a final nonempty answer without an input newline.\nAn existing README.md is never overwritten. Edit an existing README directly; this generator creates new files only. Cancelled or incomplete input creates no README."
-  },
-  {
-    "objectID": "repo.html#repo-devcontainer",
-    "href": "repo.html#repo-devcontainer",
-    "title": "repo",
-    "section": "repo devcontainer",
-    "text": "repo devcontainer\nsetupmjr repo devcontainer\nsetupmjr repo devcontainer --repo MiguelRodo/comp@main\n\n--repo selects the source repository and branch in &lt;owner/repo&gt;@&lt;branch&gt; form. The default is MiguelRodo/comp@main.\n--build also installs the prebuild-devcontainer.yml workflow example from the latest published MiguelRodo/actions release.\n\nThe command stages the template and any requested workflow together. It accepts only directories and regular files under .devcontainer/. If a destination differs or a path includes a symbolic link, setup stops before copying any files. Identical files and unrelated local files stay untouched. Review and move conflicting files before rerunning.\n\nUsing the R cache\nThe default comp template uses the production R and Bioconductor image with renv-cache. Rebuild the container after changing the image. Check setupmjr --version before using newer flags. Projects without R can select a different template with --repo.\nIn a Dev Container, Codespace or CI job, keep /renv/cache visible and use writable storage at /renv/runtime. For persistence across rebuilds, mount a private volume there with ownership matching the development user. Check the active profile and lock before restoring. The feature can exit successfully when the lock is missing.\nset -e\nRscript -e 'p &lt;- renv::paths$lockfile(project=getwd()); print(p); stopifnot(file.exists(p))'\nrenv-cache-restore --restore\nUse renvvv for deliberate package updates. For offline work, bake the project lock and its exact renv version into the image, restore with networking disabled into a fresh runtime, then start R again and load a compiled dependency. A lockless build alone cannot establish offline readiness. See Apptainer for cluster storage."
-  },
-  {
-    "objectID": "repo.html#repo-action",
-    "href": "repo.html#repo-action",
-    "title": "repo",
-    "section": "repo action",
-    "text": "repo action\nsetupmjr repo action &lt;action-name&gt;\nWorkflow examples are owned by MiguelRodo/actions. setupmjr resolves its latest published release and installs examples/&lt;action-name&gt;.yml from that exact tag into .github/workflows/.\nAs with repo devcontainer, rerunning leaves an identical workflow untouched and refuses conflicting files or symbolic links.\nUse the released example filename without the .yml suffix. setupmjr keeps no embedded workflow copies and does not fall back to mutable actions/main; a missing released example is an error."
-  },
-  {
-    "objectID": "repo.html#repos-cli",
-    "href": "repo.html#repos-cli",
-    "title": "repo",
-    "section": "repos CLI",
-    "text": "repos CLI\nInstall or update the standalone repository-orchestration CLI with:\nsetupmjr install --repos\nThen use repos directly. setupmjr owns its installation glue, not its commands.\nNetwork downloads used by these setup paths have finite timeouts and are staged before replacing final files, so failed or incomplete downloads do not become installed artefacts."
-  },
-  {
-    "objectID": "shell.html",
-    "href": "shell.html",
-    "title": "shell",
-    "section": "",
-    "text": "The shell subcommand configures Bash or Zsh startup files. setupmjr bash is shorthand for setupmjr shell bash."
-  },
-  {
-    "objectID": "shell.html#commands",
-    "href": "shell.html#commands",
-    "title": "shell",
-    "section": "Commands",
-    "text": "Commands\nshell &lt;shell&gt; rc.d\nshell &lt;shell&gt; path\nshell &lt;shell&gt; login [--not-profile]\n\nbash rc.d\nbash path\nbash login [--not-profile]"
-  },
-  {
-    "objectID": "shell.html#rc.d",
-    "href": "shell.html#rc.d",
-    "title": "shell",
-    "section": "rc.d",
-    "text": "rc.d\nsetupmjr shell bash rc.d\nsetupmjr shell zsh rc.d\nThis creates ~/.&lt;shell&gt;rc.d and configures ~/.&lt;shell&gt;rc to load readable regular files from that directory. The login and interactive loaders share a guard so each shell loads its snippets once. Start a fresh shell to pick up changes. For batch jobs, source the specific snippet you need explicitly.\nRerunning setup upgrades the exact startup loops written by older releases and leaves custom loaders in place. Setup refuses symlinks at the startup files and the rc.d directory it manages."
-  },
-  {
-    "objectID": "shell.html#path",
-    "href": "shell.html#path",
-    "title": "shell",
-    "section": "path",
-    "text": "path\nsetupmjr shell bash path\nsetupmjr shell zsh path\nThis first ensures the shell’s rc.d directory is wired in, then installs path-executables.sh there so ~/bin and ~/.local/bin are available on PATH without duplicating entries. Setup refuses to overwrite local edits to this snippet."
-  },
-  {
-    "objectID": "shell.html#login",
-    "href": "shell.html#login",
-    "title": "shell",
-    "section": "login",
-    "text": "login\nsetupmjr shell bash login\nsetupmjr shell zsh login\nThis installs login.sh in the shell’s rc.d directory and configures the corresponding login profile to source the directory. Setup preserves existing login.sh files, including authentication blocks.\nFor Bash, setup uses the first existing file among ~/.bash_profile, ~/.bash_login and ~/.profile, creating ~/.profile if needed. Zsh uses ~/.zprofile. When other shells such as dash also read ~/.profile, keep your ~/.bashrc.d snippets POSIX-compatible.\nUse --not-profile when you want the login.sh file but do not want setupmjr to modify the login profile.\nsetupmjr shell bash login --not-profile"
+    "objectID": "environments.html#credentials-and-copilot",
+    "href": "environments.html#credentials-and-copilot",
+    "title": "Choose an environment",
+    "section": "Credentials and Copilot",
+    "text": "Credentials and Copilot\nUse authmjr for custom credential names and S3 profiles. For example, authmjr --token AZURE_CLIENT_SECRET saves that exact name. Skip this step for temporary credentials supplied by a platform. Never pass the secret value as a command argument.\nUse agentmjr to select the provider for copilot in Bash or Zsh. Check type copilot and agentmjr doctor before launching. The checks inspect local configuration without contacting an inference service."
   },
   {
     "objectID": "hpc.html",
@@ -399,39 +196,165 @@
     "text": "R\nsetupmjr hpc r\nThis delegates to the normal R setup and accepts the same flags:\nsetupmjr hpc r --not-lintr\nsetupmjr hpc r --switch-r\nSee R setup for the flag behaviour."
   },
   {
-    "objectID": "environments.html",
-    "href": "environments.html",
-    "title": "Choose an environment",
+    "objectID": "install.html",
+    "href": "install.html",
+    "title": "Installation",
     "section": "",
-    "text": "Start with the environment where the work will run. Then install only the command-line tools you need. Check setupmjr --version and setupmjr --help first. setupmjr 0.13.0 includes the new Git authentication defaults, arf setup and installers for the optional HPC tools. The standalone utilities also work independently."
+    "text": "setupmjr is distributed as a compiled Go CLI. Use the native package path where available, the release installers when you want a user-local binary, or build from source."
   },
   {
-    "objectID": "environments.html#local-r-and-python",
-    "href": "environments.html#local-r-and-python",
-    "title": "Choose an environment",
-    "section": "Local R and Python",
-    "text": "Local R and Python\nOn Linux, macOS or WSL, start R in the project and inspect its active library. Use the Linux tools inside WSL.\nRscript -e 'print(R.version.string); print(.libPaths())'\nFor an existing renv project, check its profile and lockfile before restoring. Use renvvv when you need a provisioning report, cache prewarming or recovery. Keep package updates separate from startup.\nFor a new Python environment with uv installed, run uv venv --seed .venv from the project root. Activate it with . .venv/bin/activate in Bash or Zsh. Existing projects may already specify a Python version and a lockfile."
+    "objectID": "install.html#ubuntu-debian",
+    "href": "install.html#ubuntu-debian",
+    "title": "Installation",
+    "section": "Ubuntu / Debian",
+    "text": "Ubuntu / Debian\n\nAPT repository\nConfigure the published apt-miguelrodo repository once:\nsudo apt-get install -y curl gpg\ncurl -fsSL https://miguelrodo.github.io/apt-miguelrodo/KEY.gpg \\\n  | sudo gpg --dearmor -o /usr/share/keyrings/apt-miguelrodo.gpg\necho \"deb [signed-by=/usr/share/keyrings/apt-miguelrodo.gpg] https://miguelrodo.github.io/apt-miguelrodo stable main\" \\\n  | sudo tee /etc/apt/sources.list.d/apt-miguelrodo.list &gt;/dev/null\nsudo apt-get update\nsudo apt-get install -y setupmjr\nThe Debian package depends on bash and repos, so APT resolves those dependencies through the repository.\n\n\nUpgrade an existing APT installation\nsudo apt-get update\nsudo apt-get install --only-upgrade setupmjr repos\nsetupmjr --version\nrepos --version\nIf APT reports an unexpected index size during publication, wait for the mirror to finish syncing and run sudo apt-get update again. Keep signature verification enabled.\nStarting with setupmjr 0.13.0, run the HPC installers separately on machines that need them. repos 2.10.0 limits new clones to the selected and default branches. Use repos clone --fetch-all-deferred for scripts that expect later fetches to discover every branch."
   },
   {
-    "objectID": "environments.html#dev-containers-and-codespaces",
-    "href": "environments.html#dev-containers-and-codespaces",
-    "title": "Choose an environment",
-    "section": "Dev Containers and Codespaces",
-    "text": "Dev Containers and Codespaces\nStart a new project with the comp guide. From a project without an existing Dev Container configuration, run\nsetupmjr repo devcontainer\nFor an existing configuration, compare it with the template before making changes. The production image comes from devcontainers/main. It includes renv-cache. The R 4.0.0 image is for compatibility testing.\nOpen a terminal in the rebuilt container and run this from the project root.\nRscript -e 'p &lt;- renv::paths$lockfile(project = getwd()); print(p); stopifnot(file.exists(p))' &&\n  renv-cache-restore --restore\nThe check prevents a missing lockfile from looking like a successful restore. Keep the project activation files and private writable storage at /renv/runtime. Leave the baked cache at /renv/cache visible."
+    "objectID": "install.html#macos",
+    "href": "install.html#macos",
+    "title": "Installation",
+    "section": "macOS",
+    "text": "macOS\n\nHomebrew\nThe GitHub repository MiguelRodo/homebrew-tap is the Homebrew tap MiguelRodo/tap:\nbrew tap MiguelRodo/tap\nbrew trust MiguelRodo/tap\nbrew install MiguelRodo/tap/setupmjr\nHomebrew 6 requires explicit trust for non-official taps. The setupmjr formula depends on MiguelRodo/tap/repos, so trusting the tap allows Homebrew to resolve that dependency automatically."
   },
   {
-    "objectID": "environments.html#linux-clusters",
-    "href": "environments.html#linux-clusters",
-    "title": "Choose an environment",
-    "section": "Linux clusters",
-    "text": "Linux clusters\nHPC setup configures a login node. Batch jobs may skip interactive shell startup. Set paths and load the required environment explicitly in the job. Check your site’s rules for bind mounts and executable scratch storage.\n\n\n\nTask\nTool\n\n\n\n\nLocate a project SIF, run a command or use private renv storage\napptainermjr\n\n\nSubmit a job, inspect the queue or recover a submission log\nslurmmjr\n\n\n\nThe standalone releases also provide the familiar apptainer-* and slurm-* names. Review existing scripts before replacing them."
+    "objectID": "install.html#linux-macos-user-local-installer",
+    "href": "install.html#linux-macos-user-local-installer",
+    "title": "Installation",
+    "section": "Linux / macOS user-local installer",
+    "text": "Linux / macOS user-local installer\nFor a clean user-local installation on Linux (including HPC) or macOS, use an empty working directory. Check type -a setupmjr first and use the existing installation’s upgrade path if present.\ncurl -fsSL https://raw.githubusercontent.com/MiguelRodo/setupmjr/main/install-local.sh -o install-local.sh\n# Review the script first. Set SETUPMJR_VERSION=0.18.0 for that exact release.\nSETUPMJR_VERSION=latest bash install-local.sh\nThe installer selects the first existing, writable conventional user binary directory on PATH: ~/.local/bin, ~/bin or ~/.bin. It ignores unrelated directories, including editor extension and language-runtime directories. If none of these conventional locations is usable, it creates or uses ~/.local/bin and prints a PATH instruction if necessary. Set SETUPMJR_INSTALL_DIR=/absolute/path before running it to deliberately install elsewhere. The installer refuses to shadow a different executable on PATH. It warns about a previous recorded location outside PATH and leaves it untouched. If repos is missing, the installed binary runs setupmjr install --repos.\nThe installer requires curl, sha256sum or shasum, and (for GitHub release metadata) jq or python3. It resolves the requested stable release once via the GitHub API, downloads the exact asset from that release tag, and verifies the GitHub-published SHA-256 asset digest before writing or executing the binary. Missing or invalid digests and mismatches fail closed; an existing binary is not replaced. Explicit SETUPMJR_DOWNLOAD_BASE_URL mirrors must provide a checksums.txt containing one exact-name SHA-256 entry per binary. This override should point to a fixed release, not a mutable latest alias. Hash verification checks integrity against GitHub/mirror metadata, not an independent publisher signature.\nThe installer supports both amd64 and arm64 release binaries.\nTo uninstall a standalone copy, inspect ${XDG_STATE_HOME:-$HOME/.local/state}/setupmjr/install-dir and confirm which executable it identifies with type -a setupmjr. Remove only the verified standalone executable and its install record. Keep the adjacent .setupmjr-self-update backup until you no longer need it."
   },
   {
-    "objectID": "environments.html#credentials-and-copilot",
-    "href": "environments.html#credentials-and-copilot",
-    "title": "Choose an environment",
-    "section": "Credentials and Copilot",
-    "text": "Credentials and Copilot\nUse authmjr for custom credential names and S3 profiles. For example, authmjr --token AZURE_CLIENT_SECRET saves that exact name. Skip this step for temporary credentials supplied by a platform. Never pass the secret value as a command argument.\nUse agentmjr to select the provider for copilot in Bash or Zsh. Check type copilot and agentmjr doctor before launching. The checks inspect local configuration without contacting an inference service."
+    "objectID": "install.html#windows",
+    "href": "install.html#windows",
+    "title": "Installation",
+    "section": "Windows",
+    "text": "Windows\n\nScoop\nscoop bucket add MiguelRodo https://github.com/MiguelRodo/scoop-bucket\nscoop install setupmjr\nThe published Scoop manifest declares repos as a dependency.\n\n\nInstaller script\nUse PowerShell 7 or newer. For a clean installation in an empty directory, check Get-Command setupmjr -All first. Use the existing installation’s upgrade path if present.\nInvoke-WebRequest https://raw.githubusercontent.com/MiguelRodo/setupmjr/main/install.ps1 -OutFile install.ps1\n# Review first. Use \"0.18.0\" to select that exact release.\n$env:SETUPMJR_VERSION = \"latest\"\n.\\install.ps1\nRemove-Item Env:SETUPMJR_VERSION\nThe script selects the first existing, writable conventional user binary directory on Path: $HOME\\.local\\bin, $HOME\\bin or $HOME\\.bin, falling back to $HOME\\.local\\bin if none is usable. Pass -InstallDir C:\\path\\to\\bin or set SETUPMJR_INSTALL_DIR to deliberately install elsewhere. It does not choose arbitrary writable Path entries. The script refuses to shadow another executable on Path. An older recorded copy outside Path is left untouched with a warning.\nAs on Linux/macOS, the script resolves one GitHub release and verifies the exact binary against its SHA-256 digest using Get-FileHash; explicit mirrors require checksums.txt. Missing, invalid or mismatched hashes stop installation. If repos is missing, it runs setupmjr install --repos and fails if that dependency installation fails.\nTo uninstall the recorded installation:\n.\\install.ps1 -Uninstall"
+  },
+  {
+    "objectID": "install.html#updates-and-rollback",
+    "href": "install.html#updates-and-rollback",
+    "title": "Installation",
+    "section": "Updates and rollback",
+    "text": "Updates and rollback\nRun setupmjr --version and setupmjr --help first. These commands require a stable release with self-update. Version 0.18.0 predates the command. A source build reporting dev cannot self-update.\n\n\n\n\n\n\n\nGoal\nCommand\n\n\n\n\nCheck the latest stable release without writing files or downloading a binary\nsetupmjr self-update --check\n\n\nUpgrade if a newer stable release exists\nsetupmjr self-update\n\n\nSelect a stable version, replacing X.Y.Z with three numbers\nsetupmjr self-update --version X.Y.Z\n\n\nRestore the previous verified local backup offline\nsetupmjr self-update --rollback\n\n\nUpdate installed utilities\nsetupmjr update --all\n\n\n\nThe default follows GitHub’s latest stable release. It skips equal or older versions and rejects drafts and prereleases. Only an explicit version or rollback can downgrade. Selecting a release that predates self-update removes the rollback command with it.\n\nMoving an existing installation\nFor an older standalone copy, back up the current executable before running the reviewed installer with SETUPMJR_INSTALL_DIR set to its existing directory and SETUPMJR_VERSION=latest. The installer itself does not create an update backup. If a prior install left a .setupmjr-self-update directory, keep it intact. Once no updater is running, move it to a private recovery directory outside the installation directory and retry. Never set SETUPMJR_VERSION to an empty string. Omit it or specify latest for the latest stable release. Confirm the installed version and help before discarding your copy.\nKeep package-managed installations on their native upgrade path. To switch deliberately to standalone releases, record the package version and check that the package manager can restore it first. Review dependent packages before removing the managed copy through its manager. Confirm that no other copy remains on PATH before a clean installation. To reverse the migration, remove the standalone executable and reinstall the original package with its manager.\n\n\nVerification and recovery\nThe updater trusts the GitHub API over HTTPS and verifies the SHA-256 of exactly one uploaded binary for the selected tag, operating system and architecture. This protects against incomplete or mismatched downloads. Releases such as v0.18.0 are mutable and publish no separate signature asset. For immutable releases the installer and updater also run gh release verify-asset when GitHub CLI is available. Use an authenticated, current version. If verification fails, installation stops. Without gh, the API digest is the trust boundary. The local backup is checked against its saved digest, so keep the user bin directory private.\nStandalone updates require one user-owned copy in ~/.local/bin, ~/bin or ~/.bin. On Unix, the executable and its directory must be writable only by the owner, and the filesystem must support hard links. Resolve duplicate PATH entries that refer to different files first. When using ~/.local/bin, ensure ~/.local is also owned by you and writable only by you. Use the original installer for custom locations. For managed files use brew upgrade setupmjr, scoop update setupmjr or the APT upgrade above. Rebuild a root-owned container from reviewed pins. The updater never elevates privileges.\nThe previous executable is retained in .setupmjr-self-update beside the executable for offline rollback. Unix uses atomic replacement. Windows renames the running executable to its backup first and attempts to restore it on replacement failure. If interrupted during that interval, close running copies and restore the saved file to setupmjr.exe after verifying its SHA-256 against the suffix of its filename. Inspect a leftover stage directory before removing it when no updater is running.\n\n\nUpdating installed tools\nsetupmjr update --all delegates to installed versions of repos, pj, projects and finally setupmjr. It skips absent commands and continues after failures. It reports the current and target versions where known, installation method and outcome. Unsupported older versions, managed installs and other failures produce a nonzero result. Successful updates stay in place. Review the results and retry affected tools individually. The agent updater remains setupmjr agent update --all."
+  },
+  {
+    "objectID": "install.html#from-source",
+    "href": "install.html#from-source",
+    "title": "Installation",
+    "section": "From source",
+    "text": "From source\nWith Go installed:\ngo install github.com/MiguelRodo/setupmjr/cmd/setupmjr@latest\nOr build a local clone:\ngit clone https://github.com/MiguelRodo/setupmjr.git\ncd setupmjr\ngo build -o setupmjr ./cmd/setupmjr"
+  },
+  {
+    "objectID": "install.html#coding-agent-clis",
+    "href": "install.html#coding-agent-clis",
+    "title": "Installation",
+    "section": "Coding-agent CLIs",
+    "text": "Coding-agent CLIs\nInstall the terminal applications independently of provider selection:\nsetupmjr install agents\nThis installs Antigravity CLI (agy), Claude Code, Codex and GitHub Copilot in order, skipping each CLI already found on PATH. Each agent gets a completion, skip or error result. If an installation fails, the command still attempts the remaining agents and returns an error listing the failures. It does not update already-installed CLIs; ensure their installation directories are on PATH before running it again.\nTo run an individual installer instead:\nsetupmjr install agy\nsetupmjr install claude\nsetupmjr install codex\nsetupmjr install copilot\nThese are subcommands, not combinable flags. They delegate to the same vendors’ supported installers, whether run individually or via agents; they do not sign in, change API credentials, set a model provider, or modify existing agent configuration. Use setupmjr agent --config to inspect configuration.\n\n\n\n\n\n\n\n\nCLI\nLinux, macOS and WSL\nNative Windows\n\n\n\n\nClaude Code\nAnthropic native install.sh via Bash\nwinget install --id Anthropic.ClaudeCode --exact --source winget\n\n\nCodex\nOpenAI native install.sh via sh\nOpenAI native install.ps1 via Windows PowerShell\n\n\nGitHub Copilot\nGitHub’s gh.io/copilot-install script via Bash\nwinget install --id GitHub.Copilot --exact --source winget\n\n\n\nOn Windows, install WinGet before the Claude and Copilot commands if it is absent. On Unix-like hosts, Bash is required for Claude and Copilot; Codex requires sh. No Node.js installation is required for these paths. On WSL, run the Linux setupmjr executable to install Linux CLIs, not the Windows executable.\nFor scripts, setupmjr uses a bounded download into a temporary file and executes it only after a complete download. This avoids partial-download execution, but the scripts are still mutable third-party code without a pinned checksum; review the vendors’ installer sources if that trust model is inappropriate for your environment. Native package managers handle their own validation and elevation prompts. Installers may use the network and request additional system dependencies.\nAfter installation, start a fresh terminal if the CLI was added to your PATH. Run setupmjr agent doctor for read-only installation, local authentication and managed-configuration diagnostics (see agent diagnostics), or check versions individually:\nclaude --version\ncodex --version\ncopilot --version\nThen authenticate using each CLI’s own flow, for example claude, codex login or copilot followed by /login. None of the setupmjr install subcommands handles authentication.\nOfficial references: Claude Code, Codex, GitHub Copilot CLI.\nUpdate installed agents with setupmjr agent update &lt;claude|codex|copilot&gt; or setupmjr agent update --all. See agent updates for supported installation methods, platform details and per-tool results."
+  },
+  {
+    "objectID": "install.html#ponytail",
+    "href": "install.html#ponytail",
+    "title": "Installation",
+    "section": "Ponytail",
+    "text": "Ponytail\nUse GitHub CLI with gh skill install support to install the Ponytail agent skill. Run the same command again to update it.\nsetupmjr skill ponytail         # current repository, .agents/skills/ponytail\nsetupmjr skill ponytail --user  # home directory, ~/.agents/skills/ponytail\nBoth commands replace local edits to the selected skill without prompting. GitHub CLI selects the latest release, falling back to the default branch. setupmjr appends the following guidance to the installed SKILL.md, preserving GitHub CLI source metadata and leaving AGENTS.md unchanged. Rerun setupmjr after a direct gh skill update to restore the guidance.\n## Engineering principles\n\nOptimise for operational simplicity, reliability, reproducibility and\nrecoverability. Assume capable coding agents will maintain the\nimplementation. Additional implementation complexity is acceptable when\nit demonstrably improves these properties or reduces human intervention.\nPrefer the simplest design that achieves those outcomes. Avoid unnecessary\ncoupling, dependencies and failure modes. Preserve deliberate safeguards\nunless they are redundant, obsolete or better addressed by a simpler design.\n\nKeep scientific assumptions, statistical methods, data transformations\nand analytical decisions transparent, independently testable and\nunderstandable to human researchers."
+  },
+  {
+    "objectID": "install.html#managed-components",
+    "href": "install.html#managed-components",
+    "title": "Installation",
+    "section": "Managed components",
+    "text": "Managed components\nUse these options for initial installation. The repos, projects and pj installers stop if they find another copy on PATH outside the expected installation directory. Upgrade a managed copy through its original package manager.\nsetupmjr install --repos\nsetupmjr install projects\nsetupmjr install --projects-cli\nsetupmjr install --pj\nsetupmjr install --gh-skill\nFor setupmjr 0.12.6, use the Apptainer and Slurm installation guides. Check setupmjr --help for the newer flags below.\nOn Linux, setupmjr install --apptainermjr --slurmmjr installs or updates the optional HPC helpers. You can also select just one. Native Apptainer and Slurm are provided separately.\nUse GitHub Projects setup for prerequisites, installation effects and verification. The projects subcommand installs all three components and keeps an existing user skill. Use individual flags to choose which tools to install.\nFlags may be combined. The order is --repos, --projects-cli, --gh-skill, --pj, --apptainermjr, then --slurmmjr. Installation stops at the first failure.\nsetupmjr install --repos --projects-cli\n\n--repos installs the latest released MiguelRodo/repos binary into ~/.local/bin; use repos directly afterwards.\n--projects-cli installs the latest released projects executable into ~/.local/bin. Both CLI installers verify the release archive against its GitHub SHA-256 digest.\n--gh-skill installs or replaces github-projects from MiguelRodo/github-projects-skill for universal agents at user scope from main.\n--pj installs or updates the launcher from MiguelRodo/pj using its floating v0 release line.\n\nUse a subcommand or at least one target flag."
+  },
+  {
+    "objectID": "install.html#release-assets",
+    "href": "install.html#release-assets",
+    "title": "Installation",
+    "section": "Release assets",
+    "text": "Release assets\nGitHub Releases publish Linux, macOS and Windows binaries for amd64 and arm64. Archives are .tar.gz on Linux/macOS and .zip on Windows. Installer scripts use the stable bare-binary names:\nsetupmjr_linux_&lt;arch&gt;\nsetupmjr_darwin_&lt;arch&gt;\nsetupmjr_windows_&lt;arch&gt;.exe"
+  },
+  {
+    "objectID": "install.html#verify-installation",
+    "href": "install.html#verify-installation",
+    "title": "Installation",
+    "section": "Verify installation",
+    "text": "Verify installation\nsetupmjr --version\nsetupmjr --help"
+  },
+  {
+    "objectID": "repo.html",
+    "href": "repo.html",
+    "title": "repo",
+    "section": "",
+    "text": "The repo subcommand configures the current repository. Repository orchestration itself belongs to the standalone repos CLI.\nThe overwrite checks below are new since version 0.12.6. When using an older release, start in an empty directory and compare the generated files before copying them into an existing project."
+  },
+  {
+    "objectID": "repo.html#commands",
+    "href": "repo.html#commands",
+    "title": "repo",
+    "section": "Commands",
+    "text": "Commands\nrepo readme\nrepo devcontainer [--repo &lt;owner/repo&gt;@&lt;branch&gt;] [--build]\nrepo action &lt;action-name&gt;"
+  },
+  {
+    "objectID": "repo.html#repo-readme",
+    "href": "repo.html#repo-readme",
+    "title": "repo",
+    "section": "repo readme",
+    "text": "repo readme\nsetupmjr repo readme\nInteractively scaffold a standard README.md with title, purpose, contacts, links and details sections.\nBlank contacts are omitted. A contact’s name and email share one bullet; name-only and email-only contacts are also supported. If both contacts are blank, the contact section is omitted. The generated file ends with a newline.\nOn POSIX terminals, including Ubuntu/WSL and macOS, interactive input uses line editing sized to the actual terminal, so backspace remains visible across wrapped lines. Arrow-key editing is supported. Terminal settings are restored after completion or cancellation; native Windows keeps its console’s line-input behavior. Piped input also works, including a final nonempty answer without an input newline.\nAn existing README.md is never overwritten. Edit an existing README directly; this generator creates new files only. Cancelled or incomplete input creates no README."
+  },
+  {
+    "objectID": "repo.html#repo-devcontainer",
+    "href": "repo.html#repo-devcontainer",
+    "title": "repo",
+    "section": "repo devcontainer",
+    "text": "repo devcontainer\nsetupmjr repo devcontainer\nsetupmjr repo devcontainer --repo MiguelRodo/comp@main\n\n--repo selects the source repository and branch in &lt;owner/repo&gt;@&lt;branch&gt; form. The default is MiguelRodo/comp@main.\n--build also installs the prebuild-devcontainer.yml workflow example from the latest published MiguelRodo/actions release.\n\nThe command stages the template and any requested workflow together. It accepts only directories and regular files under .devcontainer/. If a destination differs or a path includes a symbolic link, setup stops before copying any files. Identical files and unrelated local files stay untouched. Review and move conflicting files before rerunning.\n\nUsing the R cache\nThe default comp template uses the production R and Bioconductor image with renv-cache. Rebuild the container after changing the image. Check setupmjr --version before using newer flags. Projects without R can select a different template with --repo.\nIn a Dev Container, Codespace or CI job, keep /renv/cache visible and use writable storage at /renv/runtime. For persistence across rebuilds, mount a private volume there with ownership matching the development user. Check the active profile and lock before restoring. The feature can exit successfully when the lock is missing.\nset -e\nRscript -e 'p &lt;- renv::paths$lockfile(project=getwd()); print(p); stopifnot(file.exists(p))'\nrenv-cache-restore --restore\nUse renvvv for deliberate package updates. For offline work, bake the project lock and its exact renv version into the image, restore with networking disabled into a fresh runtime, then start R again and load a compiled dependency. A lockless build alone cannot establish offline readiness. See Apptainer for cluster storage."
+  },
+  {
+    "objectID": "repo.html#repo-action",
+    "href": "repo.html#repo-action",
+    "title": "repo",
+    "section": "repo action",
+    "text": "repo action\nsetupmjr repo action &lt;action-name&gt;\nWorkflow examples are owned by MiguelRodo/actions. setupmjr resolves its latest published release and installs examples/&lt;action-name&gt;.yml from that exact tag into .github/workflows/.\nAs with repo devcontainer, rerunning leaves an identical workflow untouched and refuses conflicting files or symbolic links.\nUse the released example filename without the .yml suffix. setupmjr keeps no embedded workflow copies and does not fall back to mutable actions/main; a missing released example is an error."
+  },
+  {
+    "objectID": "repo.html#repos-cli",
+    "href": "repo.html#repos-cli",
+    "title": "repo",
+    "section": "repos CLI",
+    "text": "repos CLI\nFor a first-time user-local installation of the repository-orchestration CLI, run the following command.\nsetupmjr install --repos\nThen use repos directly. Check repos --help for self-update before using repos self-update --check to inspect a standalone upgrade. Use the original manager for managed copies. See updating installed tools for bulk upgrades.\nNetwork downloads used by these setup paths have finite timeouts and are staged before replacing final files, so failed or incomplete downloads do not become installed artefacts."
+  },
+  {
+    "objectID": "shell.html",
+    "href": "shell.html",
+    "title": "shell",
+    "section": "",
+    "text": "The shell subcommand configures Bash or Zsh startup files. setupmjr bash is shorthand for setupmjr shell bash."
+  },
+  {
+    "objectID": "shell.html#commands",
+    "href": "shell.html#commands",
+    "title": "shell",
+    "section": "Commands",
+    "text": "Commands\nshell &lt;shell&gt; rc.d\nshell &lt;shell&gt; path\nshell &lt;shell&gt; login [--not-profile]\n\nbash rc.d\nbash path\nbash login [--not-profile]"
+  },
+  {
+    "objectID": "shell.html#rc.d",
+    "href": "shell.html#rc.d",
+    "title": "shell",
+    "section": "rc.d",
+    "text": "rc.d\nsetupmjr shell bash rc.d\nsetupmjr shell zsh rc.d\nThis creates ~/.&lt;shell&gt;rc.d and configures ~/.&lt;shell&gt;rc to load readable regular files from that directory. The login and interactive loaders share a guard so each shell loads its snippets once. Start a fresh shell to pick up changes. For batch jobs, source the specific snippet you need explicitly.\nRerunning setup upgrades the exact startup loops written by older releases and leaves custom loaders in place. Setup refuses symlinks at the startup files and the rc.d directory it manages."
+  },
+  {
+    "objectID": "shell.html#path",
+    "href": "shell.html#path",
+    "title": "shell",
+    "section": "path",
+    "text": "path\nsetupmjr shell bash path\nsetupmjr shell zsh path\nThis first ensures the shell’s rc.d directory is wired in, then installs path-executables.sh there so ~/bin and ~/.local/bin are available on PATH without duplicating entries. Setup refuses to overwrite local edits to this snippet."
+  },
+  {
+    "objectID": "shell.html#login",
+    "href": "shell.html#login",
+    "title": "shell",
+    "section": "login",
+    "text": "login\nsetupmjr shell bash login\nsetupmjr shell zsh login\nThis installs login.sh in the shell’s rc.d directory and configures the corresponding login profile to source the directory. Setup preserves existing login.sh files, including authentication blocks.\nFor Bash, setup uses the first existing file among ~/.bash_profile, ~/.bash_login and ~/.profile, creating ~/.profile if needed. Zsh uses ~/.zprofile. When other shells such as dash also read ~/.profile, keep your ~/.bashrc.d snippets POSIX-compatible.\nUse --not-profile when you want the login.sh file but do not want setupmjr to modify the login profile.\nsetupmjr shell bash login --not-profile"
   },
   {
     "objectID": "index.html",
@@ -445,14 +368,14 @@
     "href": "index.html#start-here",
     "title": "setupmjr",
     "section": "Start here",
-    "text": "Start here\nChoose an environment for a local R or Python project, a Dev Container, Codespaces or a Linux cluster. The guide also covers the standalone credential, Copilot, Apptainer and Slurm tools.\nInstall the CLI using a supported package manager, release installer or source build. See Installation for the canonical commands.\nFor authoritative top-level syntax, run:\nsetupmjr --help\nThe agent command also has detailed option help:\nsetupmjr agent --help"
+    "text": "Start here\nChoose an environment for a local R or Python project, a Dev Container, Codespaces or a Linux cluster. The guide also covers the standalone credential, Copilot, Apptainer and Slurm tools.\nInstall setupmjr through APT, Homebrew, Scoop or a verified standalone GitHub Release. Standalone installers support amd64 and arm64 on Linux, including HPC, macOS and Windows.\nFor a standalone copy, check setupmjr --help for self-update first. Version 0.18.0 predates this command. Run setupmjr self-update --check for a read-only check or setupmjr self-update to upgrade. See updates and rollback for selecting an exact release, migrating older installations and restoring a previous binary.\nFor authoritative top-level syntax, run:\nsetupmjr --help\nThe agent command also has detailed option help:\nsetupmjr agent --help"
   },
   {
     "objectID": "index.html#command-groups",
     "href": "index.html#command-groups",
     "title": "setupmjr",
     "section": "Command groups",
-    "text": "Command groups\n\n\n\nCommand\nPurpose\n\n\n\n\nsetupmjr hpc\nConfigure Linux HPC shell, Git, scratch, Apptainer, SLURM and R setup.\n\n\nsetupmjr shell\nConfigure Bash or Zsh startup, executable paths and login integration.\n\n\nsetupmjr bash\nShorthand for setupmjr shell bash.\n\n\nsetupmjr r\nConfigure arf and lintr by default. Use --not-lintr to skip lint settings. The project-local switch_r helper is optional.\n\n\nsetupmjr auth\nConfigure tokens by service or exact name and select S3 credentials.\n\n\nsetupmjr git\nConfigure Git identity and GitHub authentication.\n\n\nsetupmjr repo\nScaffold repository files, devcontainers and released workflow examples.\n\n\nsetupmjr install\nInstall or refresh external tools whose setup glue is owned by setupmjr.\n\n\nsetupmjr agent\nConfigure coding-agent credentials, providers and opt-in subagents.\n\n\n\nExternal tools keep ownership of their own behaviour. In particular, use repos directly after setupmjr install --repos, and use pj directly after setupmjr install --pj."
+    "text": "Command groups\n\n\n\nCommand\nPurpose\n\n\n\n\nsetupmjr hpc\nConfigure Linux HPC shell, Git, scratch, Apptainer, SLURM and R setup.\n\n\nsetupmjr shell\nConfigure Bash or Zsh startup, executable paths and login integration.\n\n\nsetupmjr bash\nShorthand for setupmjr shell bash.\n\n\nsetupmjr r\nConfigure arf and lintr by default. Use --not-lintr to skip lint settings. The project-local switch_r helper is optional.\n\n\nsetupmjr auth\nConfigure tokens by service or exact name and select S3 credentials.\n\n\nsetupmjr git\nConfigure Git identity and GitHub authentication.\n\n\nsetupmjr repo\nScaffold repository files, devcontainers and released workflow examples.\n\n\nsetupmjr install\nInstall or refresh external tools whose setup glue is owned by setupmjr.\n\n\nsetupmjr self-update\nUpgrade a standalone release or restore the previous binary.\n\n\nsetupmjr update --all\nUpdate installed copies of repos, pj, projects and setupmjr.\n\n\nsetupmjr agent\nConfigure coding-agent credentials, providers and opt-in subagents.\n\n\n\nExternal tools keep ownership of their own behaviour. In particular, use repos directly after setupmjr install --repos, and use pj directly after setupmjr install --pj."
   },
   {
     "objectID": "index.html#guides",
@@ -523,5 +446,96 @@
     "title": "agent",
     "section": "Credential boundaries",
     "text": "Credential boundaries\nsetupmjr creates managed agent-state directories with mode 0700 and credential/snapshot files with mode 0600 on POSIX systems. DeepSeek’s Codex config.toml format contains the API key, so DeepSeek snapshots are credentials too. Do not commit or share the managed credential or snapshot files."
+  },
+  {
+    "objectID": "r.html",
+    "href": "r.html",
+    "title": "R setup with arf",
+    "section": "",
+    "text": "Use arf as the interactive R console. The production Dev Container includes it. Elsewhere, install R and arf first. Start the console with arf."
+  },
+  {
+    "objectID": "r.html#console-setup",
+    "href": "r.html#console-setup",
+    "title": "R setup with arf",
+    "section": "Console setup",
+    "text": "Console setup\nsetupmjr r\narf config check\narf\nThe command creates an arf configuration when none exists. It leaves existing files, including ~/.radian_profile, alone. It does not install software or change what the R command launches.\nTo disable automatic closing of quotes and brackets in an existing file, set auto_match under the existing [editor] heading. Add the heading only if missing.\n[editor]\nauto_match = false\n\n\n\n\n\n\n\nPlatform\nDefault file\n\n\n\n\nLinux and WSL\n$XDG_CONFIG_HOME/arf/arf.toml, usually ~/.config/arf/arf.toml\n\n\nmacOS\n~/Library/Application Support/arf/arf.toml\n\n\nWindows\n%APPDATA%\\arf\\arf.toml\n\n\n\nAn explicit ARF_CONFIG selects a different file. Check it with arf config check. See arf configuration and editor integration."
+  },
+  {
+    "objectID": "r.html#default-lint-rules",
+    "href": "r.html#default-lint-rules",
+    "title": "R setup with arf",
+    "section": "Default lint rules",
+    "text": "Default lint rules\nStarting with 0.15.0, setupmjr r configures both arf and lintr by default. On 0.13.0 and 0.14.0, including the images pinned to those versions, run setupmjr r --lintr to configure both. Use lintr separately for file diagnostics in an editor, CI or an R session. For team rules, keep a project-specific .lintr with the code.\nsetupmjr r --not-lintr\nsetupmjr r --not-arf\nThe first command configures only arf. The second configures only lint settings. If ~/.lintr is absent, setup writes the following defaults. Existing files are preserved.\nlinters: linters_with_defaults(\n    object_length_linter = NULL,\n    object_name_linter = NULL)\nThese settings disable two object naming checks. Other default rules remain active. With the package installed, run lintr::lint(\"analysis.R\") in arf to check a file."
+  },
+  {
+    "objectID": "r.html#flags-and-hpc",
+    "href": "r.html#flags-and-hpc",
+    "title": "R setup with arf",
+    "section": "Flags and HPC",
+    "text": "Flags and HPC\nsetupmjr hpc r accepts the same options as setupmjr r.\n\n--not-arf skips console setup. The older --not-radian flag is an alias.\n--not-lintr skips home lint settings. The explicit --lintr flag remains supported.\n--switch-r creates scripts/r/switch_r.R if absent and places try(source(\"scripts/r/switch_r.R\")) at the top of the current project’s .Rprofile.\n\nSave your work before calling switch_r(). It clears global objects and loads project files in the same R process."
+  },
+  {
+    "objectID": "git.html",
+    "href": "git.html",
+    "title": "git",
+    "section": "",
+    "text": "The git subcommand configures Git identity and GitHub authentication."
+  },
+  {
+    "objectID": "git.html#commands",
+    "href": "git.html#commands",
+    "title": "git",
+    "section": "Commands",
+    "text": "Commands\ngit\ngit profile\ngit auth [text|cache|mngr] [--system|--local] [--remove]"
+  },
+  {
+    "objectID": "git.html#default-setup",
+    "href": "git.html#default-setup",
+    "title": "git",
+    "section": "Default setup",
+    "text": "Default setup\nsetupmjr git\nThis fills in missing Git name/email values and then configures GitHub authentication.\nOn a desktop or WSL, setupmjr git auth prefers GitHub CLI. In an interactive terminal, it starts browser login if needed and runs gh auth setup-git --hostname github.com for global Git configuration. Cancelling authorization stops setup. A non-interactive run never opens a browser.\nThe persistent-login check ignores GH_TOKEN, GITHUB_PAT and GITHUB_TOKEN. Codespaces and Dev Containers with forwarded credentials use an environment-backed helper. HPC setup and detected Slurm or PBS sessions use the protected file without browser login. For a cluster login node without scheduler variables, use setupmjr hpc git."
+  },
+  {
+    "objectID": "git.html#github-projects",
+    "href": "git.html#github-projects",
+    "title": "git",
+    "section": "GitHub Projects",
+    "text": "GitHub Projects\nInteractive GitHub CLI login requests the additional project scope. If a stored OAuth login reports its scopes and lacks project, setup asks GitHub CLI to refresh it. When no scopes are reported, check the credential’s permissions yourself. The helper cannot expand a personal access token.\nFor setupmjr 0.12.6, first sign in with gh auth login --hostname github.com --web --git-protocol https --scopes project. For a saved login that needs Projects access, run gh auth refresh --hostname github.com --scopes project. Then run setupmjr git auth. Check gh auth status for the current account, reported scopes and credential storage. GitHub CLI may store a token in its configuration file if a secure credential store is unavailable.\nThe same scope applies to personal and organization Projects. You still need write access to the project, and an organization may require SSO or approval."
+  },
+  {
+    "objectID": "git.html#scope-and-replacement",
+    "href": "git.html#scope-and-replacement",
+    "title": "git",
+    "section": "Scope and replacement",
+    "text": "Scope and replacement\nAuthentication configuration is global by default. Use --system or --local to select another Git config scope:\nsetupmjr git auth --local\nFor HTTPS requests to github.com, Git reads an empty helper entry before the chosen helper. This resets helpers inherited from earlier configuration, including the credential cache and repository-scoped helper supplied by GitHub Codespaces. Other hosts continue using their configured helpers.\nAfter upgrading an existing Codespace, rerun setupmjr git auth to apply the new helper order. To reuse a token already saved in the protected file when the Codespace exports its own token, run:\nenv -u GH_TOKEN -u GITHUB_TOKEN setupmjr git auth text\nCheck access without displaying credentials by running GIT_TERMINAL_PROMPT=0 git ls-remote https://github.com/OWNER/PRIVATE-REPO.git HEAD with a repository the selected account can read.\n--remove clears existing credential helpers in the selected scope before setupmjr configures the requested authentication path:\nsetupmjr git auth --local --remove\nUse one scope flag for clarity. If both --system and --local are supplied, the current CLI selects --system."
+  },
+  {
+    "objectID": "git.html#protected-token-fallback",
+    "href": "git.html#protected-token-fallback",
+    "title": "git",
+    "section": "Protected-token fallback",
+    "text": "Protected-token fallback\nThe text helper uses the first available credential in this order.\n\nGITHUB_PAT;\nGH_TOKEN;\n~/.config/setupmjr/auth/github.token;\nGITHUB_TOKEN;\na token entered at the prompt.\n\nBecause the saved token file takes precedence over GITHUB_TOKEN, rerunning setupmjr git auth text inside a Codespace preserves your saved durable PAT instead of overwriting it with an ephemeral GITHUB_TOKEN.\nThe auth directory is mode 0700 and github.token is mode 0600 on POSIX systems. Git is configured with a host-specific credential helper that reads this file when Git requests a credential; the literal token is not written into Git configuration or shell startup files.\nFor tools that consume GH_TOKEN or GITHUB_PAT, setupmjr places a non-secret managed block in Bash and Zsh login.sh files. The block reads the protected token file when the shell starts and exports both variables if unset.\nsetupmjr git auth text explicitly selects this fallback. The text name remains for backwards compatibility."
+  },
+  {
+    "objectID": "git.html#migration",
+    "href": "git.html#migration",
+    "title": "git",
+    "section": "Migration",
+    "text": "Migration\nCurrent authentication setup removes active legacy GH_TOKEN= and GITHUB_USERNAME= assignments written by older setupmjr versions. It also migrates the short-lived managed block that older versions could place directly in .bashrc or .zshrc into the corresponding login.sh file."
+  },
+  {
+    "objectID": "git.html#consumers",
+    "href": "git.html#consumers",
+    "title": "git",
+    "section": "Consumers",
+    "text": "Consumers\nBoth authentication paths use Git’s standard credential interface. That is the integration boundary for command-line Git, R gitcreds and VS Code Dev Containers’ credential forwarding.\nFor Remote SSH → HPC → Dev Container workflows, configure authentication on the host first. If a container cannot reuse the helper, treat that as a forwarding problem rather than copying a PAT into devcontainer.json, a Dockerfile, an image or a repository file."
+  },
+  {
+    "objectID": "git.html#legacy-explicit-helpers",
+    "href": "git.html#legacy-explicit-helpers",
+    "title": "git",
+    "section": "Legacy explicit helpers",
+    "text": "Legacy explicit helpers\nThese older explicit helpers remain available but are not part of the default authentication path:\nsetupmjr git auth cache\nsetupmjr git auth mngr"
   }
 ]

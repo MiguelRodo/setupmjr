@@ -82,7 +82,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-cb61c712ca1a7fe70a83faed8e4da2d7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-96e7cdb913fa55cb0816f9e453587b79.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -192,6 +192,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
    
   <ul>
   <li><a href="#set-up-this-computer" id="toc-set-up-this-computer" class="nav-link active" data-scroll-target="#set-up-this-computer">Set up this computer</a></li>
+  <li><a href="#updating-pj-and-projects" id="toc-updating-pj-and-projects" class="nav-link" data-scroll-target="#updating-pj-and-projects">Updating pj and projects</a></li>
   <li><a href="#verify-without-changing-a-project" id="toc-verify-without-changing-a-project" class="nav-link" data-scroll-target="#verify-without-changing-a-project">Verify without changing a Project</a></li>
   <li><a href="#connect-a-new-repository" id="toc-connect-a-new-repository" class="nav-link" data-scroll-target="#connect-a-new-repository">Connect a new repository</a></li>
   <li><a href="#optional-hourly-queue" id="toc-optional-hourly-queue" class="nav-link" data-scroll-target="#optional-hourly-queue">Optional hourly queue</a>
@@ -266,12 +267,20 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>The bundle keeps an existing user skill at <code>~/.agents/skills/github-projects</code>. The separate <code>--gh-skill</code> flag replaces that copy from <code>main</code>, including local changes. Neither command updates a repository’s own copy.</p>
 <p>The <code>pj</code> installer follows its <code>v0</code> release line. It creates the planning workspace (default <code>~/planning</code>), manages sections of the home and workspace <code>AGENTS.md</code> files and configures agent instruction links and a Codex rule for <code>agy</code>. Set <code>PJ_WORKSPACE</code> before installation to choose another workspace. Keep that setting when using <code>pj</code>. Installing and signing in to <a href="./agent.html">an agent</a> is separate.</p>
 </section>
+<section id="updating-pj-and-projects" class="level2">
+<h2 class="anchored" data-anchor-id="updating-pj-and-projects">Updating pj and projects</h2>
+<p>Check <code>pj --help</code> and <code>projects --help</code> for <code>self-update</code> before running the commands below. Older pj releases, including 0.1.6, can interpret the command as a prompt. For an older standalone pj, use the original installer once a compatible release is available. For a clean, checkout-free installation, follow <a href="https://github.com/MiguelRodo/pj#standalone-releases-and-updates">pj’s verified release instructions</a>.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pj</span> self-update <span class="at">--check</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">projects</span> self-update <span class="at">--check</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Omit <code>--check</code> to update a standalone copy. Select an exact stable version with <code>--version X.Y.Z</code> or restore the previous local copy with <code>--rollback</code>. For package-managed copies, use the package manager. <a href="./install.html#updating-installed-tools">Bulk updates</a> leave installed skills alone. The separate <code>pj --update-skill</code> command refreshes the managed repositories’ skill copies.</p>
+<p>If you use the optional scheduler, review the new scripts and binaries and rerun <code>setupmjr projects schedule</code> to accept their hashes.</p>
+</section>
 <section id="verify-without-changing-a-project" class="level2">
 <h2 class="anchored" data-anchor-id="verify-without-changing-a-project">Verify without changing a Project</h2>
 <p>Open a fresh terminal. If a command is missing, check <code>command -v projects</code> and <code>command -v pj</code>, then add the directories printed during installation to your <a href="./shell.html">shell path</a>.</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">projects</span> <span class="at">--version</span></span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">pj</span> <span class="at">--show-default</span></span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="ex">gh</span> skill list <span class="at">--agent</span> universal <span class="at">--scope</span> user</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">projects</span> <span class="at">--version</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="ex">pj</span> <span class="at">--show-default</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="ex">gh</span> skill list <span class="at">--agent</span> universal <span class="at">--scope</span> user</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>In a repository that already has <code>.projects/project.md</code>, run <code>projects contract validate</code>. This checks the local configuration. You can stop here for an existing checkout.</p>
 </section>
 <section id="connect-a-new-repository" class="level2">
@@ -288,14 +297,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h2 class="anchored" data-anchor-id="optional-hourly-queue">Optional hourly queue</h2>
 <p>Starting with setupmjr 0.16.0, you can schedule administrative work for the private <code>MiguelRodo/issues</code> dispatcher. Use <strong>one scheduler on one computer</strong>. The lock prevents overlap on that computer only. The ordinary installation leaves scheduling off.</p>
 <p>Run these commands from the account that will run the task. Use a stable installation path for setupmjr. You need Git, Bash, Python 3 and the three tools installed above. On Windows, run the commands inside your usual WSL distribution.</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> install projects</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> projects auth</span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> projects schedule <span class="at">--check</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> install projects</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> projects auth</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> projects schedule <span class="at">--check</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p><code>auth</code> uses the active GitHub CLI login for MiguelRodo. It can open a browser for login or refresh to request <code>project</code> and <code>read:org</code>. If a different user is active, switch accounts deliberately with <code>gh auth switch --hostname github.com --user MiguelRodo</code>. The scheduler uses the standard GitHub CLI credential store. It ignores forwarded token variables and saves no additional credentials.</p>
 <p>If missing, <code>auth</code> clones the issue store into <code>~/planning/issues_miguel</code> or <code>$PJ_WORKSPACE/issues_miguel</code>. It checks repository write access and update access to every Project listed in the local dispatcher. The read-only check also compares the local routing files to GitHub and runs upstream queue discovery. Neither command edits issues or Project items.</p>
 <p>To enable hourly processing, run the following.</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> projects schedule</span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> projects status</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> projects schedule</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> projects status</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 50%">

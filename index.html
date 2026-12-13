@@ -81,7 +81,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-cb61c712ca1a7fe70a83faed8e4da2d7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-96e7cdb913fa55cb0816f9e453587b79.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -222,7 +222,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="start-here" class="level2">
 <h2 class="anchored" data-anchor-id="start-here">Start here</h2>
 <p><a href="./environments.html">Choose an environment</a> for a local R or Python project, a Dev Container, Codespaces or a Linux cluster. The guide also covers the standalone credential, Copilot, Apptainer and Slurm tools.</p>
-<p>Install the CLI using a supported package manager, release installer or source build. See <a href="./install.html">Installation</a> for the canonical commands.</p>
+<p><a href="./install.html">Install setupmjr</a> through APT, Homebrew, Scoop or a verified standalone GitHub Release. Standalone installers support amd64 and arm64 on Linux, including HPC, macOS and Windows.</p>
+<p>For a standalone copy, check <code>setupmjr --help</code> for <code>self-update</code> first. Version 0.18.0 predates this command. Run <code>setupmjr self-update --check</code> for a read-only check or <code>setupmjr self-update</code> to upgrade. See <a href="./install.html#updates-and-rollback">updates and rollback</a> for selecting an exact release, migrating older installations and restoring a previous binary.</p>
 <p>For authoritative top-level syntax, run:</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> <span class="at">--help</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>The <code>agent</code> command also has detailed option help:</p>
@@ -269,6 +270,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="even">
 <td><code>setupmjr install</code></td>
 <td>Install or refresh external tools whose setup glue is owned by setupmjr.</td>
+</tr>
+<tr class="odd">
+<td><code>setupmjr self-update</code></td>
+<td>Upgrade a standalone release or restore the previous binary.</td>
+</tr>
+<tr class="even">
+<td><code>setupmjr update --all</code></td>
+<td>Update installed copies of repos, pj, projects and setupmjr.</td>
 </tr>
 <tr class="odd">
 <td><code>setupmjr agent</code></td>
