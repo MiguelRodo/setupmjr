@@ -69,12 +69,12 @@ Use the released example filename without the `.yml` suffix. setupmjr keeps no e
 
 ## `repos` CLI
 
-Install or update the standalone repository-orchestration CLI with:
+For a first-time user-local installation of the repository-orchestration CLI, run the following command.
 
 ```bash
 setupmjr install --repos
 ```
 
-Then use `repos` directly. setupmjr owns its installation glue, not its commands.
+Then use `repos` directly. Check `repos --help` for `self-update` before using `repos self-update --check` to inspect a standalone upgrade. Use the original manager for managed copies. See [updating installed tools](install.qmd#updating-installed-tools) for bulk upgrades.
 
 Network downloads used by these setup paths have finite timeouts and are staged before replacing final files, so failed or incomplete downloads do not become installed artefacts.

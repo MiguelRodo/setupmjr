@@ -9,7 +9,9 @@ toc: true
 
 [Choose an environment](environments.qmd) for a local R or Python project, a Dev Container, Codespaces or a Linux cluster. The guide also covers the standalone credential, Copilot, Apptainer and Slurm tools.
 
-Install the CLI using a supported package manager, release installer or source build. See [Installation](install.qmd) for the canonical commands.
+[Install setupmjr](install.qmd) through APT, Homebrew, Scoop or a verified standalone GitHub Release. Standalone installers support amd64 and arm64 on Linux, including HPC, macOS and Windows.
+
+For a standalone copy, check `setupmjr --help` for `self-update` first. Version 0.18.0 predates this command. Run `setupmjr self-update --check` for a read-only check or `setupmjr self-update` to upgrade. See [updates and rollback](install.qmd#updates-and-rollback) for selecting an exact release, migrating older installations and restoring a previous binary.
 
 For authoritative top-level syntax, run:
 
@@ -35,6 +37,8 @@ setupmjr agent --help
 | `setupmjr git` | Configure Git identity and GitHub authentication. |
 | `setupmjr repo` | Scaffold repository files, devcontainers and released workflow examples. |
 | `setupmjr install` | Install or refresh external tools whose setup glue is owned by setupmjr. |
+| `setupmjr self-update` | Upgrade a standalone release or restore the previous binary. |
+| `setupmjr update --all` | Update installed copies of repos, pj, projects and setupmjr. |
 | `setupmjr agent` | Configure coding-agent credentials, providers and opt-in subagents. |
 
 External tools keep ownership of their own behaviour. In particular, use `repos` directly after `setupmjr install --repos`, and use `pj` directly after `setupmjr install --pj`.

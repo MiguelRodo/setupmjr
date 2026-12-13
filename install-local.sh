@@ -101,16 +101,49 @@ TMP_SUM="$TMP_DIR/checksums.txt"
 DOWNLOADED_ASSET=""
 expected_sum=""
 
-# Resolve latest once. The tag and digest come from the same GitHub release
+# Keep the installer for first installs. A managed command must never be shadowed.
+check_user_location() {
+  case "$1/" in
+    /usr/*|/bin/*|*/Cellar/*|*/homebrew/*|*/linuxbrew/*)
+      echo 'Error: use a user-local installation directory.' >&2
+      exit 1 ;;
+  esac
+}
+check_user_location "$INSTALL_DIR"
+if [[ ${SETUPMJR_VERSION+x} && -z "$SETUPMJR_VERSION" ]]; then
+  echo 'Error: SETUPMJR_VERSION must be latest or X.Y.Z, not empty.' >&2
+  exit 1
+fi
+while IFS= read -r existing; do
+  if [[ "$existing" != "$INSTALL_DIR/$BINARY_NAME" ]]; then
+    echo "Error: found $existing. Use its existing upgrade path (brew upgrade or apt-get install --only-upgrade for managed installs)." >&2
+    exit 1
+  fi
+done < <(type -aP "$BINARY_NAME" || true)
+if [[ -e "$INSTALL_DIR/$BINARY_NAME" && ! -O "$INSTALL_DIR/$BINARY_NAME" ]]; then
+  echo 'Error: existing executable belongs to another user.' >&2
+  exit 1
+fi
+immutable=false
+selector=latest
+if [[ -n "${SETUPMJR_VERSION:-}" && "$SETUPMJR_VERSION" != latest ]]; then
+  if [[ ! "$SETUPMJR_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ || -n "$DOWNLOAD_BASE_URL" ]]; then
+    echo 'Error: use SETUPMJR_VERSION=X.Y.Z with GitHub Releases.' >&2
+    exit 1
+  fi
+  selector="tags/v$SETUPMJR_VERSION"
+fi
+
+# Resolve the release once. The tag and digest come from the same GitHub release
 # metadata response; the actual binary is fetched from that tag, not latest.
 if [ -z "$DOWNLOAD_BASE_URL" ]; then
-  curl -fsSL "https://api.github.com/repos/${RELEASE_REPO}/releases/latest" -o "$TMP_DIR/release.json"
+  curl -fsSL "https://api.github.com/repos/${RELEASE_REPO}/releases/$selector" -o "$TMP_DIR/release.json"
   if command -v jq >/dev/null 2>&1; then
     selection="$(jq -er --arg first "${ASSET_CANDIDATES[0]}" --arg second "${ASSET_CANDIDATES[1]}" '
-      . as $release |
+      select(.draft == false and .prerelease == false) | . as $release |
       ([.assets[] | select(.name == $first)] | if length == 0 then [$release.assets[] | select(.name == $second)] else . end) |
-      if length != 1 then error("expected exactly one release asset") else .[0] end |
-      [$release.tag_name, .name, .digest] | @tsv' "$TMP_DIR/release.json")"
+      if length != 1 or .[0].state != "uploaded" then error("expected exactly one release asset") else .[0] end |
+      [$release.tag_name, .name, .digest, ($release.immutable // false)] | @tsv' "$TMP_DIR/release.json")"
   elif command -v python3 >/dev/null 2>&1; then
     selection="$(python3 - "$TMP_DIR/release.json" "${ASSET_CANDIDATES[@]}" <<'PY'
 import json
@@ -118,12 +151,14 @@ import sys
 
 with open(sys.argv[1], encoding='utf-8') as source:
     release = json.load(source)
+if release['draft'] or release['prerelease']:
+    sys.exit('Error: expected a published stable release')
 for name in sys.argv[2:]:
     matches = [asset for asset in release['assets'] if asset['name'] == name]
     if matches:
-        if len(matches) != 1:
-            sys.exit('Error: duplicate release asset')
-        print(release['tag_name'], name, matches[0].get('digest') or '', sep='\t')
+        if len(matches) != 1 or matches[0]['state'] != 'uploaded':
+            sys.exit('Error: duplicate or incomplete release asset')
+        print(release['tag_name'], name, matches[0].get('digest') or '', str(release.get('immutable', False)).lower(), sep='\t')
         break
 else:
     sys.exit('Error: release binary not found')
@@ -133,10 +168,14 @@ PY
     echo 'Error: jq or python3 is required to read GitHub release digests.' >&2
     exit 1
   fi
-  IFS=$'\t' read -r tag DOWNLOADED_ASSET digest <<< "$selection"
+  IFS=$'\t' read -r tag DOWNLOADED_ASSET digest immutable <<< "$selection"
   if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ || ! "$digest" =~ ^sha256:[0-9a-fA-F]{64}$ ]] ||
      [[ "$DOWNLOADED_ASSET" != "${ASSET_CANDIDATES[0]}" && "$DOWNLOADED_ASSET" != "${ASSET_CANDIDATES[1]}" ]]; then
     echo 'Error: missing or invalid release tag, asset or SHA-256 digest; refusing installation.' >&2
+    exit 1
+  fi
+  if [[ "$selector" != latest && "$selector" != "tags/$tag" ]]; then
+    echo 'Error: release did not match requested version.' >&2
     exit 1
   fi
   expected_sum="${digest#sha256:}"
@@ -167,12 +206,40 @@ if [[ "$(printf '%s' "$expected_sum" | tr A-F a-f)" != "$actual_sum" ]]; then
   echo "Error: checksum verification failed for ${DOWNLOADED_ASSET}." >&2
   exit 1
 fi
+if [[ "$immutable" == true ]]; then
+  if command -v gh >/dev/null; then
+    mv "$TMP_BIN" "$TMP_DIR/$DOWNLOADED_ASSET"
+    TMP_BIN="$TMP_DIR/$DOWNLOADED_ASSET"
+    gh release verify-asset "$tag" "$TMP_BIN" --repo "github.com/$RELEASE_REPO"
+  else
+    echo 'GitHub CLI unavailable. Verified the release API digest only.' >&2
+  fi
+fi
 echo "Verified SHA-256 for ${DOWNLOADED_ASSET}."
 
 # Only touch the installation after integrity verification succeeds.
-mkdir -p "$INSTALL_DIR"
-if [ -L "${INSTALL_DIR}/${BINARY_NAME}" ] || [ -d "${INSTALL_DIR}/${BINARY_NAME}" ]; then
-  echo 'Error: installation target is a symlink or directory; choose a different location.' >&2
+(umask 077; mkdir -p "$INSTALL_DIR" "$STATE_DIR")
+physical="$(cd -P "$INSTALL_DIR" && pwd -P)"
+check_user_location "$physical"
+directories=("$INSTALL_DIR" "$STATE_DIR")
+if [[ "${INSTALL_DIR%/}" == "$HOME/.local/bin" ]]; then directories+=("$HOME/.local"); fi
+for dir in "${directories[@]}"; do
+  mode="$(stat -c %a "$dir" 2>/dev/null || stat -f %Lp "$dir")"
+  if [[ -L "$dir" || ! -O "$dir" ]] || (( (8#$mode & 0222) != 0200 )); then
+    echo "Error: $dir must be a real directory writable only by its owner. Choose a private directory." >&2
+    exit 1
+  fi
+done
+target="$INSTALL_DIR/$BINARY_NAME"
+for file in "$target" "$STATE_FILE"; do
+  if [[ -L "$file" || ( -e "$file" && ! -f "$file" ) ]]; then
+    echo "Error: refusing unsafe target $file." >&2
+    exit 1
+  fi
+done
+backup="$INSTALL_DIR/.$BINARY_NAME-self-update"
+if [[ -e "$backup" || -L "$backup" ]]; then
+  echo "Error: existing update data at $backup. Use self-update or move the backup aside before reinstalling." >&2
   exit 1
 fi
 if [ -f "$STATE_FILE" ]; then
@@ -182,15 +249,26 @@ if [ -f "$STATE_FILE" ]; then
     echo "Its binary has not been removed; check type -a ${BINARY_NAME} and remove the old copy manually if appropriate." >&2
   fi
 fi
-if command -v install >/dev/null 2>&1; then
-  install -m 0755 "$TMP_BIN" "${INSTALL_DIR}/${BINARY_NAME}"
-else
-  cp "$TMP_BIN" "${INSTALL_DIR}/${BINARY_NAME}"
-  chmod 0755 "${INSTALL_DIR}/${BINARY_NAME}"
+if [[ ! -s "$TMP_BIN" ]]; then echo 'Empty release binary.' >&2; exit 1; fi
+stage="$(mktemp -d "$INSTALL_DIR/.setupmjr-install.XXXXXX")"
+trap 'rm -rf "$TMP_DIR" "$stage"; if [[ -n "${record:-}" ]]; then rm -f "$record"; fi' EXIT
+record="$(mktemp "$STATE_DIR/.install-dir.XXXXXX")"
+printf '%s\n' "$INSTALL_DIR" > "$record"
+cp "$TMP_BIN" "$stage/new"
+chmod 0755 "$stage/new"
+if [[ -f "$target" ]]; then ln "$target" "$stage/old"; fi
+mv -f "$stage/new" "$target"
+if ! mv -f "$record" "$STATE_FILE"; then
+  if [[ -e "$stage/old" ]]; then
+    if ! mv -f "$stage/old" "$target"; then
+      echo "Error: previous executable retained at $stage/old" >&2
+      trap 'rm -rf "$TMP_DIR"; rm -f "$record"' EXIT
+    fi
+  else
+    rm -f "$target"
+  fi
+  exit 1
 fi
-
-mkdir -p "$STATE_DIR"
-printf '%s\n' "$INSTALL_DIR" > "$STATE_FILE"
 
 echo
 echo -e "${GREEN}✓ Installed ${BINARY_NAME} (${DOWNLOADED_ASSET}) to ${INSTALL_DIR}/${BINARY_NAME}${NC}"

@@ -84,6 +84,11 @@ jobs:
           go build -o /tmp/fake-release/setupmjr_linux_amd64 ./cmd/setupmjr
           (cd /tmp/fake-release && sha256sum setupmjr_linux_amd64 > checksums.txt)
 
+      - name: Check ownership, backup preservation and failed installation recovery
+        env:
+          SETUPMJR_DOWNLOAD_BASE_URL: "file:///tmp/fake-release"
+        run: bash .github/scripts/test-standalone-install.sh
+
       - name: Run local installation script
         env:
           SETUPMJR_DOWNLOAD_BASE_URL: "file:///tmp/fake-release"
@@ -103,6 +108,9 @@ jobs:
           SETUPMJR_DOWNLOAD_BASE_URL: "file:///tmp/fake-release"
         run: |
           original_path="$PATH"
+          if SETUPMJR_INSTALL_DIR="$RUNNER_TEMP/shadow" bash install-local.sh; then exit 1; fi
+          test ! -e "$RUNNER_TEMP/shadow/setupmjr"
+          mv "$HOME/.local/bin/setupmjr" "$RUNNER_TEMP/saved-setupmjr"
           original_home="$HOME"
           for scenario in bin dot-bin local-bin fallback; do
             export HOME="$RUNNER_TEMP/user-bin-$scenario"
@@ -126,6 +134,8 @@ jobs:
             if [ "$preferred" != "$HOME/.local/bin" ]; then test ! -e "$HOME/.local/bin/setupmjr"; fi
           done
 
+          mv "$RUNNER_TEMP/saved-setupmjr" "$original_home/.local/bin/setupmjr"
+
       - name: Reject invalid release checksums without replacing installed binary
         env:
           SETUPMJR_DOWNLOAD_BASE_URL: "file:///tmp/fake-release"
@@ -145,24 +155,25 @@ jobs:
 
       - name: Verify GitHub release metadata and pinned download
         env:
-          SETUPMJR_INSTALL_DIR: "${{ runner.temp }}/metadata-install"
           XDG_STATE_HOME: "${{ runner.temp }}/metadata-state"
         run: |
           unset SETUPMJR_DOWNLOAD_BASE_URL
+          export SETUPMJR_INSTALL_DIR="$HOME/.local/bin"
           export FIXTURE_BIN=/tmp/fake-release/setupmjr_linux_amd64
-          export FIXTURE_DIGEST="$(sha256sum "$FIXTURE_BIN" | awk '{print $1}')"
+          export FIXTURE_DIGEST
+          FIXTURE_DIGEST="$(sha256sum "$FIXTURE_BIN" | awk '{print $1}')"
           export REQUEST_LOG="$RUNNER_TEMP/metadata-requests.log"
           curl() {
             local url="$2" out="$4" digest
             printf '%s\n' "$url" >> "$REQUEST_LOG"
             case "$url" in
-              https://api.github.com/repos/MiguelRodo/setupmjr/releases/latest)
+              https://api.github.com/repos/MiguelRodo/setupmjr/releases/latest|https://api.github.com/repos/MiguelRodo/setupmjr/releases/tags/v0.12.3)
                 case "$SCENARIO" in
                   missing) digest="" ;;
                   mismatch) digest="sha256:$(printf "%064d" 0)" ;;
                   *) digest="sha256:$FIXTURE_DIGEST" ;;
                 esac
-                printf '{"tag_name":"v0.12.3","assets":[{"name":"setupmjr_linux_amd64","digest":"%s"}]}\n' "$digest" > "$out"
+                printf '{"tag_name":"v0.12.3","draft":false,"prerelease":false,"assets":[{"state":"uploaded","name":"setupmjr_linux_amd64","digest":"%s"}]}\n' "$digest" > "$out"
                 ;;
               https://github.com/MiguelRodo/setupmjr/releases/download/v0.12.3/setupmjr_linux_amd64)
                 cp "$FIXTURE_BIN" "$out" ;;
@@ -171,10 +182,15 @@ jobs:
           }
           export -f curl
           export SCENARIO=valid
+          if SETUPMJR_VERSION='' bash install-local.sh; then exit 1; fi
+          test ! -s "$REQUEST_LOG"
           bash install-local.sh
+          SETUPMJR_VERSION=latest bash install-local.sh
           target="$SETUPMJR_INSTALL_DIR/setupmjr"
           test "$(sha256sum "$target" | awk '{print $1}')" = "$FIXTURE_DIGEST"
           grep -Fx "https://github.com/MiguelRodo/setupmjr/releases/download/v0.12.3/setupmjr_linux_amd64" "$REQUEST_LOG"
+          SETUPMJR_VERSION=0.12.3 bash install-local.sh
+          grep -Fx "https://api.github.com/repos/MiguelRodo/setupmjr/releases/tags/v0.12.3" "$REQUEST_LOG"
           for SCENARIO in missing mismatch; do
             export SCENARIO
             if bash install-local.sh; then echo "Accepted $SCENARIO digest"; exit 1; fi
@@ -284,6 +300,40 @@ jobs:
           $hash = (Get-FileHash (Join-Path $fakeRelease "setupmjr_windows_amd64.exe")).Hash
           Set-Content -LiteralPath (Join-Path $fakeRelease "checksums.txt") -Value "$hash  setupmjr_windows_amd64.exe" -Encoding ascii
 
+      - name: Check Windows wrapper conflicts and failed installation recovery
+        shell: pwsh
+        run: |
+          $fakeRelease = Join-Path $env:TEMP "fake-release"
+          $env:SETUPMJR_DOWNLOAD_BASE_URL = "file:///$($fakeRelease -replace '\\', '/')"
+          $env:LOCALAPPDATA = Join-Path $env:TEMP "standalone-state"
+          $bin = Join-Path $env:TEMP "standalone-bin"
+          $other = Join-Path $env:TEMP "second-bin"
+          $target = Join-Path $bin "setupmjr.exe"
+          New-Item -Type Directory -Path $bin, $other -Force | Out-Null
+          $env:Path = "$bin;$other;$env:Path"
+          Set-Content -LiteralPath "$other/repos.cmd" -Value "@exit /b 0" -Encoding ascii
+          function Assert-Refused {
+            $blocked = $false
+            try { .\install.ps1 -InstallDir $bin } catch { $blocked = $true }
+            if (!$blocked -or (Test-Path $target)) { throw "Unexpected installation" }
+          }
+          Set-Content -LiteralPath "$other/setupmjr.cmd" -Value "@exit /b 0" -Encoding ascii
+          Assert-Refused
+          Remove-Item "$other/setupmjr.cmd"
+          $env:SETUPMJR_VERSION = ""
+          if (Test-Path Env:SETUPMJR_VERSION) { Assert-Refused }
+          Remove-Item Env:SETUPMJR_VERSION -ErrorAction SilentlyContinue
+          $record = Join-Path $env:LOCALAPPDATA "setupmjr/install-dir.txt"
+          New-Item -Type Directory -Path $record -Force | Out-Null
+          Assert-Refused
+          Remove-Item $record
+          .\install.ps1 -InstallDir $bin
+          if (!(Test-Path $target)) { throw "Expected recovery" }
+          New-Item -Type Directory -Path "$bin/.setupmjr-self-update" | Out-Null
+          .\install.ps1 -Uninstall
+          Assert-Refused
+          if (!(Test-Path "$bin/.setupmjr-self-update")) { throw "Lost rollback data" }
+
       - name: Run install.ps1
         shell: pwsh
         run: |
@@ -301,6 +351,8 @@ jobs:
       - name: Prefer conventional Windows user bin directories on PATH
         shell: pwsh
         run: |
+          $saved = Join-Path $HOME ".local\bin\setupmjr.exe"
+          Move-Item $saved "$saved.saved"
           $originalPath = $env:Path
           $fakeRelease = Join-Path $env:TEMP "fake-release"
           $env:SETUPMJR_DOWNLOAD_BASE_URL = "file:///$($fakeRelease -replace '\\', '/')"
@@ -316,6 +368,8 @@ jobs:
             if ((Get-Content (Join-Path $env:LOCALAPPDATA "setupmjr\install-dir.txt") -TotalCount 1) -ne $preferred) { throw "Wrong recorded installation directory" }
             Remove-Item -LiteralPath (Join-Path $preferred "setupmjr.exe") -Force
           }
+
+          Move-Item "$saved.saved" $saved
 
       - name: Reject missing or incorrect Windows checksums
         shell: pwsh

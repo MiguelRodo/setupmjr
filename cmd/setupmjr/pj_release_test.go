@@ -7,6 +7,8 @@ import (
 )
 
 func TestInstallPjConsumesV0ReleaseLine(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	originalRunner := runExternalCommand
 	defer func() { runExternalCommand = originalRunner }()
 

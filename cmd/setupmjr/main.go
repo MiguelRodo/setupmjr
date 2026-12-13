@@ -6,6 +6,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/MiguelRodo/actions/selfupdate"
 	"github.com/MiguelRodo/authmjr"
 	"github.com/MiguelRodo/setupmjr/internal/gitcmd"
 	"github.com/MiguelRodo/setupmjr/internal/hpc"
@@ -66,6 +67,16 @@ func main() {
 		}
 	case "projects":
 		if err := handleProjects(os.Args[2:]); err != nil {
+			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+			os.Exit(1)
+		}
+	case "self-update":
+		if err := selfupdate.Run("setupmjr", "setupmjr", version, os.Args[2:]); err != nil {
+			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+			os.Exit(1)
+		}
+	case "update":
+		if err := runUpdate(os.Args[2:]); err != nil {
 			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 			os.Exit(1)
 		}
@@ -130,6 +141,8 @@ Commands:
   install [--repos] [--projects-cli] [--pj] [--gh-skill] [--apptainermjr] [--slurmmjr]
   skill ponytail [--user]  (install or replace the agent skill)
   agent [options]
+  self-update [--check] [--version X.Y.Z] | self-update --rollback
+  update --all
   version
   help
 

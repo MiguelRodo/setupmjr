@@ -27,15 +27,41 @@ scoop bucket add MiguelRodo https://github.com/MiguelRodo/scoop-bucket
 scoop install setupmjr
 ```
 
-For a user-local Linux or macOS install without sudo:
+For a clean installation on Linux (including HPC) or macOS, check `type -a setupmjr` for an existing copy. Then run these commands in an empty directory as your own user.
 
 ```bash
-git clone https://github.com/MiguelRodo/setupmjr.git
-cd setupmjr
-bash install-local.sh
+curl -fsSL https://raw.githubusercontent.com/MiguelRodo/setupmjr/main/install-local.sh -o install-local.sh
+# Review the script first. Set SETUPMJR_VERSION=0.18.0 for that exact release.
+SETUPMJR_VERSION=latest bash install-local.sh
 ```
 
-The user-local installer prefers existing conventional user binary directories on PATH (`~/.local/bin`, `~/bin`, `~/.bin`), falls back to `~/.local/bin`, and requires SHA-256 verification before replacing the binary. See [Installation](install.qmd) for prerequisites, explicit installation directories, migration from older locations, Windows installer usage, source builds and release assets.
+On Windows, check `Get-Command setupmjr -All` first, then use PowerShell in an empty directory.
+
+```powershell
+Invoke-WebRequest https://raw.githubusercontent.com/MiguelRodo/setupmjr/main/install.ps1 -OutFile install.ps1
+# Review the script before running it.
+$env:SETUPMJR_VERSION = "latest"
+.\install.ps1
+Remove-Item Env:SETUPMJR_VERSION
+```
+
+Both installers support amd64 and arm64. Replace `latest` with a stable version such as `0.18.0` for that exact release. They verify the selected binary’s SHA-256 and refuse to shadow another copy on PATH. See [Installation](install.qmd) for prerequisites and custom locations.
+
+## Updates
+
+Check `setupmjr --help` first. Version 0.18.0 predates these commands. To upgrade an older standalone copy, save a backup and run the installer above with the same installation directory once a release includes `self-update`.
+
+| Goal | Command |
+| --- | --- |
+| Check the latest stable version without writing files | `setupmjr self-update --check` |
+| Upgrade a standalone copy | `setupmjr self-update` |
+| Select a specific stable release, including an older one | `setupmjr self-update --version X.Y.Z` |
+| Restore the previous binary offline | `setupmjr self-update --rollback` |
+| Ask installed repos, pj, projects and setupmjr to update | `setupmjr update --all` |
+
+Bulk updates skip missing tools, report individual outcomes and return an error if any installed tool fails. Each tool must advertise `self-update`. Use `setupmjr agent update --all` separately for coding agents.
+
+For managed copies use `sudo apt-get install --only-upgrade setupmjr` after refreshing APT indexes, `brew upgrade setupmjr` or `scoop update setupmjr`. Rebuild root-owned containers from reviewed pins. See [updates and rollback](install.qmd#updates-and-rollback) for verification, migration and recovery.
 
 ## Quick start
 

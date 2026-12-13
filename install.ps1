@@ -103,15 +103,36 @@ $tmpFile = Join-Path $tmpDir "binary.exe"
 try {
     $downloadedAsset = $null
     $expectedSum = $null
+    if (-not $InstallDir) { $InstallDir = Get-UserBinDirectory }
+    $target = Join-Path $InstallDir "$binaryName.exe"
+    if ($target -match '[\\/](scoop|apps|shims)[\\/]') {
+        throw "Managed directory. Use scoop update $binaryName."
+    }
+    if ((Test-Path Env:SETUPMJR_VERSION) -and !$env:SETUPMJR_VERSION) {
+        throw "SETUPMJR_VERSION must be latest or X.Y.Z, not empty."
+    }
+    foreach ($existing in @(Get-Command $binaryName -All -ErrorAction SilentlyContinue)) {
+        if ($existing.CommandType -ne "Application" -or $existing.Source -ne $target) {
+            throw "Found $($existing.Source). Use its existing upgrade path, including scoop update for managed installations."
+        }
+    }
     if (-not $downloadBase) {
-        # Resolve latest once; bind the selected asset and hash to that tag.
-        $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$releaseRepo/releases/latest"
+        $selector = "latest"
+        if ($env:SETUPMJR_VERSION -and $env:SETUPMJR_VERSION -ne "latest") {
+            if ($env:SETUPMJR_VERSION -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$') { throw "Expected SETUPMJR_VERSION=X.Y.Z." }
+            $selector = "tags/v$env:SETUPMJR_VERSION"
+        }
+        # Resolve the release once; bind the selected asset and hash to that tag.
+        $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$releaseRepo/releases/$selector"
         $tag = $release.tag_name
+        if ($release.draft -or $release.prerelease -or ($selector -ne "latest" -and $selector -cne "tags/$tag")) {
+            throw "Expected the requested stable release."
+        }
         if ($tag -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') { throw "Invalid release tag." }
         foreach ($asset in $assets) {
             $matching = @($release.assets | Where-Object { $_.name -ceq $asset })
             if ($matching.Count -eq 0) { continue }
-            if ($matching.Count -ne 1 -or $matching[0].digest -notmatch '^sha256:([0-9a-fA-F]{64})$') {
+            if ($matching.Count -ne 1 -or $matching[0].state -ne "uploaded" -or $matching[0].digest -notmatch '^sha256:([0-9a-fA-F]{64})$') {
                 throw "Missing, duplicate or invalid SHA-256 release digest; refusing installation."
             }
             $expectedSum = $Matches[1]
@@ -122,6 +143,7 @@ try {
         $downloadBase = "https://github.com/$releaseRepo/releases/download/$tag"
         Invoke-DownloadAsset -Url "$downloadBase/$downloadedAsset" -OutFile $tmpFile
     } else {
+        if ($env:SETUPMJR_VERSION) { throw "Use SETUPMJR_VERSION with GitHub Releases." }
         # An explicit mirror/fixture must supply exact-name checksums.txt.
         foreach ($asset in $assets) {
             try {
@@ -152,16 +174,41 @@ try {
         (Get-FileHash -LiteralPath $tmpFile -Algorithm SHA256).Hash -ne $expectedSum) {
         throw "Checksum verification failed for $downloadedAsset; refusing installation."
     }
+    if ($release -and $release.immutable) {
+        if (Get-Command gh -ErrorAction SilentlyContinue) {
+            $namedAsset = Join-Path $tmpDir $downloadedAsset
+            Move-Item -LiteralPath $tmpFile -Destination $namedAsset
+            $tmpFile = $namedAsset
+            gh release verify-asset $tag $tmpFile --repo "github.com/$releaseRepo"
+            if ($LASTEXITCODE -ne 0) { throw "Release attestation verification failed." }
+        } else {
+            Write-Warning "GitHub CLI unavailable. Verified the release API digest only."
+        }
+    }
     Write-Host "Verified SHA-256 for $downloadedAsset."
 
-    if (-not $InstallDir) { $InstallDir = Get-UserBinDirectory }
     New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
-    $target = Join-Path $InstallDir "$binaryName.exe"
-    if (Test-Path -LiteralPath $target) {
-        $existing = Get-Item -LiteralPath $target -Force
-        if ($existing.PSIsContainer -or ($existing.Attributes -band [System.IO.FileAttributes]::ReparsePoint)) {
-            throw "Installation target is a directory or reparse point."
+    New-Item -ItemType Directory -Path $stateDir -Force | Out-Null
+    foreach ($directory in @($InstallDir, $stateDir)) {
+        $parent = Get-Item -LiteralPath $directory -Force
+        while ($parent) {
+            if ($parent.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+                throw "Refusing a linked directory at $($parent.FullName)."
+            }
+            $parent = $parent.Parent
         }
+    }
+    foreach ($file in @($target, $stateFile)) {
+        if (Test-Path -LiteralPath $file) {
+            $existing = Get-Item -LiteralPath $file -Force
+            if ($existing.PSIsContainer -or ($existing.Attributes -band [System.IO.FileAttributes]::ReparsePoint)) {
+                throw "Refusing a directory or reparse point at $file."
+            }
+        }
+    }
+    $backup = Join-Path $InstallDir ".$binaryName-self-update"
+    if (Test-Path -LiteralPath $backup) {
+        throw "Existing update data at $backup. Use self-update or move the backup aside before reinstalling."
     }
     if (Test-Path -LiteralPath $stateFile -PathType Leaf) {
         $previousDir = Get-Content -LiteralPath $stateFile -TotalCount 1
@@ -169,9 +216,33 @@ try {
             Write-Warning "Previous recorded install directory: $previousDir. Its binary was not removed; check Get-Command $binaryName -All."
         }
     }
-    Move-Item -LiteralPath $tmpFile -Destination $target -Force
-    New-Item -ItemType Directory -Path $stateDir -Force | Out-Null
-    Set-Content -LiteralPath $stateFile -Value $InstallDir -Encoding utf8
+    $id = [guid]::NewGuid().ToString()
+    $stage = Join-Path $InstallDir ".$id.new"
+    $old = Join-Path $InstallDir ".$id.old"
+    $record = Join-Path $stateDir ".$id.record"
+    try {
+        Set-Content -LiteralPath $record -Value $InstallDir -Encoding utf8
+        [IO.File]::Copy($tmpFile, $stage)
+        if (Test-Path -LiteralPath $target) {
+            [IO.File]::Replace($stage, $target, $old)
+        } else {
+            [IO.File]::Move($stage, $target)
+        }
+        try {
+            [IO.File]::Move($record, $stateFile, $true)
+        } catch {
+            if (Test-Path -LiteralPath $old) {
+                [IO.File]::Move($old, $target, $true)
+            } else {
+                [IO.File]::Delete($target)
+            }
+            throw
+        }
+        [IO.File]::Delete($old)
+    } finally {
+        [IO.File]::Delete($stage)
+        [IO.File]::Delete($record)
+    }
     Write-Host "Installed $binaryName ($downloadedAsset) to $target" -ForegroundColor Green
 } finally {
     Remove-Item -LiteralPath $tmpDir -Recurse -Force -ErrorAction SilentlyContinue

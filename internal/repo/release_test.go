@@ -59,6 +59,7 @@ func TestReleaseExecutable(t *testing.T) {
 }
 
 func TestInstallCLI(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)
@@ -77,12 +78,13 @@ func TestInstallCLI(t *testing.T) {
 		}
 		archive := releaseArchive(t, binary)
 		asset := fmt.Sprintf("%s_1.2.3_%s_%s.%s", tool.name, runtime.GOOS, runtime.GOARCH, ext)
+		immutable := false
 		digest := fmt.Sprintf("sha256:%x", sha256.Sum256(archive))
 		netutil.Client = &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
 			var body io.Reader
 			switch r.URL.String() {
 			case "https://api.github.com/repos/MiguelRodo/" + tool.repo + "/releases/latest":
-				body = strings.NewReader(fmt.Sprintf(`{"tag_name":"v1.2.3","assets":[{"name":"%s","digest":"%s"}]}`, asset, digest))
+				body = strings.NewReader(fmt.Sprintf(`{"tag_name":"v1.2.3","immutable":%t,"assets":[{"state":"uploaded","name":"%s","digest":"%s"}]}`, immutable, asset, digest))
 			case "https://github.com/MiguelRodo/" + tool.repo + "/releases/download/v1.2.3/" + asset:
 				body = bytes.NewReader(archive)
 			default:
@@ -91,6 +93,49 @@ func TestInstallCLI(t *testing.T) {
 			return &http.Response{StatusCode: 200, Body: io.NopCloser(body)}, nil
 		})}
 		dest := filepath.Join(home, ".local", "bin", binary)
+		if runtime.GOOS != "windows" {
+			immutable = true
+			if err := os.WriteFile(filepath.Join(os.Getenv("PATH"), "gh"), []byte("#!/bin/sh\nexit 1\n"), 0700); err != nil {
+				t.Fatal(err)
+			}
+			if err := tool.install(); err == nil || !strings.Contains(err.Error(), "attestation") {
+				t.Fatalf("expected failed attestation, got %v", err)
+			}
+			if _, err := os.Stat(dest); !os.IsNotExist(err) {
+				t.Fatal("unverified archive installed")
+			}
+			immutable = false
+		}
+		bin := filepath.Dir(dest)
+		if err := os.MkdirAll(bin, 0700); err != nil {
+			t.Fatal(err)
+		}
+		backup := filepath.Join(bin, "."+tool.name+"-self-update")
+		if err := os.Mkdir(backup, 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err := tool.install(); err == nil || !strings.Contains(err.Error(), "update data") {
+			t.Fatalf("expected backup refusal: %v", err)
+		}
+		if err := os.Remove(backup); err != nil {
+			t.Fatal(err)
+		}
+		if runtime.GOOS != "windows" {
+			local := filepath.Dir(bin)
+			if err := os.Chmod(local, 0555); err != nil {
+				t.Fatal(err)
+			}
+			err := tool.install()
+			if restore := os.Chmod(local, 0700); restore != nil {
+				t.Fatal(restore)
+			}
+			if err == nil || !strings.Contains(err.Error(), "unsafe") {
+				t.Fatalf("expected read-only parent refusal: %v", err)
+			}
+		}
+		if _, err := os.Stat(dest); !os.IsNotExist(err) {
+			t.Fatal("installed despite incompatible destination")
+		}
 		for range 2 {
 			if err := tool.install(); err != nil {
 				t.Fatal(err)
