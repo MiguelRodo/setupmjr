@@ -31,7 +31,7 @@ For a clean installation on Linux (including HPC) or macOS, check `type -a setup
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/MiguelRodo/setupmjr/main/install-local.sh -o install-local.sh
-# Review the script first. Set SETUPMJR_VERSION=0.18.0 for that exact release.
+# Review the script first. Set SETUPMJR_VERSION=0.19.0 for that exact release.
 SETUPMJR_VERSION=latest bash install-local.sh
 ```
 
@@ -45,11 +45,11 @@ $env:SETUPMJR_VERSION = "latest"
 Remove-Item Env:SETUPMJR_VERSION
 ```
 
-Both installers support amd64 and arm64. Replace `latest` with a stable version such as `0.18.0` for that exact release. They verify the selected binary’s SHA-256 and refuse to shadow another copy on PATH. See [Installation](install.qmd) for prerequisites and custom locations.
+Both installers support amd64 and arm64. Replace `latest` with a stable version such as `0.19.0` for that exact release. They verify the selected binary’s SHA-256 and refuse to shadow another copy on PATH. See [Installation](install.qmd) for prerequisites and custom locations.
 
 ## Updates
 
-Check `setupmjr --help` first. Version 0.18.0 predates these commands. To upgrade an older standalone copy, save a backup and run the installer above with the same installation directory once a release includes `self-update`.
+[Version 0.19.0](https://github.com/MiguelRodo/setupmjr/releases/tag/v0.19.0) includes `self-update`. If you use a standalone copy of 0.18.0 or earlier, back it up and run the installer above with the same installation directory. Check `setupmjr --version` before using these commands.
 
 | Goal | Command |
 | --- | --- |
