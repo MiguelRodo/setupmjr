@@ -104,9 +104,21 @@ try {
     $downloadedAsset = $null
     $expectedSum = $null
     if (-not $downloadBase) {
-        # Resolve latest once; bind the selected asset and hash to that tag.
-        $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$releaseRepo/releases/latest"
+        $existing = Get-Command "$binaryName.exe" -ErrorAction SilentlyContinue
+        if ($existing -and $existing.Source -match '[\\/](scoop|apps|shims)[\\/]') {
+            throw "Existing managed installation. Use scoop update $binaryName."
+        }
+        $selector = "latest"
+        if ($env:SETUPMJR_VERSION -and $env:SETUPMJR_VERSION -ne "latest") {
+            if ($env:SETUPMJR_VERSION -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$') { throw "Expected SETUPMJR_VERSION=X.Y.Z." }
+            $selector = "tags/v$env:SETUPMJR_VERSION"
+        }
+        # Resolve the release once; bind the selected asset and hash to that tag.
+        $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$releaseRepo/releases/$selector"
         $tag = $release.tag_name
+        if ($release.draft -or $release.prerelease -or ($selector -ne "latest" -and $selector -cne "tags/$tag")) {
+            throw "Expected the requested stable release."
+        }
         if ($tag -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') { throw "Invalid release tag." }
         foreach ($asset in $assets) {
             $matching = @($release.assets | Where-Object { $_.name -ceq $asset })
@@ -122,6 +134,7 @@ try {
         $downloadBase = "https://github.com/$releaseRepo/releases/download/$tag"
         Invoke-DownloadAsset -Url "$downloadBase/$downloadedAsset" -OutFile $tmpFile
     } else {
+        if ($env:SETUPMJR_VERSION) { throw "Use SETUPMJR_VERSION with GitHub Releases." }
         # An explicit mirror/fixture must supply exact-name checksums.txt.
         foreach ($asset in $assets) {
             try {
@@ -151,6 +164,14 @@ try {
     if ($expectedSum -notmatch '^[0-9a-fA-F]{64}$' -or
         (Get-FileHash -LiteralPath $tmpFile -Algorithm SHA256).Hash -ne $expectedSum) {
         throw "Checksum verification failed for $downloadedAsset; refusing installation."
+    }
+    if ($release -and $release.immutable) {
+        if (Get-Command gh -ErrorAction SilentlyContinue) {
+            gh release verify-asset $tag $tmpFile --repo "github.com/$releaseRepo"
+            if ($LASTEXITCODE -ne 0) { throw "Release attestation verification failed." }
+        } else {
+            Write-Warning "GitHub CLI unavailable. Verified the release API digest only."
+        }
     }
     Write-Host "Verified SHA-256 for $downloadedAsset."
 

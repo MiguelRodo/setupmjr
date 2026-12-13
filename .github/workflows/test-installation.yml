@@ -156,7 +156,7 @@ jobs:
             local url="$2" out="$4" digest
             printf '%s\n' "$url" >> "$REQUEST_LOG"
             case "$url" in
-              https://api.github.com/repos/MiguelRodo/setupmjr/releases/latest)
+              https://api.github.com/repos/MiguelRodo/setupmjr/releases/latest|https://api.github.com/repos/MiguelRodo/setupmjr/releases/tags/v0.12.3)
                 case "$SCENARIO" in
                   missing) digest="" ;;
                   mismatch) digest="sha256:$(printf "%064d" 0)" ;;
@@ -175,6 +175,8 @@ jobs:
           target="$SETUPMJR_INSTALL_DIR/setupmjr"
           test "$(sha256sum "$target" | awk '{print $1}')" = "$FIXTURE_DIGEST"
           grep -Fx "https://github.com/MiguelRodo/setupmjr/releases/download/v0.12.3/setupmjr_linux_amd64" "$REQUEST_LOG"
+          SETUPMJR_VERSION=0.12.3 bash install-local.sh
+          grep -Fx "https://api.github.com/repos/MiguelRodo/setupmjr/releases/tags/v0.12.3" "$REQUEST_LOG"
           for SCENARIO in missing mismatch; do
             export SCENARIO
             if bash install-local.sh; then echo "Accepted $SCENARIO digest"; exit 1; fi

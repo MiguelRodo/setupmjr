@@ -30,12 +30,14 @@ scoop install setupmjr
 For a user-local Linux or macOS install without sudo:
 
 ```bash
-git clone https://github.com/MiguelRodo/setupmjr.git
-cd setupmjr
-bash install-local.sh
+curl -fsSL https://raw.githubusercontent.com/MiguelRodo/setupmjr/main/install-local.sh -o install-local.sh
+# Review the script first. Set SETUPMJR_VERSION=0.18.0 for that exact release.
+SETUPMJR_VERSION=latest bash install-local.sh
 ```
 
 The user-local installer prefers existing conventional user binary directories on PATH (`~/.local/bin`, `~/bin`, `~/.bin`), falls back to `~/.local/bin`, and requires SHA-256 verification before replacing the binary. See [Installation](install.qmd) for prerequisites, explicit installation directories, migration from older locations, Windows installer usage, source builds and release assets.
+
+Use `setupmjr self-update --check` to check a user-local release and `setupmjr self-update` to upgrade it. See [updates and rollback](install.qmd#updates-and-rollback) for `setupmjr update --all` and package-manager guidance.
 
 ## Quick start
 

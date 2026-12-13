@@ -52,12 +52,12 @@ Homebrew 6 requires explicit trust for non-official taps. The setupmjr formula d
 
 ## Linux / macOS user-local installer
 
-For a no-sudo release installation on Linux or macOS:
+For a clean user-local installation on Linux (including HPC) or macOS, use an empty working directory. Check `type -a setupmjr` first and use the existing installation’s upgrade path if present.
 
 ```bash
-git clone https://github.com/MiguelRodo/setupmjr.git
-cd setupmjr
-bash install-local.sh
+curl -fsSL https://raw.githubusercontent.com/MiguelRodo/setupmjr/main/install-local.sh -o install-local.sh
+# Review the script first. Set SETUPMJR_VERSION=0.18.0 for that exact release.
+SETUPMJR_VERSION=latest bash install-local.sh
 ```
 
 The installer selects the first existing, writable conventional user binary directory on `PATH`: `~/.local/bin`, `~/bin` or `~/.bin`. It ignores unrelated directories, including editor extension and language-runtime directories. If none of these conventional locations is usable, it creates or uses `~/.local/bin` and prints a PATH instruction if necessary. Set `SETUPMJR_INSTALL_DIR=/absolute/path` before running it to deliberately install elsewhere. If an older installer recorded another location, the new installer warns but does not remove that binary; check `type -a setupmjr` and move or remove the old copy yourself if appropriate. Put the chosen directory ahead of older copies on `PATH`. If `repos` is missing, the installed binary runs `setupmjr install --repos`.
@@ -85,12 +85,14 @@ The published Scoop manifest declares `repos` as a dependency.
 
 ### Installer script
 
-Alternatively:
+For a clean installation in an empty directory, check `Get-Command setupmjr -All` first. Use the existing installation’s upgrade path if present.
 
 ```powershell
-git clone https://github.com/MiguelRodo/setupmjr.git
-cd setupmjr
+Invoke-WebRequest https://raw.githubusercontent.com/MiguelRodo/setupmjr/main/install.ps1 -OutFile install.ps1
+# Review first. Use "0.18.0" to select that exact release.
+$env:SETUPMJR_VERSION = "latest"
 .\install.ps1
+Remove-Item Env:SETUPMJR_VERSION
 ```
 
 The script selects the first existing, writable conventional user binary directory on `Path`: `$HOME\.local\bin`, `$HOME\bin` or `$HOME\.bin`, falling back to `$HOME\.local\bin` if none is usable. Pass `-InstallDir C:\path\to\bin` or set `SETUPMJR_INSTALL_DIR` to deliberately install elsewhere. It does not choose arbitrary writable `Path` entries. Old recorded copies are left untouched with a warning; check `Get-Command setupmjr -All` and place the intended directory first on your user Path.
@@ -102,6 +104,28 @@ To uninstall the recorded installation:
 ```powershell
 .\install.ps1 -Uninstall
 ```
+
+## Updates and rollback
+
+These commands require a build that includes `self-update`. Earlier releases such as 0.18.0 need a manual installer upgrade first. Linux, macOS and Windows support amd64 and arm64. Run from your own account.
+
+```bash
+setupmjr self-update --check
+setupmjr self-update
+setupmjr self-update --version 0.18.0
+setupmjr self-update --rollback
+setupmjr update --all
+```
+
+The examples are independent. The check reads GitHub release metadata without downloading a binary or writing files. The default follows GitHub’s latest stable release, skips equal or older versions and rejects drafts and prereleases. Only an explicit version can select an older release. Selecting a release without this command also removes in-command rollback.
+
+The updater trusts the GitHub API over HTTPS and verifies the SHA-256 of exactly one uploaded binary for the selected tag, operating system and architecture. This protects against incomplete or mismatched downloads. Releases such as v0.18.0 are mutable and publish no separate signature asset. For immutable releases the installer and updater also run `gh release verify-asset` when GitHub CLI is available. Use an authenticated, current version. If verification fails, installation stops. Without gh, the API digest is the trust boundary. The local backup is checked against its saved digest, so keep the user bin directory private.
+
+Standalone updates require one user-owned copy in `~/.local/bin`, `~/bin` or `~/.bin`. Resolve duplicate PATH entries that refer to different files first. Use the original installer for custom locations. For managed files use `brew upgrade setupmjr`, `scoop update setupmjr` or the APT upgrade above. Rebuild a root-owned container from reviewed pins. The updater never elevates privileges.
+
+The previous executable is retained in `.setupmjr-self-update` beside the executable for offline rollback. Unix uses atomic replacement. Windows renames the running executable to its backup first and attempts to restore it on replacement failure. If interrupted during that interval, close running copies and restore the saved file to `setupmjr.exe` after verifying its SHA-256 against the suffix of its filename. Inspect a leftover `stage` directory before removing it when no updater is running.
+
+`setupmjr update --all` delegates to installed versions of repos, pj, projects and finally setupmjr. It skips absent commands and continues after failures. Unsupported older versions, managed installs and other failures produce a nonzero result. The agent updater remains `setupmjr agent update --all`.
 
 ## From source
 
