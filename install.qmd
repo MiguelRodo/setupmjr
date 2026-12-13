@@ -164,6 +164,17 @@ Official references: [Claude Code](https://github.com/anthropics/claude-code#rea
 
 Update installed agents with `setupmjr agent update <claude|codex|copilot>` or `setupmjr agent update --all`. See [agent updates](agent.qmd#update-installed-clis) for supported installation methods, platform details and per-tool results.
 
+## Ponytail
+
+Use GitHub CLI with `gh skill install` support to install the [Ponytail agent skill](https://github.com/DietrichGebert/ponytail). Run the same command again to update it.
+
+```bash
+setupmjr skill ponytail         # current repository, .agents/skills/ponytail
+setupmjr skill ponytail --user  # home directory, ~/.agents/skills/ponytail
+```
+
+Both commands replace local edits to the selected skill without prompting. GitHub CLI selects the latest release, falling back to the default branch. The command leaves `AGENTS.md` unchanged.
+
 ## Managed components
 
 The top-level `install` command owns installation glue for external tools:

@@ -74,6 +74,11 @@ func main() {
 			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 			os.Exit(1)
 		}
+	case "skill":
+		if err := handleSkill(os.Args[2:]); err != nil {
+			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+			os.Exit(1)
+		}
 	case "agent":
 		if err := handleAgent(os.Args[2:]); err != nil {
 			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
@@ -123,6 +128,7 @@ Commands:
   install projects  (projects CLI, github-projects skill and pj)
   install <agents|agy|claude|codex|copilot>
   install [--repos] [--projects-cli] [--pj] [--gh-skill] [--apptainermjr] [--slurmmjr]
+  skill ponytail [--user]  (install or replace the agent skill)
   agent [options]
   version
   help

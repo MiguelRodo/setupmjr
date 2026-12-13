@@ -16,6 +16,27 @@ var runExternalCommand = func(name string, args ...string) error {
 	return cmd.Run()
 }
 
+func handleSkill(args []string) error {
+	const usage = "Usage: setupmjr skill ponytail [--user]"
+	if len(args) > 0 && (args[0] == "--help" || args[0] == "-h" || args[0] == "help") {
+		fmt.Println(usage)
+		fmt.Println("Install or replace Ponytail in the current repository, or in ~/.agents/skills with --user. Local skill edits are overwritten.")
+		return nil
+	}
+	if len(args) == 0 || args[0] != "ponytail" || len(args) > 2 || (len(args) == 2 && args[1] != "--user") {
+		return fmt.Errorf("%s", usage)
+	}
+	scope := "project"
+	if len(args) == 2 {
+		scope = "user"
+	}
+	if err := runExternalCommand("gh", "skill", "install", "DietrichGebert/ponytail", "ponytail",
+		"--agent", "universal", "--scope", scope, "--force"); err != nil {
+		return fmt.Errorf("install ponytail with gh skill install: %w", err)
+	}
+	return nil
+}
+
 func installGhSkill() error {
 	return runExternalCommand(
 		"gh", "skill", "install",

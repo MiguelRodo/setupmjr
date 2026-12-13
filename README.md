@@ -60,6 +60,8 @@ setupmjr install codex
 setupmjr install copilot
 ```
 
+Run `setupmjr skill ponytail` to install or update the [Ponytail agent skill](install.qmd#ponytail) in the current repository. Add `--user` for a user-wide install. Rerunning the command overwrites local skill edits.
+
 [GitHub Projects setup](projects.qmd) installs the `projects` CLI, the user-level `github-projects` skill and the `pj` launcher. Use `setupmjr install --projects-cli` for the executable alone. Run `projects contract validate` in an existing configured checkout.
 
 For the private MiguelRodo issue store, see [optional hourly queue setup](projects.qmd#optional-hourly-queue). Check access with `setupmjr projects auth` and preview discovery with `setupmjr projects schedule --check`.

@@ -247,3 +247,32 @@ func TestInstallProjectsBundle(t *testing.T) {
 		t.Fatalf("existing user skill: %v, %v", err, calls)
 	}
 }
+
+func TestPonytailSkill(t *testing.T) {
+	original := runExternalCommand
+	defer func() { runExternalCommand = original }()
+	var calls []string
+	failure := errors.New("gh failed")
+	runExternalCommand = func(name string, args ...string) error {
+		calls = append(calls, name+" "+strings.Join(args, " "))
+		if len(calls) == 2 {
+			return failure
+		}
+		return nil
+	}
+	for _, args := range [][]string{nil, {"other"}, {"ponytail", "extra"}, {"ponytail", "--unknown"}} {
+		if handleSkill(args) == nil {
+			t.Fatalf("accepted %v", args)
+		}
+	}
+	if err := handleSkill([]string{"ponytail"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := handleSkill([]string{"ponytail", "--user"}); !errors.Is(err, failure) {
+		t.Fatalf("expected gh failure, got %v", err)
+	}
+	const prefix = "gh skill install DietrichGebert/ponytail ponytail --agent universal --scope "
+	if !reflect.DeepEqual(calls, []string{prefix + "project --force", prefix + "user --force"}) {
+		t.Fatalf("unexpected calls: %v", calls)
+	}
+}
