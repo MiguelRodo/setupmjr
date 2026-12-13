@@ -192,10 +192,39 @@ func stageAction(stage, actionName string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("failed to fetch latest actions release: %w", err)
 	}
-	url := fmt.Sprintf("https://raw.githubusercontent.com/MiguelRodo/actions/%s/examples/%s.yml", tag, actionName)
+	// An annotated tag names a tag object. Resolve it to the commit used
+	// for both the example and its action, even when the template predates it.
+	if !regexp.MustCompile(`^v[0-9]+\.[0-9]+\.[0-9]+$`).MatchString(tag) {
+		return "", fmt.Errorf("invalid actions release tag %q", tag)
+	}
+	resp, err := netutil.Get("https://api.github.com/repos/MiguelRodo/actions/commits/" + tag)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+	var commit struct{ SHA string }
+	if err := json.NewDecoder(resp.Body).Decode(&commit); err != nil {
+		return "", err
+	}
+	if !regexp.MustCompile(`^[a-f0-9]{40}$`).MatchString(commit.SHA) {
+		return "", fmt.Errorf("invalid actions release commit for %s", tag)
+	}
+	url := fmt.Sprintf("https://raw.githubusercontent.com/MiguelRodo/actions/%s/examples/%s.yml", commit.SHA, actionName)
 	dest := filepath.Join(stage, ".github", "workflows", actionName+".yml")
 	if err := netutil.DownloadFile(url, dest); err != nil {
 		return "", fmt.Errorf("failed to download action %s from MiguelRodo/actions@%s: %w", actionName, tag, err)
+	}
+	data, err := os.ReadFile(dest)
+	if err != nil {
+		return "", err
+	}
+	ref := regexp.MustCompile(`(?m)^([ \t]*(?:-[ \t]+)?uses:[ \t]+MiguelRodo/actions/` + regexp.QuoteMeta(actionName) + `@)[^ \t\r\n]+(?:[ \t]+#[^\r\n]*)?\r?$`)
+	if !ref.Match(data) {
+		return "", fmt.Errorf("expected %s action in released example", actionName)
+	}
+	data = ref.ReplaceAll(data, []byte("${1}"+commit.SHA+" # "+tag))
+	if err := os.WriteFile(dest, data, 0644); err != nil {
+		return "", err
 	}
 	return tag, nil
 }

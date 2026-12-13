@@ -77,8 +77,10 @@ func TestSetupRepoActionFetchesLatestReleasedExample(t *testing.T) {
 		switch {
 		case req.URL.Host == "api.github.com" && req.URL.Path == "/repos/MiguelRodo/actions/releases/latest":
 			body = `{"tag_name":"v9.8.7"}`
-		case req.URL.Host == "raw.githubusercontent.com" && req.URL.Path == "/MiguelRodo/actions/v9.8.7/examples/version-release.yml":
-			body = "name: canonical release example\n"
+		case req.URL.Path == "/repos/MiguelRodo/actions/commits/v9.8.7":
+			body = `{"sha":"1234567890abcdef1234567890abcdef12345678"}`
+		case req.URL.Host == "raw.githubusercontent.com" && req.URL.Path == "/MiguelRodo/actions/1234567890abcdef1234567890abcdef12345678/examples/version-release.yml":
+			body = "  - uses: actions/checkout@unchanged\n  - uses: MiguelRodo/actions/version-release@old # prior release\n"
 		default:
 			t.Fatalf("unexpected request: %s", req.URL)
 		}
@@ -98,11 +100,11 @@ func TestSetupRepoActionFetchesLatestReleasedExample(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if string(got) != "name: canonical release example\n" {
+	if string(got) != "  - uses: actions/checkout@unchanged\n  - uses: MiguelRodo/actions/version-release@1234567890abcdef1234567890abcdef12345678 # v9.8.7\n" {
 		t.Fatalf("workflow = %q", got)
 	}
-	if len(requests) != 2 {
-		t.Fatalf("requests = %#v, want release lookup plus workflow download", requests)
+	if len(requests) != 3 {
+		t.Fatalf("requests = %#v, want release and commit lookup plus workflow download", requests)
 	}
 	for _, request := range requests {
 		if strings.Contains(request, "/main/") {
@@ -124,6 +126,9 @@ func TestSetupRepoActionReportsMissingReleasedExample(t *testing.T) {
 			status = http.StatusOK
 			statusLine = "200 OK"
 			body = `{"tag_name":"v9.8.7"}`
+			if strings.Contains(req.URL.Path, "/commits/") {
+				body = `{"sha":"1234567890abcdef1234567890abcdef12345678"}`
+			}
 		}
 		return &http.Response{
 			StatusCode: status,
@@ -218,9 +223,9 @@ func TestScaffoldConflicts(t *testing.T) {
 		case "github.com":
 			body = devcontainerArchive(t, "comp-main")
 		case "api.github.com":
-			body = strings.NewReader(`{"tag_name":"v1"}`)
+			body = strings.NewReader(`{"tag_name":"v1.0.0","sha":"1234567890abcdef1234567890abcdef12345678"}`)
 		case "raw.githubusercontent.com":
-			body = strings.NewReader("name: example")
+			body = strings.NewReader("  - uses: MiguelRodo/actions/prebuild-devcontainer@old")
 		default:
 			t.Fatal(req.URL)
 		}
