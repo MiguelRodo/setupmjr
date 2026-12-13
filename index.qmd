@@ -11,7 +11,7 @@ toc: true
 
 [Install setupmjr](install.qmd) through APT, Homebrew, Scoop or a verified standalone GitHub Release. Standalone installers support amd64 and arm64 on Linux, including HPC, macOS and Windows.
 
-For a standalone copy, check `setupmjr --help` for `self-update` first. Version 0.18.0 predates this command. Run `setupmjr self-update --check` for a read-only check or `setupmjr self-update` to upgrade. See [updates and rollback](install.qmd#updates-and-rollback) for selecting an exact release, migrating older installations and restoring a previous binary.
+For a standalone copy, check `setupmjr --help` for `self-update` first. Version 0.19.0 introduced this command. Run `setupmjr self-update --check` for a read-only check or `setupmjr self-update` to upgrade. See [updates and rollback](install.qmd#updates-and-rollback) for selecting an exact release, migrating older installations and restoring a previous binary.
 
 For authoritative top-level syntax, run:
 
