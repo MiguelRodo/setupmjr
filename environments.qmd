@@ -38,7 +38,7 @@ The check prevents a missing lockfile from looking like a successful restore. Ke
 
 ## Linux clusters
 
-[HPC setup](hpc.qmd) configures a login node. Batch jobs may skip interactive shell startup. Set paths and load the required environment explicitly in the job. Check your site's rules for bind mounts and executable scratch storage.
+[Install setupmjr without sudo](install.qmd#linux-macos-user-local-installer), then follow [HPC setup](hpc.qmd) to configure a login node. Batch jobs may skip interactive shell startup. Set paths and load the required environment explicitly in the job. Check your site's rules for bind mounts and executable scratch storage.
 
 | Task | Tool |
 | --- | --- |
