@@ -54,7 +54,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y apt-utils dpkg-dev
-      - uses: MiguelRodo/actions/go-version-release@bf850afe48d42ac221079cfede39021d0574c15a # v3.0.0
+      - uses: MiguelRodo/actions/go-version-release@c84c08fd2f70b83f1785ff2be43bee4e4627da9f # v4.0.0
         id: publish
         env:
           SCOOP_TAP_TOKEN: ${{ secrets.SCOOP_TAP_TOKEN }}

@@ -61,7 +61,7 @@ Use [renvvv](https://miguelrodo.github.io/renvvv/) for deliberate package update
 setupmjr repo action <action-name>
 ```
 
-Workflow examples are owned by [`MiguelRodo/actions`](https://github.com/MiguelRodo/actions). setupmjr resolves its latest published release and installs `examples/<action-name>.yml` from that exact tag into `.github/workflows/`.
+Workflow examples are owned by [`MiguelRodo/actions`](https://github.com/MiguelRodo/actions). setupmjr resolves its latest published release and installs `examples/<action-name>.yml` from the commit behind that tag into `.github/workflows/`. The generated workflow pins its MiguelRodo action to that same commit and preserves third-party pins.
 
 As with `repo devcontainer`, rerunning leaves an identical workflow untouched and refuses conflicting files or symbolic links.
 

@@ -145,10 +145,10 @@ setup and has no equivalent command in `repos`.
 ## Releases
 
 Pushing a `vX.Y.Z` tag runs [Go Version and Release](.github/workflows/go-version-release.yml)
-for that tag, so merges to `main` never publish on their own:
+for that tag. To release from a tested `main` without creating a tag by hand, run
 
 ```bash
-git tag v0.8.0 origin/main && git push origin v0.8.0
+gh workflow run go-version-release.yml --ref main -f bump_type=minor
 ```
 
 The pinned `MiguelRodo/actions/go-version-release` action owns tag validation, GoReleaser,
@@ -160,5 +160,7 @@ for up to about five minutes while GitHub Pages updates. A green run means
 `sudo apt update && sudo apt upgrade` will see the new version. Missing `GPG_PRIVATE_KEY` or
 `APT_REPO_TOKEN` fails the run rather than publishing unsigned metadata.
 
-For recovery, re-run the failed job, or dispatch the workflow manually with an exact
-`version` (to retry an existing tag at the same commit) or a `bump_type`, never both.
+If publication failed before the release became public, retry at the same
+commit with the exact version. Once the immutable release exists, verify its
+checksums and repair only the failed APT, Homebrew or Scoop publication
+using those exact assets. Confirm the floating tags and signed indexes.
