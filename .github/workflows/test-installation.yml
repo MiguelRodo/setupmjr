@@ -162,7 +162,7 @@ jobs:
                   mismatch) digest="sha256:$(printf "%064d" 0)" ;;
                   *) digest="sha256:$FIXTURE_DIGEST" ;;
                 esac
-                printf '{"tag_name":"v0.12.3","assets":[{"name":"setupmjr_linux_amd64","digest":"%s"}]}\n' "$digest" > "$out"
+                printf '{"tag_name":"v0.12.3","draft":false,"prerelease":false,"assets":[{"state":"uploaded","name":"setupmjr_linux_amd64","digest":"%s"}]}\n' "$digest" > "$out"
                 ;;
               https://github.com/MiguelRodo/setupmjr/releases/download/v0.12.3/setupmjr_linux_amd64)
                 cp "$FIXTURE_BIN" "$out" ;;
