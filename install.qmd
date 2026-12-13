@@ -173,7 +173,23 @@ setupmjr skill ponytail         # current repository, .agents/skills/ponytail
 setupmjr skill ponytail --user  # home directory, ~/.agents/skills/ponytail
 ```
 
-Both commands replace local edits to the selected skill without prompting. GitHub CLI selects the latest release, falling back to the default branch. The command leaves `AGENTS.md` unchanged.
+Both commands replace local edits to the selected skill without prompting. GitHub CLI selects the latest release, falling back to the default branch. setupmjr appends the following guidance to the installed `SKILL.md`, preserving GitHub CLI source metadata and leaving `AGENTS.md` unchanged. Rerun setupmjr after a direct `gh skill update` to restore the guidance.
+
+```markdown
+## Engineering principles
+
+Optimise for operational simplicity, reliability, reproducibility and
+recoverability. Assume capable coding agents will maintain the
+implementation. Additional implementation complexity is acceptable when
+it demonstrably improves these properties or reduces human intervention.
+Prefer the simplest design that achieves those outcomes. Avoid unnecessary
+coupling, dependencies and failure modes. Preserve deliberate safeguards
+unless they are redundant, obsolete or better addressed by a simpler design.
+
+Keep scientific assumptions, statistical methods, data transformations
+and analytical decisions transparent, independently testable and
+understandable to human researchers.
+```
 
 ## Managed components
 

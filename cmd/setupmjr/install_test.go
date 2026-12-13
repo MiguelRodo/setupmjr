@@ -249,6 +249,26 @@ func TestInstallProjectsBundle(t *testing.T) {
 }
 
 func TestPonytailSkill(t *testing.T) {
+	project, home := t.TempDir(), t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	if err := runExternalCommand("git", "init", "-q", project); err != nil {
+		t.Fatal(err)
+	}
+	const upstream = "---\nname: ponytail\nmetadata:\n  source: github\n---\n# Ponytail\n"
+	var paths []string
+	for _, root := range []string{project, home} {
+		dir := filepath.Join(root, ".agents", "skills", "ponytail")
+		if err := os.MkdirAll(dir, 0755); err != nil {
+			t.Fatal(err)
+		}
+		path := filepath.Join(dir, "SKILL.md")
+		if err := os.WriteFile(path, []byte(upstream), 0644); err != nil {
+			t.Fatal(err)
+		}
+		paths = append(paths, path)
+	}
+	t.Chdir(filepath.Dir(paths[0]))
 	original := runExternalCommand
 	defer func() { runExternalCommand = original }()
 	var calls []string
@@ -271,8 +291,20 @@ func TestPonytailSkill(t *testing.T) {
 	if err := handleSkill([]string{"ponytail", "--user"}); !errors.Is(err, failure) {
 		t.Fatalf("expected gh failure, got %v", err)
 	}
+	if got, err := os.ReadFile(paths[1]); err != nil || string(got) != upstream {
+		t.Fatalf("failed install changed user skill: %q, %v", got, err)
+	}
+	for i, args := range [][]string{{"ponytail"}, {"ponytail", "--user"}} {
+		if err := handleSkill(args); err != nil {
+			t.Fatal(err)
+		}
+		got, err := os.ReadFile(paths[i])
+		if err != nil || string(got) != upstream+"\n\n"+ponytailGuidance+"\n" {
+			t.Fatalf("unexpected skill: %q, %v", got, err)
+		}
+	}
 	const prefix = "gh skill install DietrichGebert/ponytail ponytail --agent universal --scope "
-	if !reflect.DeepEqual(calls, []string{prefix + "project --force", prefix + "user --force"}) {
+	if !reflect.DeepEqual(calls, []string{prefix + "project --force", prefix + "user --force", prefix + "project --force", prefix + "user --force"}) {
 		t.Fatalf("unexpected calls: %v", calls)
 	}
 }
