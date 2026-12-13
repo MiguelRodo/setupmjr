@@ -1,33 +1,5 @@
 [
   {
-    "objectID": "r.html",
-    "href": "r.html",
-    "title": "R setup with arf",
-    "section": "",
-    "text": "Use arf as the interactive R console. The production Dev Container includes it. Elsewhere, install R and arf first. Start the console with arf."
-  },
-  {
-    "objectID": "r.html#console-setup",
-    "href": "r.html#console-setup",
-    "title": "R setup with arf",
-    "section": "Console setup",
-    "text": "Console setup\nsetupmjr r\narf config check\narf\nThe command creates an arf configuration when none exists. It leaves existing files, including ~/.radian_profile, alone. It does not install software or change what the R command launches.\nTo disable automatic closing of quotes and brackets in an existing file, set auto_match under the existing [editor] heading. Add the heading only if missing.\n[editor]\nauto_match = false\n\n\n\n\n\n\n\nPlatform\nDefault file\n\n\n\n\nLinux and WSL\n$XDG_CONFIG_HOME/arf/arf.toml, usually ~/.config/arf/arf.toml\n\n\nmacOS\n~/Library/Application Support/arf/arf.toml\n\n\nWindows\n%APPDATA%\\arf\\arf.toml\n\n\n\nAn explicit ARF_CONFIG selects a different file. Check it with arf config check. See arf configuration and editor integration."
-  },
-  {
-    "objectID": "r.html#default-lint-rules",
-    "href": "r.html#default-lint-rules",
-    "title": "R setup with arf",
-    "section": "Default lint rules",
-    "text": "Default lint rules\nStarting with 0.15.0, setupmjr r configures both arf and lintr by default. On 0.13.0 and 0.14.0, including the images pinned to those versions, run setupmjr r --lintr to configure both. Use lintr separately for file diagnostics in an editor, CI or an R session. For team rules, keep a project-specific .lintr with the code.\nsetupmjr r --not-lintr\nsetupmjr r --not-arf\nThe first command configures only arf. The second configures only lint settings. If ~/.lintr is absent, setup writes the following defaults. Existing files are preserved.\nlinters: linters_with_defaults(\n    object_length_linter = NULL,\n    object_name_linter = NULL)\nThese settings disable two object naming checks. Other default rules remain active. With the package installed, run lintr::lint(\"analysis.R\") in arf to check a file."
-  },
-  {
-    "objectID": "r.html#flags-and-hpc",
-    "href": "r.html#flags-and-hpc",
-    "title": "R setup with arf",
-    "section": "Flags and HPC",
-    "text": "Flags and HPC\nsetupmjr hpc r accepts the same options as setupmjr r.\n\n--not-arf skips console setup. The older --not-radian flag is an alias.\n--not-lintr skips home lint settings. The explicit --lintr flag remains supported.\n--switch-r creates scripts/r/switch_r.R if absent and places try(source(\"scripts/r/switch_r.R\")) at the top of the current project’s .Rprofile.\n\nSave your work before calling switch_r(). It clears global objects and loads project files in the same R process."
-  },
-  {
     "objectID": "projects.html",
     "href": "projects.html",
     "title": "GitHub Projects",
@@ -61,69 +33,6 @@
     "title": "GitHub Projects",
     "section": "Optional hourly queue",
     "text": "Optional hourly queue\nStarting with setupmjr 0.16.0, you can schedule administrative work for the private MiguelRodo/issues dispatcher. Use one scheduler on one computer. The lock prevents overlap on that computer only. The ordinary installation leaves scheduling off.\nRun these commands from the account that will run the task. Use a stable installation path for setupmjr. You need Git, Bash, Python 3 and the three tools installed above. On Windows, run the commands inside your usual WSL distribution.\nsetupmjr install projects\nsetupmjr projects auth\nsetupmjr projects schedule --check\nauth uses the active GitHub CLI login for MiguelRodo. It can open a browser for login or refresh to request project and read:org. If a different user is active, switch accounts deliberately with gh auth switch --hostname github.com --user MiguelRodo. The scheduler uses the standard GitHub CLI credential store. It ignores forwarded token variables and saves no additional credentials.\nIf missing, auth clones the issue store into ~/planning/issues_miguel or $PJ_WORKSPACE/issues_miguel. It checks repository write access and update access to every Project listed in the local dispatcher. The read-only check also compares the local routing files to GitHub and runs upstream queue discovery. Neither command edits issues or Project items.\nTo enable hourly processing, run the following.\nsetupmjr projects schedule\nsetupmjr projects status\n\n\n\n\n\n\n\nPlatform\nScheduler\n\n\n\n\nWSL\nWindows Task Scheduler, pj unattended GitHub Projects, bound to the distribution and user. Sign in to Windows for it to run.\n\n\nLinux\nUser systemd timer setupmjr-projects.timer. A running user manager is required.\n\n\nmacOS\nLogin LaunchAgent io.github.miguelrodo.setupmjr.projects. Sign in to the graphical session.\n\n\n\nScheduling repeats the checks before registering the job. Each run checks access and discovery again, then calls pj -i --repo MiguelRodo/issues --agent never. The upstream queue policy determines which administrative changes can be made. Items needing an agent or review stay queued. Skipped items can be a successful run.\n\nInspect or stop the job\nsetupmjr projects status shows the local scheduler and the last result. Use setupmjr projects unschedule to remove the trigger. It keeps the checkout, tools, GitHub login and private diagnostics. Let an in-progress run finish before moving the schedule to a different machine.\nThe runner lives under ~/.local/share/pj-scheduled. It pins executable paths and checks the contents of pj, projects, gh and the user skill scripts. Review any updates and repeat setupmjr projects schedule to accept them. Setup preserves an existing unmanaged run.sh. To migrate one, stop its schedule first, inspect and archive the script and keep any review marker in place.\n\nRead-only failures stop before the queue runs. Check connectivity, authentication and local changes. For stale routing files, inspect git status in the planning checkout and fast-forward a clean main branch with git pull --ff-only. Repeat the read-only check. Discovery and access checks have a four-minute limit.\nQueue failures leave review-required and a private receipt under log/. The queue has a 20-minute limit. A timeout or missing summary can mean some writes succeeded. Compare the receipt, issue timeline, membership, fields and queue labels with GitHub. Resolve any partial work before archiving the marker outside the runner directory. The next trigger can then run. Keep diagnostic contents private."
-  },
-  {
-    "objectID": "git.html",
-    "href": "git.html",
-    "title": "git",
-    "section": "",
-    "text": "The git subcommand configures Git identity and GitHub authentication."
-  },
-  {
-    "objectID": "git.html#commands",
-    "href": "git.html#commands",
-    "title": "git",
-    "section": "Commands",
-    "text": "Commands\ngit\ngit profile\ngit auth [text|cache|mngr] [--system|--local] [--remove]"
-  },
-  {
-    "objectID": "git.html#default-setup",
-    "href": "git.html#default-setup",
-    "title": "git",
-    "section": "Default setup",
-    "text": "Default setup\nsetupmjr git\nThis fills in missing Git name/email values and then configures GitHub authentication.\nOn a desktop or WSL, setupmjr git auth prefers GitHub CLI. In an interactive terminal, it starts browser login if needed and runs gh auth setup-git --hostname github.com for global Git configuration. Cancelling authorization stops setup. A non-interactive run never opens a browser.\nThe persistent-login check ignores GH_TOKEN, GITHUB_PAT and GITHUB_TOKEN. Codespaces and Dev Containers with forwarded credentials use an environment-backed helper. HPC setup and detected Slurm or PBS sessions use the protected file without browser login. For a cluster login node without scheduler variables, use setupmjr hpc git."
-  },
-  {
-    "objectID": "git.html#github-projects",
-    "href": "git.html#github-projects",
-    "title": "git",
-    "section": "GitHub Projects",
-    "text": "GitHub Projects\nInteractive GitHub CLI login requests the additional project scope. If a stored OAuth login reports its scopes and lacks project, setup asks GitHub CLI to refresh it. When no scopes are reported, check the credential’s permissions yourself. The helper cannot expand a personal access token.\nFor setupmjr 0.12.6, first sign in with gh auth login --hostname github.com --web --git-protocol https --scopes project. For a saved login that needs Projects access, run gh auth refresh --hostname github.com --scopes project. Then run setupmjr git auth. Check gh auth status for the current account, reported scopes and credential storage. GitHub CLI may store a token in its configuration file if a secure credential store is unavailable.\nThe same scope applies to personal and organization Projects. You still need write access to the project, and an organization may require SSO or approval."
-  },
-  {
-    "objectID": "git.html#scope-and-replacement",
-    "href": "git.html#scope-and-replacement",
-    "title": "git",
-    "section": "Scope and replacement",
-    "text": "Scope and replacement\nAuthentication configuration is global by default. Use --system or --local to select another Git config scope:\nsetupmjr git auth --local\nFor HTTPS requests to github.com, Git reads an empty helper entry before the chosen helper. This resets helpers inherited from earlier configuration, including the credential cache and repository-scoped helper supplied by GitHub Codespaces. Other hosts continue using their configured helpers.\nAfter upgrading an existing Codespace, rerun setupmjr git auth to apply the new helper order. To reuse a token already saved in the protected file when the Codespace exports its own token, run:\nenv -u GH_TOKEN -u GITHUB_TOKEN setupmjr git auth text\nCheck access without displaying credentials by running GIT_TERMINAL_PROMPT=0 git ls-remote https://github.com/OWNER/PRIVATE-REPO.git HEAD with a repository the selected account can read.\n--remove clears existing credential helpers in the selected scope before setupmjr configures the requested authentication path:\nsetupmjr git auth --local --remove\nUse one scope flag for clarity. If both --system and --local are supplied, the current CLI selects --system."
-  },
-  {
-    "objectID": "git.html#protected-token-fallback",
-    "href": "git.html#protected-token-fallback",
-    "title": "git",
-    "section": "Protected-token fallback",
-    "text": "Protected-token fallback\nThe text helper uses the first available credential in this order.\n\nGITHUB_PAT;\nGH_TOKEN;\n~/.config/setupmjr/auth/github.token;\nGITHUB_TOKEN;\na token entered at the prompt.\n\nBecause the saved token file takes precedence over GITHUB_TOKEN, rerunning setupmjr git auth text inside a Codespace preserves your saved durable PAT instead of overwriting it with an ephemeral GITHUB_TOKEN.\nThe auth directory is mode 0700 and github.token is mode 0600 on POSIX systems. Git is configured with a host-specific credential helper that reads this file when Git requests a credential; the literal token is not written into Git configuration or shell startup files.\nFor tools that consume GH_TOKEN or GITHUB_PAT, setupmjr places a non-secret managed block in Bash and Zsh login.sh files. The block reads the protected token file when the shell starts and exports both variables if unset.\nsetupmjr git auth text explicitly selects this fallback. The text name remains for backwards compatibility."
-  },
-  {
-    "objectID": "git.html#migration",
-    "href": "git.html#migration",
-    "title": "git",
-    "section": "Migration",
-    "text": "Migration\nCurrent authentication setup removes active legacy GH_TOKEN= and GITHUB_USERNAME= assignments written by older setupmjr versions. It also migrates the short-lived managed block that older versions could place directly in .bashrc or .zshrc into the corresponding login.sh file."
-  },
-  {
-    "objectID": "git.html#consumers",
-    "href": "git.html#consumers",
-    "title": "git",
-    "section": "Consumers",
-    "text": "Consumers\nBoth authentication paths use Git’s standard credential interface. That is the integration boundary for command-line Git, R gitcreds and VS Code Dev Containers’ credential forwarding.\nFor Remote SSH → HPC → Dev Container workflows, configure authentication on the host first. If a container cannot reuse the helper, treat that as a forwarding problem rather than copying a PAT into devcontainer.json, a Dockerfile, an image or a repository file."
-  },
-  {
-    "objectID": "git.html#legacy-explicit-helpers",
-    "href": "git.html#legacy-explicit-helpers",
-    "title": "git",
-    "section": "Legacy explicit helpers",
-    "text": "Legacy explicit helpers\nThese older explicit helpers remain available but are not part of the default authentication path:\nsetupmjr git auth cache\nsetupmjr git auth mngr"
   },
   {
     "objectID": "auth.html",
@@ -180,6 +89,104 @@
     "title": "auth",
     "section": "S3-compatible storage (--s3)",
     "text": "S3-compatible storage (--s3)\nsetupmjr auth --s3 --profile hf\nsetupmjr auth --s3 --profile cloudflare\nTo use credentials already supplied under different environment variable names, select both names explicitly. The destination is still the named AWS profile.\nsetupmjr auth --s3 --profile research \\\n  --access-key-env LAB_ACCESS_ID \\\n  --secret-key-env LAB_SECRET_KEY \\\n  --session-token-env LAB_SESSION\nOmit --session-token-env for long-lived keys. Custom inputs read only the named variables, even in an interactive terminal. A missing value fails before updating the profile. An unrelated AWS_SESSION_TOKEN is ignored. These flags do not create additional token files or exports.\nS3 is opt-in. The profile defaults to default when --profile is omitted; profile names may contain letters, digits, periods, underscores, and hyphens. Interactive mode prompts without echoing the access key ID, secret access key, and optional session token. Non-interactive mode reads AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, and optionally AWS_SESSION_TOKEN. Both access and secret keys are required. Obtain the pair from your S3 provider (for example, generate S3 credentials from a Hugging Face token with bucket permissions).\nThe command updates the selected profile in ~/.aws/credentials (or AWS_SHARED_CREDENTIALS_FILE when set), preserving unrelated profiles and settings. Omit the session token when rotating to long-lived credentials to remove the previous token. The file is replaced with mode 0600 on POSIX systems; on Windows the new file inherits the directory’s access controls, so use a private user directory. Symlink credentials files are not supported; set AWS_SHARED_CREDENTIALS_FILE to the real file if needed.\nNo credentials are written to shell startup files. Use AWS_PROFILE=hf with compatible tools, or aws-profile: hf in a projr S3 remote. Bucket names, regions, and endpoints remain in the consuming tool’s configuration. --suffix applies only to the token services, not S3."
+  },
+  {
+    "objectID": "environments.html",
+    "href": "environments.html",
+    "title": "Choose an environment",
+    "section": "",
+    "text": "Start with the environment where the work will run. Then install only the command-line tools you need. Check setupmjr --version and setupmjr --help first. setupmjr 0.13.0 includes the new Git authentication defaults, arf setup and installers for the optional HPC tools. The standalone utilities also work independently."
+  },
+  {
+    "objectID": "environments.html#local-r-and-python",
+    "href": "environments.html#local-r-and-python",
+    "title": "Choose an environment",
+    "section": "Local R and Python",
+    "text": "Local R and Python\nOn Linux, macOS or WSL, start R in the project and inspect its active library. Use the Linux tools inside WSL.\nRscript -e 'print(R.version.string); print(.libPaths())'\nFor an existing renv project, check its profile and lockfile before restoring. Use renvvv when you need a provisioning report, cache prewarming or recovery. Keep package updates separate from startup.\nFor a new Python environment with uv installed, run uv venv --seed .venv from the project root. Activate it with . .venv/bin/activate in Bash or Zsh. Existing projects may already specify a Python version and a lockfile."
+  },
+  {
+    "objectID": "environments.html#dev-containers-and-codespaces",
+    "href": "environments.html#dev-containers-and-codespaces",
+    "title": "Choose an environment",
+    "section": "Dev Containers and Codespaces",
+    "text": "Dev Containers and Codespaces\nStart a new project with the comp guide. From a project without an existing Dev Container configuration, run\nsetupmjr repo devcontainer\nFor an existing configuration, compare it with the template before making changes. The production image comes from devcontainers/main. It includes renv-cache. The R 4.0.0 image is for compatibility testing.\nOpen a terminal in the rebuilt container and run this from the project root.\nRscript -e 'p &lt;- renv::paths$lockfile(project = getwd()); print(p); stopifnot(file.exists(p))' &&\n  renv-cache-restore --restore\nThe check prevents a missing lockfile from looking like a successful restore. Keep the project activation files and private writable storage at /renv/runtime. Leave the baked cache at /renv/cache visible."
+  },
+  {
+    "objectID": "environments.html#linux-clusters",
+    "href": "environments.html#linux-clusters",
+    "title": "Choose an environment",
+    "section": "Linux clusters",
+    "text": "Linux clusters\nHPC setup configures a login node. Batch jobs may skip interactive shell startup. Set paths and load the required environment explicitly in the job. Check your site’s rules for bind mounts and executable scratch storage.\n\n\n\nTask\nTool\n\n\n\n\nLocate a project SIF, run a command or use private renv storage\napptainermjr\n\n\nSubmit a job, inspect the queue or recover a submission log\nslurmmjr\n\n\n\nThe standalone releases also provide the familiar apptainer-* and slurm-* names. Review existing scripts before replacing them."
+  },
+  {
+    "objectID": "environments.html#credentials-and-copilot",
+    "href": "environments.html#credentials-and-copilot",
+    "title": "Choose an environment",
+    "section": "Credentials and Copilot",
+    "text": "Credentials and Copilot\nUse authmjr for custom credential names and S3 profiles. For example, authmjr --token AZURE_CLIENT_SECRET saves that exact name. Skip this step for temporary credentials supplied by a platform. Never pass the secret value as a command argument.\nUse agentmjr to select the provider for copilot in Bash or Zsh. Check type copilot and agentmjr doctor before launching. The checks inspect local configuration without contacting an inference service."
+  },
+  {
+    "objectID": "hpc.html",
+    "href": "hpc.html",
+    "title": "hpc",
+    "section": "",
+    "text": "The hpc subcommand configures Linux HPC environments.\nThe command-scoped native R helper and explicit migration are available in setupmjr 0.17.0 and later. Earlier scratch defaults are available in setupmjr 0.13.0. Version 0.12.6 bundles older helpers and uses different scratch defaults. See the environment guide for the standalone tools."
+  },
+  {
+    "objectID": "hpc.html#commands",
+    "href": "hpc.html#commands",
+    "title": "hpc",
+    "section": "Commands",
+    "text": "Commands\nhpc\nhpc scratch [--migrate]\nhpc apptainer\nhpc slurm\nhpc git\nhpc r [--not-arf] [--not-lintr] [--switch-r]\nInstall setupmjr using a supported Linux method from Installation, then verify it with setupmjr --version."
+  },
+  {
+    "objectID": "hpc.html#master-setup",
+    "href": "hpc.html#master-setup",
+    "title": "hpc",
+    "section": "Master setup",
+    "text": "Master setup\nsetupmjr hpc\nThe master command is Linux-only and stops on the first failed step. It runs:\n\nBash rc.d, executable-path and login/profile setup.\nZsh rc.d, executable-path and login/profile setup.\nGit identity and HPC authentication (GitHub, Hugging Face, and Zenodo via ~/.config/setupmjr/auth/).\nHPC scratch configuration.\nApptainer helpers.\nSLURM helpers.\nNormal setupmjr r defaults.\n\nThe focused subcommands below run the same components independently."
+  },
+  {
+    "objectID": "hpc.html#git",
+    "href": "hpc.html#git",
+    "title": "hpc",
+    "section": "Git",
+    "text": "Git\nsetupmjr hpc git\nThis fills in missing Git identity details and selects protected-file authentication, just like setupmjr git auth text. It skips GitHub CLI login even if gh is already authenticated. The master HPC command uses the same storage. On a login node without scheduler variables, use this explicit HPC command. For setupmjr 0.12.6, use setupmjr git auth text directly.\nThe token must already have the permissions needed for your work. Editing GitHub Projects with a classic PAT requires the project scope and write access to the project."
+  },
+  {
+    "objectID": "hpc.html#scratch-space",
+    "href": "hpc.html#scratch-space",
+    "title": "hpc",
+    "section": "Scratch space",
+    "text": "Scratch space\nsetupmjr hpc scratch\nOn a fresh account this wires Bash and Zsh and installs hpc-scratch.sh in both ~/.bashrc.d and ~/.zshrc.d. Start a new login session. With a writable absolute $SCRATCH (default /scratch/$USER), it places XDG data and caches, Apptainer and Singularity storage under scratch. It leaves R and renv variables untouched so images can select their own libraries and cache order. Explicit job settings always take precedence.\n\nNative R on the host\nFor a batch job, set job-specific paths first and load the snippet explicitly. Use the shell function to opt in for one native R process and its children.\n. \"$HOME/.bashrc.d/hpc-scratch.sh\"\nsetupmjr_native_r Rscript analysis.R\n# Or start an interactive session\nsetupmjr_native_r R\nThe helper defaults to renv/state, renv/library, renv/sandbox and renv/cache under scratch. It reuses an existing .local/lib/R/library there. It preserves explicit values including ordered cache lists and empty overrides. It fails if scratch is unusable or Apptainer or Singularity identifies a container. Run container launchers directly. Ordinary R and Rscript keep the caller’s environment.\n\n\nExisting accounts\nRegular setup keeps recognized older snippets. Keep the working startup files and workaround for the pinned compacscytoftcells.sif on ROC. Skip migration on accounts that still rely on global R paths. Test the new snippet in a disposable shell first, with a temporary home and scratch directory.\nAfter reviewing your batch jobs and updating native R commands, you can explicitly migrate.\nsetupmjr hpc scratch --migrate\nMigration checks both shells before writing. It only replaces existing, unmodified managed snippets. It leaves missing files, shell wiring, caches and libraries alone. Local edits or symbolic links stop migration. Start a fresh login session afterwards. Sourcing the new snippet in an old session preserves any already exported values."
+  },
+  {
+    "objectID": "hpc.html#install-or-update-the-helpers",
+    "href": "hpc.html#install-or-update-the-helpers",
+    "title": "hpc",
+    "section": "Install or update the helpers",
+    "text": "Install or update the helpers\nOn Linux, including WSL, install either tool or combine both flags. Repeat to upgrade. These tools are optional. They require Bash and the corresponding native commands on the machine where you run them.\nsetupmjr install --apptainermjr --slurmmjr\nexport PATH=\"$HOME/.local/bin:$PATH\"\napptainermjr --help\nslurmmjr --help\nEach focused HPC command below uses the same installer. It resolves the latest stable GitHub release and checks the executable against that asset’s SHA-256 digest before switching the links in ~/.local/bin. It needs outbound HTTPS to GitHub. Previous versions remain as hidden files named by digest. No sudo, scheduler access or container build is required to install.\nExisting scripts and jobs using the original apptainer-* and slurm-* helper names need no changes. If you installed v0.1.0, switch any direct apptainer-utils and slurm-utils invocations to apptainermjr and slurmmjr. The old install flags remain aliases. The installer updates the helper links and leaves old generic executables in place for you to review. Fresh installs create only the new names and original helpers. The installer replaces unchanged scripts from the final embedded distribution with symlinks. If it reports a conflict, compare the indicated file with your local edits, move it aside if appropriate, then repeat the command. Older unrecognised versions also trigger this check. Direct installation instructions are in each utility’s README."
+  },
+  {
+    "objectID": "hpc.html#apptainer",
+    "href": "hpc.html#apptainer",
+    "title": "hpc",
+    "section": "Apptainer",
+    "text": "Apptainer\nsetupmjr hpc apptainer\napptainermjr supplies apptainer-pull, apptainer-path, apptainer-exists, apptainer-run and apptainer-rscript. For example, apptainermjr path and apptainer-path resolve the same image. New branch names are lowercased with dots and slashes changed to underscores. Lookup also checks legacy names. Set APPTAINER_SIF_DIR for images or keep using APPTAINER_CACHE_DIR. Apptainer’s internal cache uses APPTAINER_CACHEDIR. Prefer environment credentials to passwords on the command line.\n\nChoose the image storage layout\nWith apptainermjr 0.5.0 or later, a trusted SIF labelled io.github.miguelrodo.r-packages=1 can use automatic scratch storage. Run the launcher directly from the project directory. Check the label after converting the image and confirm the R paths in the running SIF.\napptainer inspect --labels image.sif\napptainer-run -d \"$PWD\" -f image\napptainer-rscript -d \"$PWD\" -f image -- 'print(.libPaths())'\nWithout the launcher, choose an existing private writable directory on scratch and bind it directly. This command does not require a SCRATCH environment variable.\napptainer shell --bind /path/to/writable-dir:/r-packages image.sif\nThe launcher binds private scratch at /r-packages when needed. The image chooses the R paths and the project controls restoration. Avoid wrapping the launcher in setupmjr_native_r. Explicit settings, including older shell exports, can override image defaults.\n\n\nPassing host defaults to a launcher\nThe development version of setupmjr_native_r marks only the defaults it assigns to RENV_PATHS_ROOT, RENV_PATHS_LIBRARY_ROOT, RENV_PATHS_SANDBOX and RENV_PATHS_CACHE. Each R_PACKAGES_AUTO_&lt;variable&gt; holds the original value for child processes. Login still sets no R paths. The snippet shipped with 0.17.0 has no markers. Upgrading the executable leaves it unchanged. Use the explicit migration above only after reviewing both startup files.\nFor sites that already supply R defaults, add the marker at the original assignment. For example, in a site snippet with a validated scratch root:\nif [ -z \"${RENV_PATHS_CACHE+x}\" ]; then\n    export RENV_PATHS_CACHE=\"$SCRATCH/renv/cache\"\n    export R_PACKAGES_AUTO_RENV_PATHS_CACHE=\"$RENV_PATHS_CACHE\"\nfi\nThe same convention applies to site defaults for R_LIBS and R_PROFILE. Never infer an origin from an existing value, even an empty one. Start a fresh login after updating old snippets. Re-sourcing cannot identify defaults already exported by an older session.\nWith launcher support, only unchanged marked defaults are omitted for images labelled io.github.miguelrodo.r-packages=1. Changed values, including an empty string, survive. To explicitly keep the exact original value, remove its marker for that launch:\nenv -u R_PACKAGES_AUTO_RENV_PATHS_CACHE apptainer-run -f image\nFor an image built with renv-cache, use apptainermjr 0.3.0 or later. From a project with the intended lockfile, create a private directory once per compatible image build. Use the same directory for analysis and later jobs.\nruntime=\"${SCRATCH:?Set SCRATCH}/renv/my-project-r462\"\n(umask 077 && mkdir -p \"$runtime\")\napptainermjr run --renv-runtime \"$runtime\" -- renv-cache-restore --restore\napptainermjr rscript --renv-runtime \"$runtime\" -- 'print(.libPaths())'\nThis requests a clean environment and binds the canonical directory (mode 700) at /renv/runtime. The site must allow the bind and execution of compiled libraries. Mounted project and home files may still affect R startup. Use a new directory after incompatible image changes. No global bind is installed."
+  },
+  {
+    "objectID": "hpc.html#slurm",
+    "href": "hpc.html#slurm",
+    "title": "hpc",
+    "section": "SLURM",
+    "text": "SLURM\nsetupmjr hpc slurm\nslurmmjr supplies these commands.\n\nslurm-sbatch for job submission and submission records;\nslurm-sintx for interactive sessions;\nslurm-squeue for listing the current user’s jobs.\n\nEach submission now gets a unique record directory under _tmp/log/sbatch by default. Decide whether to ignore this directory in your project. The wrapper no longer edits .gitignore. A submission ID confirms acceptance only. Use slurm-sintx for ROC’s sintx, or explicitly select --srun or --salloc and supply your site’s resource options."
+  },
+  {
+    "objectID": "hpc.html#r",
+    "href": "hpc.html#r",
+    "title": "hpc",
+    "section": "R",
+    "text": "R\nsetupmjr hpc r\nThis delegates to the normal R setup and accepts the same flags:\nsetupmjr hpc r --not-lintr\nsetupmjr hpc r --switch-r\nSee R setup for the flag behaviour."
   },
   {
     "objectID": "install.html",
@@ -329,104 +336,6 @@
     "text": "login\nsetupmjr shell bash login\nsetupmjr shell zsh login\nThis installs login.sh in the shell’s rc.d directory and configures the corresponding login profile to source the directory. Setup preserves existing login.sh files, including authentication blocks.\nFor Bash, setup uses the first existing file among ~/.bash_profile, ~/.bash_login and ~/.profile, creating ~/.profile if needed. Zsh uses ~/.zprofile. When other shells such as dash also read ~/.profile, keep your ~/.bashrc.d snippets POSIX-compatible.\nUse --not-profile when you want the login.sh file but do not want setupmjr to modify the login profile.\nsetupmjr shell bash login --not-profile"
   },
   {
-    "objectID": "hpc.html",
-    "href": "hpc.html",
-    "title": "hpc",
-    "section": "",
-    "text": "The hpc subcommand configures Linux HPC environments.\nThe command-scoped native R helper and explicit migration are available in setupmjr 0.17.0 and later. Earlier scratch defaults are available in setupmjr 0.13.0. Version 0.12.6 bundles older helpers and uses different scratch defaults. See the environment guide for the standalone tools."
-  },
-  {
-    "objectID": "hpc.html#commands",
-    "href": "hpc.html#commands",
-    "title": "hpc",
-    "section": "Commands",
-    "text": "Commands\nhpc\nhpc scratch [--migrate]\nhpc apptainer\nhpc slurm\nhpc git\nhpc r [--not-arf] [--not-lintr] [--switch-r]\nInstall setupmjr using a supported Linux method from Installation, then verify it with setupmjr --version."
-  },
-  {
-    "objectID": "hpc.html#master-setup",
-    "href": "hpc.html#master-setup",
-    "title": "hpc",
-    "section": "Master setup",
-    "text": "Master setup\nsetupmjr hpc\nThe master command is Linux-only and stops on the first failed step. It runs:\n\nBash rc.d, executable-path and login/profile setup.\nZsh rc.d, executable-path and login/profile setup.\nGit identity and HPC authentication (GitHub, Hugging Face, and Zenodo via ~/.config/setupmjr/auth/).\nHPC scratch configuration.\nApptainer helpers.\nSLURM helpers.\nNormal setupmjr r defaults.\n\nThe focused subcommands below run the same components independently."
-  },
-  {
-    "objectID": "hpc.html#git",
-    "href": "hpc.html#git",
-    "title": "hpc",
-    "section": "Git",
-    "text": "Git\nsetupmjr hpc git\nThis fills in missing Git identity details and selects protected-file authentication, just like setupmjr git auth text. It skips GitHub CLI login even if gh is already authenticated. The master HPC command uses the same storage. On a login node without scheduler variables, use this explicit HPC command. For setupmjr 0.12.6, use setupmjr git auth text directly.\nThe token must already have the permissions needed for your work. Editing GitHub Projects with a classic PAT requires the project scope and write access to the project."
-  },
-  {
-    "objectID": "hpc.html#scratch-space",
-    "href": "hpc.html#scratch-space",
-    "title": "hpc",
-    "section": "Scratch space",
-    "text": "Scratch space\nsetupmjr hpc scratch\nOn a fresh account this wires Bash and Zsh and installs hpc-scratch.sh in both ~/.bashrc.d and ~/.zshrc.d. Start a new login session. With a writable absolute $SCRATCH (default /scratch/$USER), it places XDG data and caches, Apptainer and Singularity storage under scratch. It leaves R and renv variables untouched so images can select their own libraries and cache order. Explicit job settings always take precedence.\n\nNative R on the host\nFor a batch job, set job-specific paths first and load the snippet explicitly. Use the shell function to opt in for one native R process and its children.\n. \"$HOME/.bashrc.d/hpc-scratch.sh\"\nsetupmjr_native_r Rscript analysis.R\n# Or start an interactive session\nsetupmjr_native_r R\nThe helper defaults to renv/state, renv/library, renv/sandbox and renv/cache under scratch. It reuses an existing .local/lib/R/library there. It preserves explicit values including ordered cache lists and empty overrides. It fails if scratch is unusable or Apptainer or Singularity identifies a container. Run container launchers directly. Ordinary R and Rscript keep the caller’s environment.\n\n\nExisting accounts\nRegular setup keeps recognized older snippets. Keep the working startup files and workaround for the pinned compacscytoftcells.sif on ROC. Skip migration on accounts that still rely on global R paths. Test the new snippet in a disposable shell first, with a temporary home and scratch directory.\nAfter reviewing your batch jobs and updating native R commands, you can explicitly migrate.\nsetupmjr hpc scratch --migrate\nMigration checks both shells before writing. It only replaces existing, unmodified managed snippets. It leaves missing files, shell wiring, caches and libraries alone. Local edits or symbolic links stop migration. Start a fresh login session afterwards. Sourcing the new snippet in an old session preserves any already exported values."
-  },
-  {
-    "objectID": "hpc.html#install-or-update-the-helpers",
-    "href": "hpc.html#install-or-update-the-helpers",
-    "title": "hpc",
-    "section": "Install or update the helpers",
-    "text": "Install or update the helpers\nOn Linux, including WSL, install either tool or combine both flags. Repeat to upgrade. These tools are optional. They require Bash and the corresponding native commands on the machine where you run them.\nsetupmjr install --apptainermjr --slurmmjr\nexport PATH=\"$HOME/.local/bin:$PATH\"\napptainermjr --help\nslurmmjr --help\nEach focused HPC command below uses the same installer. It resolves the latest stable GitHub release and checks the executable against that asset’s SHA-256 digest before switching the links in ~/.local/bin. It needs outbound HTTPS to GitHub. Previous versions remain as hidden files named by digest. No sudo, scheduler access or container build is required to install.\nExisting scripts and jobs using the original apptainer-* and slurm-* helper names need no changes. If you installed v0.1.0, switch any direct apptainer-utils and slurm-utils invocations to apptainermjr and slurmmjr. The old install flags remain aliases. The installer updates the helper links and leaves old generic executables in place for you to review. Fresh installs create only the new names and original helpers. The installer replaces unchanged scripts from the final embedded distribution with symlinks. If it reports a conflict, compare the indicated file with your local edits, move it aside if appropriate, then repeat the command. Older unrecognised versions also trigger this check. Direct installation instructions are in each utility’s README."
-  },
-  {
-    "objectID": "hpc.html#apptainer",
-    "href": "hpc.html#apptainer",
-    "title": "hpc",
-    "section": "Apptainer",
-    "text": "Apptainer\nsetupmjr hpc apptainer\napptainermjr supplies apptainer-pull, apptainer-path, apptainer-exists, apptainer-run and apptainer-rscript. For example, apptainermjr path and apptainer-path resolve the same image. New branch names are lowercased with dots and slashes changed to underscores. Lookup also checks legacy names. Set APPTAINER_SIF_DIR for images or keep using APPTAINER_CACHE_DIR. Apptainer’s internal cache uses APPTAINER_CACHEDIR. Prefer environment credentials to passwords on the command line.\n\nChoose the image storage layout\nWith apptainermjr 0.5.0 or later, a trusted SIF labelled io.github.miguelrodo.r-packages=1 can use automatic scratch storage. Run the launcher directly from the project directory. Check the label after converting the image and confirm the R paths in the running SIF.\napptainer inspect --labels image.sif\napptainer-run -d \"$PWD\" -f image\napptainer-rscript -d \"$PWD\" -f image -- 'print(.libPaths())'\nWithout the launcher, choose an existing private writable directory on scratch and bind it directly. This command does not require a SCRATCH environment variable.\napptainer shell --bind /path/to/writable-dir:/r-packages image.sif\nThe launcher binds private scratch at /r-packages when needed. The image chooses the R paths and the project controls restoration. Avoid wrapping the launcher in setupmjr_native_r. Explicit settings, including older shell exports, can override image defaults.\n\n\nPassing host defaults to a launcher\nThe development version of setupmjr_native_r marks only the defaults it assigns to RENV_PATHS_ROOT, RENV_PATHS_LIBRARY_ROOT, RENV_PATHS_SANDBOX and RENV_PATHS_CACHE. Each R_PACKAGES_AUTO_&lt;variable&gt; holds the original value for child processes. Login still sets no R paths. The snippet shipped with 0.17.0 has no markers. Upgrading the executable leaves it unchanged. Use the explicit migration above only after reviewing both startup files.\nFor sites that already supply R defaults, add the marker at the original assignment. For example, in a site snippet with a validated scratch root:\nif [ -z \"${RENV_PATHS_CACHE+x}\" ]; then\n    export RENV_PATHS_CACHE=\"$SCRATCH/renv/cache\"\n    export R_PACKAGES_AUTO_RENV_PATHS_CACHE=\"$RENV_PATHS_CACHE\"\nfi\nThe same convention applies to site defaults for R_LIBS and R_PROFILE. Never infer an origin from an existing value, even an empty one. Start a fresh login after updating old snippets. Re-sourcing cannot identify defaults already exported by an older session.\nWith launcher support, only unchanged marked defaults are omitted for images labelled io.github.miguelrodo.r-packages=1. Changed values, including an empty string, survive. To explicitly keep the exact original value, remove its marker for that launch:\nenv -u R_PACKAGES_AUTO_RENV_PATHS_CACHE apptainer-run -f image\nFor an image built with renv-cache, use apptainermjr 0.3.0 or later. From a project with the intended lockfile, create a private directory once per compatible image build. Use the same directory for analysis and later jobs.\nruntime=\"${SCRATCH:?Set SCRATCH}/renv/my-project-r462\"\n(umask 077 && mkdir -p \"$runtime\")\napptainermjr run --renv-runtime \"$runtime\" -- renv-cache-restore --restore\napptainermjr rscript --renv-runtime \"$runtime\" -- 'print(.libPaths())'\nThis requests a clean environment and binds the canonical directory (mode 700) at /renv/runtime. The site must allow the bind and execution of compiled libraries. Mounted project and home files may still affect R startup. Use a new directory after incompatible image changes. No global bind is installed."
-  },
-  {
-    "objectID": "hpc.html#slurm",
-    "href": "hpc.html#slurm",
-    "title": "hpc",
-    "section": "SLURM",
-    "text": "SLURM\nsetupmjr hpc slurm\nslurmmjr supplies these commands.\n\nslurm-sbatch for job submission and submission records;\nslurm-sintx for interactive sessions;\nslurm-squeue for listing the current user’s jobs.\n\nEach submission now gets a unique record directory under _tmp/log/sbatch by default. Decide whether to ignore this directory in your project. The wrapper no longer edits .gitignore. A submission ID confirms acceptance only. Use slurm-sintx for ROC’s sintx, or explicitly select --srun or --salloc and supply your site’s resource options."
-  },
-  {
-    "objectID": "hpc.html#r",
-    "href": "hpc.html#r",
-    "title": "hpc",
-    "section": "R",
-    "text": "R\nsetupmjr hpc r\nThis delegates to the normal R setup and accepts the same flags:\nsetupmjr hpc r --not-lintr\nsetupmjr hpc r --switch-r\nSee R setup for the flag behaviour."
-  },
-  {
-    "objectID": "environments.html",
-    "href": "environments.html",
-    "title": "Choose an environment",
-    "section": "",
-    "text": "Start with the environment where the work will run. Then install only the command-line tools you need. Check setupmjr --version and setupmjr --help first. setupmjr 0.13.0 includes the new Git authentication defaults, arf setup and installers for the optional HPC tools. The standalone utilities also work independently."
-  },
-  {
-    "objectID": "environments.html#local-r-and-python",
-    "href": "environments.html#local-r-and-python",
-    "title": "Choose an environment",
-    "section": "Local R and Python",
-    "text": "Local R and Python\nOn Linux, macOS or WSL, start R in the project and inspect its active library. Use the Linux tools inside WSL.\nRscript -e 'print(R.version.string); print(.libPaths())'\nFor an existing renv project, check its profile and lockfile before restoring. Use renvvv when you need a provisioning report, cache prewarming or recovery. Keep package updates separate from startup.\nFor a new Python environment with uv installed, run uv venv --seed .venv from the project root. Activate it with . .venv/bin/activate in Bash or Zsh. Existing projects may already specify a Python version and a lockfile."
-  },
-  {
-    "objectID": "environments.html#dev-containers-and-codespaces",
-    "href": "environments.html#dev-containers-and-codespaces",
-    "title": "Choose an environment",
-    "section": "Dev Containers and Codespaces",
-    "text": "Dev Containers and Codespaces\nStart a new project with the comp guide. From a project without an existing Dev Container configuration, run\nsetupmjr repo devcontainer\nFor an existing configuration, compare it with the template before making changes. The production image comes from devcontainers/main. It includes renv-cache. The R 4.0.0 image is for compatibility testing.\nOpen a terminal in the rebuilt container and run this from the project root.\nRscript -e 'p &lt;- renv::paths$lockfile(project = getwd()); print(p); stopifnot(file.exists(p))' &&\n  renv-cache-restore --restore\nThe check prevents a missing lockfile from looking like a successful restore. Keep the project activation files and private writable storage at /renv/runtime. Leave the baked cache at /renv/cache visible."
-  },
-  {
-    "objectID": "environments.html#linux-clusters",
-    "href": "environments.html#linux-clusters",
-    "title": "Choose an environment",
-    "section": "Linux clusters",
-    "text": "Linux clusters\nHPC setup configures a login node. Batch jobs may skip interactive shell startup. Set paths and load the required environment explicitly in the job. Check your site’s rules for bind mounts and executable scratch storage.\n\n\n\nTask\nTool\n\n\n\n\nLocate a project SIF, run a command or use private renv storage\napptainermjr\n\n\nSubmit a job, inspect the queue or recover a submission log\nslurmmjr\n\n\n\nThe standalone releases also provide the familiar apptainer-* and slurm-* names. Review existing scripts before replacing them."
-  },
-  {
-    "objectID": "environments.html#credentials-and-copilot",
-    "href": "environments.html#credentials-and-copilot",
-    "title": "Choose an environment",
-    "section": "Credentials and Copilot",
-    "text": "Credentials and Copilot\nUse authmjr for custom credential names and S3 profiles. For example, authmjr --token AZURE_CLIENT_SECRET saves that exact name. Skip this step for temporary credentials supplied by a platform. Never pass the secret value as a command argument.\nUse agentmjr to select the provider for copilot in Bash or Zsh. Check type copilot and agentmjr doctor before launching. The checks inspect local configuration without contacting an inference service."
-  },
-  {
     "objectID": "index.html",
     "href": "index.html",
     "title": "setupmjr",
@@ -516,5 +425,96 @@
     "title": "agent",
     "section": "Credential boundaries",
     "text": "Credential boundaries\nsetupmjr creates managed agent-state directories with mode 0700 and credential/snapshot files with mode 0600 on POSIX systems. DeepSeek’s Codex config.toml format contains the API key, so DeepSeek snapshots are credentials too. Do not commit or share the managed credential or snapshot files."
+  },
+  {
+    "objectID": "r.html",
+    "href": "r.html",
+    "title": "R setup with arf",
+    "section": "",
+    "text": "Use arf as the interactive R console. The production Dev Container includes it. Elsewhere, install R and arf first. Start the console with arf."
+  },
+  {
+    "objectID": "r.html#console-setup",
+    "href": "r.html#console-setup",
+    "title": "R setup with arf",
+    "section": "Console setup",
+    "text": "Console setup\nsetupmjr r\narf config check\narf\nThe command creates an arf configuration when none exists. It leaves existing files, including ~/.radian_profile, alone. It does not install software or change what the R command launches.\nTo disable automatic closing of quotes and brackets in an existing file, set auto_match under the existing [editor] heading. Add the heading only if missing.\n[editor]\nauto_match = false\n\n\n\n\n\n\n\nPlatform\nDefault file\n\n\n\n\nLinux and WSL\n$XDG_CONFIG_HOME/arf/arf.toml, usually ~/.config/arf/arf.toml\n\n\nmacOS\n~/Library/Application Support/arf/arf.toml\n\n\nWindows\n%APPDATA%\\arf\\arf.toml\n\n\n\nAn explicit ARF_CONFIG selects a different file. Check it with arf config check. See arf configuration and editor integration."
+  },
+  {
+    "objectID": "r.html#default-lint-rules",
+    "href": "r.html#default-lint-rules",
+    "title": "R setup with arf",
+    "section": "Default lint rules",
+    "text": "Default lint rules\nStarting with 0.15.0, setupmjr r configures both arf and lintr by default. On 0.13.0 and 0.14.0, including the images pinned to those versions, run setupmjr r --lintr to configure both. Use lintr separately for file diagnostics in an editor, CI or an R session. For team rules, keep a project-specific .lintr with the code.\nsetupmjr r --not-lintr\nsetupmjr r --not-arf\nThe first command configures only arf. The second configures only lint settings. If ~/.lintr is absent, setup writes the following defaults. Existing files are preserved.\nlinters: linters_with_defaults(\n    object_length_linter = NULL,\n    object_name_linter = NULL)\nThese settings disable two object naming checks. Other default rules remain active. With the package installed, run lintr::lint(\"analysis.R\") in arf to check a file."
+  },
+  {
+    "objectID": "r.html#flags-and-hpc",
+    "href": "r.html#flags-and-hpc",
+    "title": "R setup with arf",
+    "section": "Flags and HPC",
+    "text": "Flags and HPC\nsetupmjr hpc r accepts the same options as setupmjr r.\n\n--not-arf skips console setup. The older --not-radian flag is an alias.\n--not-lintr skips home lint settings. The explicit --lintr flag remains supported.\n--switch-r creates scripts/r/switch_r.R if absent and places try(source(\"scripts/r/switch_r.R\")) at the top of the current project’s .Rprofile.\n\nSave your work before calling switch_r(). It clears global objects and loads project files in the same R process."
+  },
+  {
+    "objectID": "git.html",
+    "href": "git.html",
+    "title": "git",
+    "section": "",
+    "text": "The git subcommand configures Git identity and GitHub authentication."
+  },
+  {
+    "objectID": "git.html#commands",
+    "href": "git.html#commands",
+    "title": "git",
+    "section": "Commands",
+    "text": "Commands\ngit\ngit profile\ngit auth [text|cache|mngr] [--system|--local] [--remove]"
+  },
+  {
+    "objectID": "git.html#default-setup",
+    "href": "git.html#default-setup",
+    "title": "git",
+    "section": "Default setup",
+    "text": "Default setup\nsetupmjr git\nThis fills in missing Git name/email values and then configures GitHub authentication.\nOn a desktop or WSL, setupmjr git auth prefers GitHub CLI. In an interactive terminal, it starts browser login if needed and runs gh auth setup-git --hostname github.com for global Git configuration. Cancelling authorization stops setup. A non-interactive run never opens a browser.\nThe persistent-login check ignores GH_TOKEN, GITHUB_PAT and GITHUB_TOKEN. Codespaces and Dev Containers with forwarded credentials use an environment-backed helper. HPC setup and detected Slurm or PBS sessions use the protected file without browser login. For a cluster login node without scheduler variables, use setupmjr hpc git."
+  },
+  {
+    "objectID": "git.html#github-projects",
+    "href": "git.html#github-projects",
+    "title": "git",
+    "section": "GitHub Projects",
+    "text": "GitHub Projects\nInteractive GitHub CLI login requests the additional project scope. If a stored OAuth login reports its scopes and lacks project, setup asks GitHub CLI to refresh it. When no scopes are reported, check the credential’s permissions yourself. The helper cannot expand a personal access token.\nFor setupmjr 0.12.6, first sign in with gh auth login --hostname github.com --web --git-protocol https --scopes project. For a saved login that needs Projects access, run gh auth refresh --hostname github.com --scopes project. Then run setupmjr git auth. Check gh auth status for the current account, reported scopes and credential storage. GitHub CLI may store a token in its configuration file if a secure credential store is unavailable.\nThe same scope applies to personal and organization Projects. You still need write access to the project, and an organization may require SSO or approval."
+  },
+  {
+    "objectID": "git.html#scope-and-replacement",
+    "href": "git.html#scope-and-replacement",
+    "title": "git",
+    "section": "Scope and replacement",
+    "text": "Scope and replacement\nAuthentication configuration is global by default. Use --system or --local to select another Git config scope:\nsetupmjr git auth --local\nFor HTTPS requests to github.com, Git reads an empty helper entry before the chosen helper. This resets helpers inherited from earlier configuration, including the credential cache and repository-scoped helper supplied by GitHub Codespaces. Other hosts continue using their configured helpers.\nAfter upgrading an existing Codespace, rerun setupmjr git auth to apply the new helper order. To reuse a token already saved in the protected file when the Codespace exports its own token, run:\nenv -u GH_TOKEN -u GITHUB_TOKEN setupmjr git auth text\nCheck access without displaying credentials by running GIT_TERMINAL_PROMPT=0 git ls-remote https://github.com/OWNER/PRIVATE-REPO.git HEAD with a repository the selected account can read.\n--remove clears existing credential helpers in the selected scope before setupmjr configures the requested authentication path:\nsetupmjr git auth --local --remove\nUse one scope flag for clarity. If both --system and --local are supplied, the current CLI selects --system."
+  },
+  {
+    "objectID": "git.html#protected-token-fallback",
+    "href": "git.html#protected-token-fallback",
+    "title": "git",
+    "section": "Protected-token fallback",
+    "text": "Protected-token fallback\nThe text helper uses the first available credential in this order.\n\nGITHUB_PAT;\nGH_TOKEN;\n~/.config/setupmjr/auth/github.token;\nGITHUB_TOKEN;\na token entered at the prompt.\n\nBecause the saved token file takes precedence over GITHUB_TOKEN, rerunning setupmjr git auth text inside a Codespace preserves your saved durable PAT instead of overwriting it with an ephemeral GITHUB_TOKEN.\nThe auth directory is mode 0700 and github.token is mode 0600 on POSIX systems. Git is configured with a host-specific credential helper that reads this file when Git requests a credential; the literal token is not written into Git configuration or shell startup files.\nFor tools that consume GH_TOKEN or GITHUB_PAT, setupmjr places a non-secret managed block in Bash and Zsh login.sh files. The block reads the protected token file when the shell starts and exports both variables if unset.\nsetupmjr git auth text explicitly selects this fallback. The text name remains for backwards compatibility."
+  },
+  {
+    "objectID": "git.html#migration",
+    "href": "git.html#migration",
+    "title": "git",
+    "section": "Migration",
+    "text": "Migration\nCurrent authentication setup removes active legacy GH_TOKEN= and GITHUB_USERNAME= assignments written by older setupmjr versions. It also migrates the short-lived managed block that older versions could place directly in .bashrc or .zshrc into the corresponding login.sh file."
+  },
+  {
+    "objectID": "git.html#consumers",
+    "href": "git.html#consumers",
+    "title": "git",
+    "section": "Consumers",
+    "text": "Consumers\nBoth authentication paths use Git’s standard credential interface. That is the integration boundary for command-line Git, R gitcreds and VS Code Dev Containers’ credential forwarding.\nFor Remote SSH → HPC → Dev Container workflows, configure authentication on the host first. If a container cannot reuse the helper, treat that as a forwarding problem rather than copying a PAT into devcontainer.json, a Dockerfile, an image or a repository file."
+  },
+  {
+    "objectID": "git.html#legacy-explicit-helpers",
+    "href": "git.html#legacy-explicit-helpers",
+    "title": "git",
+    "section": "Legacy explicit helpers",
+    "text": "Legacy explicit helpers\nThese older explicit helpers remain available but are not part of the default authentication path:\nsetupmjr git auth cache\nsetupmjr git auth mngr"
   }
 ]
