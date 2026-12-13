@@ -298,13 +298,13 @@ func installCLI(ownerRepo, name string) error {
 			return err
 		}
 		fi, err := os.Lstat(folder)
-		if err != nil || !fi.IsDir() || (runtime.GOOS != "windows" && fi.Mode().Perm()&0022 != 0) {
+		if err != nil || !fi.IsDir() || !writableByUserOnly(fi) {
 			return fmt.Errorf("refusing unsafe installation directory %s", folder)
 		}
 	}
 	dest := filepath.Join(bin, binary)
 	if info, err := os.Lstat(dest); err == nil {
-		if !info.Mode().IsRegular() {
+		if !info.Mode().IsRegular() || !writableByUserOnly(info) {
 			return fmt.Errorf("refusing to replace %s", dest)
 		}
 		old, err := os.ReadFile(dest)
@@ -319,6 +319,10 @@ func installCLI(ownerRepo, name string) error {
 		}
 	} else if !os.IsNotExist(err) {
 		return err
+	}
+	backup := filepath.Join(bin, "."+name+"-self-update")
+	if _, err := os.Lstat(backup); !os.IsNotExist(err) {
+		return fmt.Errorf("existing or inaccessible update data at %s: use self-update or preserve it elsewhere before reinstalling", backup)
 	}
 	if err := sysutil.WriteFileAtomic(dest, exe, 0755); err != nil {
 		return err

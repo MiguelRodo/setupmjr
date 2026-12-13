@@ -106,6 +106,36 @@ func TestInstallCLI(t *testing.T) {
 			}
 			immutable = false
 		}
+		bin := filepath.Dir(dest)
+		if err := os.MkdirAll(bin, 0700); err != nil {
+			t.Fatal(err)
+		}
+		backup := filepath.Join(bin, "."+tool.name+"-self-update")
+		if err := os.Mkdir(backup, 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err := tool.install(); err == nil || !strings.Contains(err.Error(), "update data") {
+			t.Fatalf("expected backup refusal: %v", err)
+		}
+		if err := os.Remove(backup); err != nil {
+			t.Fatal(err)
+		}
+		if runtime.GOOS != "windows" {
+			local := filepath.Dir(bin)
+			if err := os.Chmod(local, 0555); err != nil {
+				t.Fatal(err)
+			}
+			err := tool.install()
+			if restore := os.Chmod(local, 0700); restore != nil {
+				t.Fatal(restore)
+			}
+			if err == nil || !strings.Contains(err.Error(), "unsafe") {
+				t.Fatalf("expected read-only parent refusal: %v", err)
+			}
+		}
+		if _, err := os.Stat(dest); !os.IsNotExist(err) {
+			t.Fatal("installed despite incompatible destination")
+		}
 		for range 2 {
 			if err := tool.install(); err != nil {
 				t.Fatal(err)
