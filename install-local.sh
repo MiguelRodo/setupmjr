@@ -102,12 +102,21 @@ DOWNLOADED_ASSET=""
 expected_sum=""
 
 # Keep the installer for first installs. A managed command must never be shadowed.
-existing="$(type -P "$BINARY_NAME" || true)"
-case "$existing/" in
-  /usr/bin/*|/bin/*|/usr/local/bin/*|*/Cellar/*|*/homebrew/*|*/linuxbrew/*)
-    echo "Error: $existing is already installed; use its package manager or rebuild the image." >&2
+case "$INSTALL_DIR/" in
+  /usr/*|/bin/*|*/Cellar/*|*/homebrew/*|*/linuxbrew/*)
+    echo 'Error: use a user-local installation directory.' >&2
     exit 1 ;;
 esac
+while IFS= read -r existing; do
+  if [[ "$existing" != "$INSTALL_DIR/$BINARY_NAME" ]]; then
+    echo "Error: found $existing. Use its existing upgrade path (brew upgrade or apt-get install --only-upgrade for managed installs)." >&2
+    exit 1
+  fi
+done < <(type -aP "$BINARY_NAME" || true)
+if [[ -e "$INSTALL_DIR/$BINARY_NAME" && ! -O "$INSTALL_DIR/$BINARY_NAME" ]]; then
+  echo 'Error: existing executable belongs to another user.' >&2
+  exit 1
+fi
 immutable=false
 selector=latest
 if [[ -n "${SETUPMJR_VERSION:-}" && "$SETUPMJR_VERSION" != latest ]]; then

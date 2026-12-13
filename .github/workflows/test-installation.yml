@@ -103,6 +103,9 @@ jobs:
           SETUPMJR_DOWNLOAD_BASE_URL: "file:///tmp/fake-release"
         run: |
           original_path="$PATH"
+          if SETUPMJR_INSTALL_DIR="$RUNNER_TEMP/shadow" bash install-local.sh; then exit 1; fi
+          test ! -e "$RUNNER_TEMP/shadow/setupmjr"
+          mv "$HOME/.local/bin/setupmjr" "$RUNNER_TEMP/saved-setupmjr"
           original_home="$HOME"
           for scenario in bin dot-bin local-bin fallback; do
             export HOME="$RUNNER_TEMP/user-bin-$scenario"
@@ -126,6 +129,8 @@ jobs:
             if [ "$preferred" != "$HOME/.local/bin" ]; then test ! -e "$HOME/.local/bin/setupmjr"; fi
           done
 
+          mv "$RUNNER_TEMP/saved-setupmjr" "$original_home/.local/bin/setupmjr"
+
       - name: Reject invalid release checksums without replacing installed binary
         env:
           SETUPMJR_DOWNLOAD_BASE_URL: "file:///tmp/fake-release"
@@ -145,12 +150,13 @@ jobs:
 
       - name: Verify GitHub release metadata and pinned download
         env:
-          SETUPMJR_INSTALL_DIR: "${{ runner.temp }}/metadata-install"
           XDG_STATE_HOME: "${{ runner.temp }}/metadata-state"
         run: |
           unset SETUPMJR_DOWNLOAD_BASE_URL
+          export SETUPMJR_INSTALL_DIR="$HOME/.local/bin"
           export FIXTURE_BIN=/tmp/fake-release/setupmjr_linux_amd64
-          export FIXTURE_DIGEST="$(sha256sum "$FIXTURE_BIN" | awk '{print $1}')"
+          export FIXTURE_DIGEST
+          FIXTURE_DIGEST="$(sha256sum "$FIXTURE_BIN" | awk '{print $1}')"
           export REQUEST_LOG="$RUNNER_TEMP/metadata-requests.log"
           curl() {
             local url="$2" out="$4" digest
@@ -303,6 +309,8 @@ jobs:
       - name: Prefer conventional Windows user bin directories on PATH
         shell: pwsh
         run: |
+          $saved = Join-Path $HOME ".local\bin\setupmjr.exe"
+          Move-Item $saved "$saved.saved"
           $originalPath = $env:Path
           $fakeRelease = Join-Path $env:TEMP "fake-release"
           $env:SETUPMJR_DOWNLOAD_BASE_URL = "file:///$($fakeRelease -replace '\\', '/')"
@@ -318,6 +326,8 @@ jobs:
             if ((Get-Content (Join-Path $env:LOCALAPPDATA "setupmjr\install-dir.txt") -TotalCount 1) -ne $preferred) { throw "Wrong recorded installation directory" }
             Remove-Item -LiteralPath (Join-Path $preferred "setupmjr.exe") -Force
           }
+
+          Move-Item "$saved.saved" $saved
 
       - name: Reject missing or incorrect Windows checksums
         shell: pwsh

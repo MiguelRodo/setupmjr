@@ -103,11 +103,17 @@ $tmpFile = Join-Path $tmpDir "binary.exe"
 try {
     $downloadedAsset = $null
     $expectedSum = $null
-    if (-not $downloadBase) {
-        $existing = Get-Command "$binaryName.exe" -ErrorAction SilentlyContinue
-        if ($existing -and $existing.Source -match '[\\/](scoop|apps|shims)[\\/]') {
-            throw "Existing managed installation. Use scoop update $binaryName."
+    if (-not $InstallDir) { $InstallDir = Get-UserBinDirectory }
+    $target = Join-Path $InstallDir "$binaryName.exe"
+    if ($target -match '[\\/](scoop|apps|shims)[\\/]') {
+        throw "Managed directory. Use scoop update $binaryName."
+    }
+    foreach ($existing in @(Get-Command "$binaryName.exe" -All -ErrorAction SilentlyContinue)) {
+        if ($existing.Source -ne $target) {
+            throw "Found $($existing.Source). Use its existing upgrade path, including scoop update for managed installations."
         }
+    }
+    if (-not $downloadBase) {
         $selector = "latest"
         if ($env:SETUPMJR_VERSION -and $env:SETUPMJR_VERSION -ne "latest") {
             if ($env:SETUPMJR_VERSION -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$') { throw "Expected SETUPMJR_VERSION=X.Y.Z." }
@@ -123,7 +129,7 @@ try {
         foreach ($asset in $assets) {
             $matching = @($release.assets | Where-Object { $_.name -ceq $asset })
             if ($matching.Count -eq 0) { continue }
-            if ($matching.Count -ne 1 -or $matching[0].digest -notmatch '^sha256:([0-9a-fA-F]{64})$') {
+            if ($matching.Count -ne 1 -or $matching[0].state -ne "uploaded" -or $matching[0].digest -notmatch '^sha256:([0-9a-fA-F]{64})$') {
                 throw "Missing, duplicate or invalid SHA-256 release digest; refusing installation."
             }
             $expectedSum = $Matches[1]
@@ -175,9 +181,7 @@ try {
     }
     Write-Host "Verified SHA-256 for $downloadedAsset."
 
-    if (-not $InstallDir) { $InstallDir = Get-UserBinDirectory }
     New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
-    $target = Join-Path $InstallDir "$binaryName.exe"
     if (Test-Path -LiteralPath $target) {
         $existing = Get-Item -LiteralPath $target -Force
         if ($existing.PSIsContainer -or ($existing.Attributes -band [System.IO.FileAttributes]::ReparsePoint)) {
