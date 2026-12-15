@@ -15,7 +15,7 @@ hpc scratch [--migrate]
 hpc apptainer
 hpc slurm
 hpc git
-hpc r [--not-arf] [--not-lintr] [--switch-r]
+hpc r [--not-arf] [--not-lintr] [--switch-r] [--renv3]
 ```
 
 ## Master setup
@@ -226,6 +226,7 @@ This delegates to the normal R setup and accepts the same flags:
 ```bash
 setupmjr hpc r --not-lintr
 setupmjr hpc r --switch-r
+setupmjr hpc r --renv3
 ```
 
 See [R setup](r.qmd) for the flag behaviour.

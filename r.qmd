@@ -53,6 +53,16 @@ linters: linters_with_defaults(
 
 These settings disable two object naming checks. Other default rules remain active. With the package installed, run `lintr::lint("analysis.R")` in arf to check a file.
 
+## Optional renv3 installation
+
+Check that `setupmjr r --help` lists `--renv3` and that the latest stable [renvvv release](https://github.com/MiguelRodo/renvvv/releases/latest) includes a bundle for your platform. The expected targets are Linux x86-64, macOS Apple silicon and Windows x86-64. Make sure `Rscript` is on PATH.
+
+```bash
+setupmjr r --renv3
+```
+
+To install only the tools, add `--not-arf --not-lintr`. Setup verifies the archive against GitHub’s SHA-256 digest and runs its `install.R` with `Rscript --vanilla`. The installer handles dependencies, the matching R package and PATH conflicts. Look for both `renv3` and `renvvv` under `~/.local/bin`. On HPC, load your intended R module first.
+
 ## Flags and HPC
 
 `setupmjr hpc r` accepts the same options as `setupmjr r`.

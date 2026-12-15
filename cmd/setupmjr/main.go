@@ -118,14 +118,14 @@ Commands:
   hpc apptainer
   hpc slurm
   hpc git
-  hpc r [--not-arf] [--not-lintr] [--switch-r]
+  hpc r [--not-arf] [--not-lintr] [--switch-r] [--renv3]
   shell <bash|zsh> rc.d
   shell <bash|zsh> path
   shell <bash|zsh> login [--not-profile]
   bash rc.d
   bash path
   bash login [--not-profile]
-  r [--not-arf] [--not-lintr] [--switch-r]
+  r [--not-arf] [--not-lintr] [--switch-r] [--renv3]
   git
   git profile
   git auth [text|cache|mngr] [--system|--local] [--remove]
@@ -223,6 +223,7 @@ func handleR(args []string) error {
 	notRadian := fs.Bool("not-radian", false, "Deprecated alias for --not-arf")
 	lintr := fs.Bool("lintr", true, "Create ~/.lintr with relaxed object naming rules if absent")
 	notLintr := fs.Bool("not-lintr", false, "Skip lintr configuration")
+	renv3 := fs.Bool("renv3", false, "Install renv3 and renvvv from the latest stable renvvv release using Rscript")
 	switchR := fs.Bool("switch-r", false, "Configure the switch_r script and .Rprofile")
 	fs.Parse(args)
 
@@ -234,6 +235,11 @@ func handleR(args []string) error {
 	})
 	if explicitLintr && *lintr && *notLintr {
 		return fmt.Errorf("choose either --lintr or --not-lintr")
+	}
+	if *renv3 {
+		if err := r.InstallRenv3(); err != nil {
+			return fmt.Errorf("install renv3: %w", err)
+		}
 	}
 	return r.SetupR(*notArf || *notRadian, *lintr && !*notLintr, *switchR)
 }
