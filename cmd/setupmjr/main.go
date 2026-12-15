@@ -226,6 +226,9 @@ func handleR(args []string) error {
 	renv3 := fs.Bool("renv3", false, "Install renv3 and renvvv from the latest stable renvvv release using Rscript")
 	switchR := fs.Bool("switch-r", false, "Configure the switch_r script and .Rprofile")
 	fs.Parse(args)
+	if fs.NArg() != 0 {
+		return fmt.Errorf("r: unexpected argument %q", fs.Arg(0))
+	}
 
 	var explicitLintr bool
 	fs.Visit(func(f *flag.Flag) {

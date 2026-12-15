@@ -6,7 +6,7 @@ toc: true
 Use [arf](https://github.com/eitsupi/arf) as the interactive R console. The [production Dev Container](https://miguelrodo.github.io/devcontainers/) includes it. Elsewhere, install R and arf first. Start the console with `arf`.
 
 ::: {.callout-note}
-Check `setupmjr r --help` before using these flags. Version 0.12.6 still writes radian and lintr settings by default. With that release, configure arf manually as shown below. To use only the project helper with 0.12.6, run `setupmjr r --not-radian --not-lintr --switch-r`.
+Check `setupmjr --help` before using these flags. Version 0.12.6 still writes radian and lintr settings by default. With that release, configure arf manually as shown below. To use only the project helper with 0.12.6, run `setupmjr r --not-radian --not-lintr --switch-r`.
 :::
 
 ## Console setup
@@ -55,7 +55,7 @@ These settings disable two object naming checks. Other default rules remain acti
 
 ## Optional renv3 installation
 
-Check that `setupmjr r --help` lists `--renv3` and that the latest stable [renvvv release](https://github.com/MiguelRodo/renvvv/releases/latest) includes a bundle for your platform. The expected targets are Linux x86-64, macOS Apple silicon and Windows x86-64. Make sure `Rscript` is on PATH.
+Check that `setupmjr --help` lists `--renv3` and that the latest stable [renvvv release](https://github.com/MiguelRodo/renvvv/releases/latest) includes a bundle for your platform. The expected targets are Linux x86-64, macOS Apple silicon and Windows x86-64. Make sure `Rscript` is on PATH.
 
 ```bash
 setupmjr r --renv3

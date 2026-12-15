@@ -62,11 +62,13 @@ func TestRenv3Install(t *testing.T) {
 		t.Fatal(err)
 	}
 	asset := "renv3-" + runtime.GOOS + "-" + runtime.GOARCH + ".tar.gz"
+	requests := 0
 	var archive bytes.Buffer
 	var digest [32]byte
 	old := netutil.Client
 	defer func() { netutil.Client = old }()
 	netutil.Client = &http.Client{Transport: utilityTransport(func(req *http.Request) (*http.Response, error) {
+		requests++
 		body := archive.String()
 		switch req.URL.String() {
 		case "https://api.github.com/repos/MiguelRodo/renvvv/releases/latest":
@@ -77,6 +79,16 @@ func TestRenv3Install(t *testing.T) {
 		}
 		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body))}, nil
 	})}
+
+	for _, args := range [][]string{
+		{"--renv3", "false", "--not-arf", "--not-lintr"},
+		{"--renv3", "extra"},
+		{"extra", "--renv3"},
+	} {
+		if err := handleR(args); err == nil || !strings.Contains(err.Error(), "unexpected argument") || requests != 0 {
+			t.Fatalf("expected argument rejection before download for %q, got %v and %d requests", args, err, requests)
+		}
+	}
 
 	for _, extra := range []string{"../escape", "install.R", "corrupt", ""} {
 		archive.Reset()
