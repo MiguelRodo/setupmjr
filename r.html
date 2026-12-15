@@ -192,6 +192,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <ul>
   <li><a href="#console-setup" id="toc-console-setup" class="nav-link active" data-scroll-target="#console-setup">Console setup</a></li>
   <li><a href="#default-lint-rules" id="toc-default-lint-rules" class="nav-link" data-scroll-target="#default-lint-rules">Default lint rules</a></li>
+  <li><a href="#optional-renv3-installation" id="toc-optional-renv3-installation" class="nav-link" data-scroll-target="#optional-renv3-installation">Optional renv3 installation</a></li>
   <li><a href="#flags-and-hpc" id="toc-flags-and-hpc" class="nav-link" data-scroll-target="#flags-and-hpc">Flags and HPC</a></li>
   </ul>
 </nav>
@@ -229,7 +230,7 @@ Note
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>Check <code>setupmjr r --help</code> before using these flags. Version 0.12.6 still writes radian and lintr settings by default. With that release, configure arf manually as shown below. To use only the project helper with 0.12.6, run <code>setupmjr r --not-radian --not-lintr --switch-r</code>.</p>
+<p>Check <code>setupmjr --help</code> before using these flags. Version 0.12.6 still writes radian and lintr settings by default. With that release, configure arf manually as shown below. To use only the project helper with 0.12.6, run <code>setupmjr r --not-radian --not-lintr --switch-r</code>.</p>
 </div>
 </div>
 <section id="console-setup" class="level2">
@@ -279,6 +280,12 @@ Note
     object_length_linter = NULL,
     object_name_linter = NULL)</code></pre>
 <p>These settings disable two object naming checks. Other default rules remain active. With the package installed, run <code>lintr::lint("analysis.R")</code> in arf to check a file.</p>
+</section>
+<section id="optional-renv3-installation" class="level2">
+<h2 class="anchored" data-anchor-id="optional-renv3-installation">Optional renv3 installation</h2>
+<p>Check that <code>setupmjr --help</code> lists <code>--renv3</code> and that the latest stable <a href="https://github.com/MiguelRodo/renvvv/releases/latest">renvvv release</a> includes a bundle for your platform. The expected targets are Linux x86-64, macOS Apple silicon and Windows x86-64. Make sure <code>Rscript</code> is on PATH.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> r <span class="at">--renv3</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>To install only the tools, add <code>--not-arf --not-lintr</code>. Setup verifies the archive against GitHub’s SHA-256 digest and runs its <code>install.R</code> with <code>Rscript --vanilla</code>. The installer handles dependencies, the matching R package and PATH conflicts. Look for both <code>renv3</code> and <code>renvvv</code> under <code>~/.local/bin</code>. On HPC, load your intended R module first.</p>
 </section>
 <section id="flags-and-hpc" class="level2">
 <h2 class="anchored" data-anchor-id="flags-and-hpc">Flags and HPC</h2>

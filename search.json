@@ -144,7 +144,7 @@
     "href": "hpc.html#commands",
     "title": "hpc",
     "section": "Commands",
-    "text": "Commands\nhpc\nhpc scratch [--migrate]\nhpc apptainer\nhpc slurm\nhpc git\nhpc r [--not-arf] [--not-lintr] [--switch-r]"
+    "text": "Commands\nhpc\nhpc scratch [--migrate]\nhpc apptainer\nhpc slurm\nhpc git\nhpc r [--not-arf] [--not-lintr] [--switch-r] [--renv3]"
   },
   {
     "objectID": "hpc.html#master-setup",
@@ -193,7 +193,7 @@
     "href": "hpc.html#r",
     "title": "hpc",
     "section": "R",
-    "text": "R\nsetupmjr hpc r\nThis delegates to the normal R setup and accepts the same flags:\nsetupmjr hpc r --not-lintr\nsetupmjr hpc r --switch-r\nSee R setup for the flag behaviour."
+    "text": "R\nsetupmjr hpc r\nThis delegates to the normal R setup and accepts the same flags:\nsetupmjr hpc r --not-lintr\nsetupmjr hpc r --switch-r\nsetupmjr hpc r --renv3\nSee R setup for the flag behaviour."
   },
   {
     "objectID": "install.html",
@@ -467,6 +467,13 @@
     "title": "R setup with arf",
     "section": "Default lint rules",
     "text": "Default lint rules\nStarting with 0.15.0, setupmjr r configures both arf and lintr by default. On 0.13.0 and 0.14.0, including the images pinned to those versions, run setupmjr r --lintr to configure both. Use lintr separately for file diagnostics in an editor, CI or an R session. For team rules, keep a project-specific .lintr with the code.\nsetupmjr r --not-lintr\nsetupmjr r --not-arf\nThe first command configures only arf. The second configures only lint settings. If ~/.lintr is absent, setup writes the following defaults. Existing files are preserved.\nlinters: linters_with_defaults(\n    object_length_linter = NULL,\n    object_name_linter = NULL)\nThese settings disable two object naming checks. Other default rules remain active. With the package installed, run lintr::lint(\"analysis.R\") in arf to check a file."
+  },
+  {
+    "objectID": "r.html#optional-renv3-installation",
+    "href": "r.html#optional-renv3-installation",
+    "title": "R setup with arf",
+    "section": "Optional renv3 installation",
+    "text": "Optional renv3 installation\nCheck that setupmjr --help lists --renv3 and that the latest stable renvvv release includes a bundle for your platform. The expected targets are Linux x86-64, macOS Apple silicon and Windows x86-64. Make sure Rscript is on PATH.\nsetupmjr r --renv3\nTo install only the tools, add --not-arf --not-lintr. Setup verifies the archive against GitHub’s SHA-256 digest and runs its install.R with Rscript --vanilla. The installer handles dependencies, the matching R package and PATH conflicts. Look for both renv3 and renvvv under ~/.local/bin. On HPC, load your intended R module first."
   },
   {
     "objectID": "r.html#flags-and-hpc",
