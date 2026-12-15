@@ -55,13 +55,17 @@ These settings disable two object naming checks. Other default rules remain acti
 
 ## Optional renv3 installation
 
-Check that `setupmjr --help` lists `--renv3` and that the latest stable [renvvv release](https://github.com/MiguelRodo/renvvv/releases/latest) includes a bundle for your platform. The expected targets are Linux x86-64, macOS Apple silicon and Windows x86-64. Make sure `Rscript` is on PATH.
+To install just the [renv3 CLI](https://github.com/MiguelRodo/renvvv/tree/main/cli), check that `setupmjr install --help` lists `--renv3`. Put `Rscript` on PATH first. On HPC, load your intended R module.
 
 ```bash
-setupmjr r --renv3
+setupmjr install --renv3
 ```
 
-To install only the tools, add `--not-arf --not-lintr`. Setup verifies the archive against GitHub’s SHA-256 digest and runs its `install.R` with `Rscript --vanilla`. The installer handles dependencies, the matching R package and PATH conflicts. Look for both `renv3` and `renvvv` under `~/.local/bin`. On HPC, load your intended R module first.
+Setup verifies the [latest stable renvvv release](https://github.com/MiguelRodo/renvvv/releases/latest) archive against GitHub’s SHA-256 digest and runs its installer with `Rscript --vanilla`. The installer puts both `renv3` and `renvvv` in `~/.local/bin` and the matching R package in a private library. Bundles are available for Linux x86-64, Apple silicon macOS and Windows x86-64.
+
+Add the printed bin directory to PATH if necessary, then run `renv3 doctor` to check the installation.
+
+Use `setupmjr r --renv3` to configure arf and lintr at the same time. The standalone installer leaves those settings alone.
 
 ## Flags and HPC
 

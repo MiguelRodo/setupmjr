@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/MiguelRodo/setupmjr/internal/hpc"
+	"github.com/MiguelRodo/setupmjr/internal/r"
 	"github.com/MiguelRodo/setupmjr/internal/repo"
 )
 
@@ -40,6 +41,7 @@ func handleInstall(args []string) error {
 		}
 	}
 	fs := flag.NewFlagSet("install", flag.ContinueOnError)
+	renv3 := fs.Bool("renv3", false, "Install renv3 and renvvv from the latest stable renvvv release using Rscript")
 	apptainer := fs.Bool("apptainermjr", false, "Install or update Apptainer helpers on Linux")
 	slurm := fs.Bool("slurmmjr", false, "Install or update Slurm helpers on Linux")
 	reposFlag := fs.Bool("repos", false, "Install or update the repos CLI")
@@ -55,8 +57,8 @@ func handleInstall(args []string) error {
 	if fs.NArg() != 0 {
 		return fmt.Errorf("install does not accept positional arguments")
 	}
-	if !*reposFlag && !*projects && !*pj && !*ghSkill && !*apptainer && !*slurm {
-		return fmt.Errorf("install requires projects, agents, agy, claude, codex, copilot, --repos, --projects-cli, --pj, --gh-skill, --apptainermjr or --slurmmjr")
+	if !*reposFlag && !*projects && !*pj && !*ghSkill && !*renv3 && !*apptainer && !*slurm {
+		return fmt.Errorf("install requires projects, agents, agy, claude, codex, copilot, --repos, --projects-cli, --pj, --gh-skill, --renv3, --apptainermjr or --slurmmjr")
 	}
 
 	if *reposFlag {
@@ -82,6 +84,11 @@ func handleInstall(args []string) error {
 			return fmt.Errorf("install pj launcher: %w", err)
 		}
 		fmt.Println("Installed or updated pj launcher from canonical source MiguelRodo/pj.")
+	}
+	if *renv3 {
+		if err := r.InstallRenv3(); err != nil {
+			return fmt.Errorf("install renv3: %w", err)
+		}
 	}
 	if *apptainer {
 		if err := hpc.SetupHPCApptainer(); err != nil {
@@ -131,12 +138,15 @@ func printInstallUsage() {
 	fmt.Println(`Usage:
   setupmjr install projects
   setupmjr install <agents|agy|claude|codex|copilot>
-  setupmjr install [--repos] [--projects-cli] [--gh-skill] [--pj] [--apptainermjr] [--slurmmjr]
+  setupmjr install [--repos] [--projects-cli] [--gh-skill] [--pj] [--renv3] [--apptainermjr] [--slurmmjr]
 
 The projects subcommand installs the projects CLI, the github-projects skill
 at user scope if absent, and the pj launcher. It requires Git, Bash and gh 2.96+.
 Use --projects-cli for the CLI alone, --pj for the launcher, or --gh-skill to
 install or replace the user skill. Repository setup is separate (pj --init).
+
+--renv3 uses Rscript to install renv3 and renvvv from the latest stable
+renvvv release without configuring R.
 
 The Linux HPC flags install verified releases in ~/.local/bin. Native tools are separate.
 
