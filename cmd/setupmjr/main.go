@@ -138,7 +138,7 @@ Commands:
   projects auth|schedule [--check]|status|unschedule
   install projects  (projects CLI, github-projects skill and pj)
   install <agents|agy|claude|codex|copilot>
-  install [--repos] [--projects-cli] [--pj] [--gh-skill] [--apptainermjr] [--slurmmjr]
+  install [--repos] [--projects-cli] [--pj] [--gh-skill] [--renv3] [--apptainermjr] [--slurmmjr]
   skill ponytail [--user]  (install or replace the agent skill)
   agent [options]
   self-update [--check] [--version X.Y.Z] | self-update --rollback

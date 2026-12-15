@@ -79,6 +79,7 @@ Install external tools through the top-level `install` command:
 ```bash
 setupmjr install --repos
 setupmjr install projects
+setupmjr install --renv3  # requires Rscript and a build listing --renv3 in install --help
 setupmjr install --apptainermjr --slurmmjr  # optional on Linux
 setupmjr install agents
 setupmjr install claude

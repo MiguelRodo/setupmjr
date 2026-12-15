@@ -44,6 +44,7 @@ func TestRenv3Install(t *testing.T) {
 	t.Setenv("USERPROFILE", home)
 	t.Setenv("TMPDIR", home)
 	t.Setenv("PATH", home)
+	t.Setenv("ARF_CONFIG", filepath.Join(home, "arf.toml"))
 	marker := filepath.Join(home, "ran")
 	t.Setenv("SETUPMJR_TEST_RSCRIPT_MARKER", marker)
 	suffix := ""
@@ -132,5 +133,27 @@ func TestRenv3Install(t *testing.T) {
 		if _, err := os.Stat(string(dir)); !os.IsNotExist(err) {
 			t.Fatalf("remaining stage %q: %v", dir, err)
 		}
+	}
+
+	if err := os.Remove(marker); err != nil {
+		t.Fatal(err)
+	}
+	if err := handleInstall([]string{"--renv3"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(marker); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"arf.toml", ".lintr", ".Rprofile"} {
+		if _, err := os.Stat(filepath.Join(home, name)); !os.IsNotExist(err) {
+			t.Fatalf("unexpected R setup for %s: %v", name, err)
+		}
+	}
+
+	t.Setenv("PATH", t.TempDir())
+	requests = 0
+	err = handleInstall([]string{"--apptainermjr", "--renv3"})
+	if err == nil || !strings.Contains(err.Error(), "install renv3:") || requests != 0 {
+		t.Fatalf("expected missing Rscript to stop before Apptainer, got %v and %d requests", err, requests)
 	}
 }

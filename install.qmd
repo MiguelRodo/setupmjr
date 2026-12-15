@@ -250,6 +250,12 @@ setupmjr install --gh-skill
 
 For setupmjr 0.12.6, use the [Apptainer](https://miguelrodo.github.io/apptainermjr/guide.html#install-or-upgrade) and [Slurm](https://miguelrodo.github.io/slurmmjr/guide.html#install-or-upgrade) installation guides. Check `setupmjr --help` for the newer flags below.
 
+To install or update the [renv3 CLI](r.qmd#optional-renv3-installation) on its own, put `Rscript` on PATH and check that `setupmjr install --help` lists `--renv3`.
+
+```bash
+setupmjr install --renv3
+```
+
 On Linux, `setupmjr install --apptainermjr --slurmmjr` installs or
 updates the optional [HPC helpers](hpc.qmd#install-or-update-the-helpers).
 You can also select just one. Native Apptainer and Slurm are provided separately.
@@ -257,7 +263,7 @@ You can also select just one. Native Apptainer and Slurm are provided separately
 Use [GitHub Projects setup](projects.qmd) for prerequisites, installation effects and verification. The `projects` subcommand installs all three components and keeps an existing user skill. Use individual flags to choose which tools to install.
 
 Flags may be combined. The order is `--repos`, `--projects-cli`, `--gh-skill`, `--pj`,
-`--apptainermjr`, then `--slurmmjr`. Installation stops at the first failure.
+`--renv3`, `--apptainermjr`, then `--slurmmjr`. Installation stops at the first failure.
 
 ```bash
 setupmjr install --repos --projects-cli
