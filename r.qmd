@@ -59,10 +59,11 @@ To install just the [renv3 CLI](https://github.com/MiguelRodo/renvvv/tree/main/c
 
 ```bash
 setupmjr install --renv3
-renv3 doctor
 ```
 
-Setup verifies the [latest stable renvvv release](https://github.com/MiguelRodo/renvvv/releases/latest) archive against GitHub’s SHA-256 digest and runs its installer with `Rscript --vanilla`. The installer puts both `renv3` and `renvvv` in `~/.local/bin` and the matching R package in a private library. Add the printed bin directory to PATH if necessary. Bundles are available for Linux x86-64, Apple silicon macOS and Windows x86-64.
+Setup verifies the [latest stable renvvv release](https://github.com/MiguelRodo/renvvv/releases/latest) archive against GitHub’s SHA-256 digest and runs its installer with `Rscript --vanilla`. The installer puts both `renv3` and `renvvv` in `~/.local/bin` and the matching R package in a private library. Bundles are available for Linux x86-64, Apple silicon macOS and Windows x86-64.
+
+Add the printed bin directory to PATH if necessary, then run `renv3 doctor` to check the installation.
 
 Use `setupmjr r --renv3` to configure arf and lintr at the same time. The standalone installer leaves those settings alone.
 

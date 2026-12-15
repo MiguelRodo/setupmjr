@@ -40,6 +40,7 @@ func TestMain(m *testing.M) {
 
 func TestRenv3Install(t *testing.T) {
 	home := t.TempDir()
+	t.Chdir(t.TempDir())
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)
 	t.Setenv("TMPDIR", home)
@@ -144,8 +145,11 @@ func TestRenv3Install(t *testing.T) {
 	if _, err := os.Stat(marker); err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"arf.toml", ".lintr", ".Rprofile"} {
-		if _, err := os.Stat(filepath.Join(home, name)); !os.IsNotExist(err) {
+	for _, name := range []string{
+		filepath.Join(home, "arf.toml"), filepath.Join(home, ".lintr"),
+		".Rprofile", filepath.Join("scripts", "r", "switch_r.R"),
+	} {
+		if _, err := os.Stat(name); !os.IsNotExist(err) {
 			t.Fatalf("unexpected R setup for %s: %v", name, err)
 		}
 	}
