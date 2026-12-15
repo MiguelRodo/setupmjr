@@ -5,15 +5,12 @@ import (
 	"archive/zip"
 	"bytes"
 	"compress/gzip"
-	"crypto/sha256"
 	"debug/buildinfo"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"io/fs"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"runtime"
@@ -22,23 +19,6 @@ import (
 	"github.com/MiguelRodo/setupmjr/internal/netutil"
 	"github.com/MiguelRodo/setupmjr/internal/sysutil"
 )
-
-type githubRelease struct {
-	Tag                          string `json:"tag_name"`
-	Draft, Prerelease, Immutable bool
-	Assets                       []struct{ Name, Digest, State string }
-}
-
-func latestRelease(ownerRepo string) (githubRelease, error) {
-	var release githubRelease
-	resp, err := netutil.Get("https://api.github.com/repos/" + ownerRepo + "/releases/latest")
-	if err != nil {
-		return release, err
-	}
-	defer resp.Body.Close()
-	err = json.NewDecoder(resp.Body).Decode(&release)
-	return release, err
-}
 
 func extractDevcontainer(archive io.Reader, repoDirName, stage string) error {
 	gz, err := gzip.NewReader(archive)
@@ -187,7 +167,7 @@ func SetupRepoDevcontainer(repo, branch string, build bool) error {
 }
 
 func stageAction(stage, actionName string) (string, error) {
-	release, err := latestRelease("MiguelRodo/actions")
+	release, err := netutil.LatestRelease("MiguelRodo/actions")
 	tag := release.Tag
 	if err != nil {
 		return "", fmt.Errorf("failed to fetch latest actions release: %w", err)
@@ -263,60 +243,23 @@ func installCLI(ownerRepo, name string) error {
 	if err := sysutil.CheckInstallPath(name, bin); err != nil {
 		return err
 	}
-	release, err := latestRelease(ownerRepo)
+	release, err := netutil.LatestStableRelease(ownerRepo)
 	if err != nil {
 		return err
-	}
-	if release.Draft || release.Prerelease || !regexp.MustCompile(`^v[0-9]+\.[0-9]+\.[0-9]+$`).MatchString(release.Tag) {
-		return fmt.Errorf("invalid release tag %q", release.Tag)
 	}
 	ext, binary := "tar.gz", name
 	if runtime.GOOS == "windows" {
 		ext, binary = "zip", name+".exe"
 	}
 	archive := fmt.Sprintf("%s_%s_%s_%s.%s", name, release.Tag[1:], runtime.GOOS, runtime.GOARCH, ext)
-	var digest string
-	for _, asset := range release.Assets {
-		if asset.Name == archive {
-			if digest != "" || asset.State != "uploaded" || asset.Digest == "" {
-				return fmt.Errorf("ambiguous or incomplete release archive %s", archive)
-			}
-			digest = asset.Digest
-		}
-	}
-	if digest == "" {
-		return fmt.Errorf("missing release asset or SHA-256 digest for %s", archive)
-	}
 	dir, err := os.MkdirTemp("", "setupmjr-"+name+"-*")
 	if err != nil {
 		return err
 	}
 	defer os.RemoveAll(dir)
-	path := filepath.Join(dir, archive)
-	url := "https://github.com/" + ownerRepo + "/releases/download/" + release.Tag + "/" + archive
-	fmt.Printf("%s: downloading %s\n", name, url)
-	if err := netutil.DownloadFileWithProgress(url, path, netutil.ProgressPrinter(os.Stdout, name)); err != nil {
-		return err
-	}
-	data, err := os.ReadFile(path)
+	data, err := release.VerifiedArchive(name, archive, dir)
 	if err != nil {
 		return err
-	}
-	if fmt.Sprintf("sha256:%x", sha256.Sum256(data)) != digest {
-		return fmt.Errorf("SHA-256 mismatch for %s", archive)
-	}
-	if release.Immutable {
-		if gh, err := exec.LookPath("gh"); err == nil {
-			verify := exec.Command(gh, "release", "verify-asset", release.Tag, path, "--repo", "github.com/"+ownerRepo)
-			verify.Stderr = os.Stderr
-			if err := verify.Run(); err != nil {
-				return fmt.Errorf("verify release attestation for %s: %w", archive, err)
-			}
-		} else if !errors.Is(err, exec.ErrNotFound) {
-			return err
-		} else {
-			fmt.Fprintln(os.Stderr, "GitHub CLI unavailable. Verified the release API digest only.")
-		}
 	}
 	exe, err := readExecutable(data, binary)
 	if err != nil {
