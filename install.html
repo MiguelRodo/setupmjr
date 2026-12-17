@@ -81,7 +81,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-96e7cdb913fa55cb0816f9e453587b79.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-cb61c712ca1a7fe70a83faed8e4da2d7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -446,10 +446,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="ponytail" class="level2">
 <h2 class="anchored" data-anchor-id="ponytail">Ponytail</h2>
-<p>Use GitHub CLI with <code>gh skill install</code> support to install the <a href="https://github.com/DietrichGebert/ponytail">Ponytail agent skill</a>. Run the same command again to update it.</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> skill ponytail         <span class="co"># current repository, .agents/skills/ponytail</span></span>
-<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> skill ponytail <span class="at">--user</span>  <span class="co"># home directory, ~/.agents/skills/ponytail</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>Both commands replace local edits to the selected skill without prompting. GitHub CLI selects the latest release, falling back to the default branch. setupmjr appends the following guidance to the installed <code>SKILL.md</code>, preserving GitHub CLI source metadata and leaving <code>AGENTS.md</code> unchanged. Rerun setupmjr after a direct <code>gh skill update</code> to restore the guidance.</p>
+<p>Use GitHub CLI with <code>gh skill install --all</code> support to install all <a href="https://github.com/DietrichGebert/ponytail">Ponytail skills</a>. Run the same command again to update them.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> skill ponytail         <span class="co"># current repository, .agents/skills/</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> skill ponytail <span class="at">--user</span>  <span class="co"># home directory, ~/.agents/skills/</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Both commands replace local edits to all installed Ponytail skills without prompting. GitHub CLI selects the latest release, falling back to the default branch. setupmjr appends the following guidance to the main <code>ponytail/SKILL.md</code> only, preserving GitHub CLI source metadata and leaving <code>AGENTS.md</code> unchanged. Rerun setupmjr after a direct <code>gh skill update</code> to restore the guidance.</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="fu">## Engineering principles</span></span>
 <span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>Optimise for operational simplicity, reliability, reproducibility and</span>
