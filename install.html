@@ -402,6 +402,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> install claude</span>
 <span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> install codex</span>
 <span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="ex">setupmjr</span> install copilot</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Individual and batch installs run without interactive input. Start each CLI yourself when ready. If a package manager requires an agreement, resolve it separately and retry.</p>
 <p>These are <strong>subcommands</strong>, not combinable flags. They delegate to the same vendors’ supported installers, whether run individually or via <code>agents</code>; they do not sign in, change API credentials, set a model provider, or modify existing agent configuration. Use <code>setupmjr agent --config</code> to inspect configuration.</p>
 <table class="caption-top table">
 <colgroup>
@@ -420,7 +421,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="odd">
 <td>Claude Code</td>
 <td>Anthropic native <code>install.sh</code> via Bash</td>
-<td><code>winget install --id Anthropic.ClaudeCode --exact --source winget</code></td>
+<td><code>winget install --id Anthropic.ClaudeCode --exact --source winget --disable-interactivity</code></td>
 </tr>
 <tr class="even">
 <td>Codex</td>
@@ -430,7 +431,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="odd">
 <td>GitHub Copilot</td>
 <td>GitHub’s <code>gh.io/copilot-install</code> script via Bash</td>
-<td><code>winget install --id GitHub.Copilot --exact --source winget</code></td>
+<td><code>winget install --id GitHub.Copilot --exact --source winget --disable-interactivity</code></td>
 </tr>
 </tbody>
 </table>
