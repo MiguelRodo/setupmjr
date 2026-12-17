@@ -183,13 +183,15 @@ setupmjr install codex
 setupmjr install copilot
 ```
 
+Individual and batch installs run without interactive input. Start each CLI yourself when ready. If a package manager requires an agreement, resolve it separately and retry.
+
 These are **subcommands**, not combinable flags. They delegate to the same vendors' supported installers, whether run individually or via `agents`; they do not sign in, change API credentials, set a model provider, or modify existing agent configuration. Use `setupmjr agent --config` to inspect configuration.
 
 | CLI | Linux, macOS and WSL | Native Windows |
 | --- | --- | --- |
-| Claude Code | Anthropic native `install.sh` via Bash | `winget install --id Anthropic.ClaudeCode --exact --source winget` |
+| Claude Code | Anthropic native `install.sh` via Bash | `winget install --id Anthropic.ClaudeCode --exact --source winget --disable-interactivity` |
 | Codex | OpenAI native `install.sh` via sh | OpenAI native `install.ps1` via Windows PowerShell |
-| GitHub Copilot | GitHub's `gh.io/copilot-install` script via Bash | `winget install --id GitHub.Copilot --exact --source winget` |
+| GitHub Copilot | GitHub's `gh.io/copilot-install` script via Bash | `winget install --id GitHub.Copilot --exact --source winget --disable-interactivity` |
 
 On Windows, install WinGet before the Claude and Copilot commands if it is absent. On Unix-like hosts, Bash is required for Claude and Copilot; Codex requires sh. No Node.js installation is required for these paths. On WSL, run the Linux `setupmjr` executable to install Linux CLIs, not the Windows executable.
 

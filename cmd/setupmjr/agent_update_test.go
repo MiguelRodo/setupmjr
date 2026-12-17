@@ -45,8 +45,8 @@ func TestAgentUpdateCommands(t *testing.T) {
 }
 
 func TestAgentUpdateAllContinuesAndReports(t *testing.T) {
-	oldLook, oldRun, oldHelp := codingAgentLookPath, codingAgentRun, codingAgentHelp
-	t.Cleanup(func() { codingAgentLookPath, codingAgentRun, codingAgentHelp = oldLook, oldRun, oldHelp })
+	oldLook, oldRun, oldHelp := codingAgentLookPath, codingAgentUpdateRun, codingAgentHelp
+	t.Cleanup(func() { codingAgentLookPath, codingAgentUpdateRun, codingAgentHelp = oldLook, oldRun, oldHelp })
 	dir := t.TempDir()
 	for _, name := range []string{"claude", "codex"} {
 		if err := os.WriteFile(filepath.Join(dir, name), nil, 0700); err != nil {
@@ -61,7 +61,7 @@ func TestAgentUpdateAllContinuesAndReports(t *testing.T) {
 	}
 	codingAgentHelp = func(string) ([]byte, error) { return []byte("Commands:\n  update  Update the CLI\n"), nil }
 	var calls []string
-	codingAgentRun = func(name string, args ...string) error {
+	codingAgentUpdateRun = func(name string, args ...string) error {
 		calls = append(calls, filepath.Base(name))
 		if !reflect.DeepEqual(args, []string{"update"}) {
 			t.Fatalf("unexpected args %v", args)
@@ -164,8 +164,8 @@ esac
 }
 
 func TestAgentUpdateUsesResolvedPackageAndRequiresManager(t *testing.T) {
-	oldLook, oldRun, oldHelp := codingAgentLookPath, codingAgentRun, codingAgentHelp
-	t.Cleanup(func() { codingAgentLookPath, codingAgentRun, codingAgentHelp = oldLook, oldRun, oldHelp })
+	oldLook, oldRun, oldHelp := codingAgentLookPath, codingAgentUpdateRun, codingAgentHelp
+	t.Cleanup(func() { codingAgentLookPath, codingAgentUpdateRun, codingAgentHelp = oldLook, oldRun, oldHelp })
 	dir := t.TempDir()
 	binary := filepath.Join(dir, "Caskroom", "claude-code@latest", "1", "claude")
 	if err := os.MkdirAll(filepath.Dir(binary), 0700); err != nil {
@@ -186,7 +186,7 @@ func TestAgentUpdateUsesResolvedPackageAndRequiresManager(t *testing.T) {
 		return nil, nil
 	}
 	calls := 0
-	codingAgentRun = func(name string, args ...string) error {
+	codingAgentUpdateRun = func(name string, args ...string) error {
 		calls++
 		if name != "brew" || !reflect.DeepEqual(args, []string{"upgrade", "--cask", "claude-code@latest"}) {
 			t.Fatalf("unexpected command: %s %v", name, args)

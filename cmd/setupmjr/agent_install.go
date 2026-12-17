@@ -36,7 +36,9 @@ var (
 	codingAgentLookPath = exec.LookPath
 	codingAgentRun      = func(name string, args ...string) error {
 		cmd := exec.Command(name, args...)
-		cmd.Stdin = os.Stdin
+		// Codex can prompt through /dev/tty even with stdin closed.
+		cmd.Env = append(os.Environ(), "CODEX_NON_INTERACTIVE=1")
+		cmd.SysProcAttr = installerProcessAttrs()
 		cmd.Stdout = os.Stdout
 		cmd.Stderr = os.Stderr
 		return cmd.Run()
@@ -48,13 +50,13 @@ func codingAgentInstallPlanFor(agent, goos string) (codingAgentInstallPlan, erro
 	case "windows":
 		switch agent {
 		case "agy":
-			return codingAgentInstallPlan{command: "powershell.exe", args: []string{"-NoProfile", "-ExecutionPolicy", "Bypass", "-File"}, url: agyWinInstaller, ext: ".ps1"}, nil
+			return codingAgentInstallPlan{command: "powershell.exe", args: []string{"-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File"}, url: agyWinInstaller, ext: ".ps1"}, nil
 		case "claude":
-			return codingAgentInstallPlan{command: "winget", args: []string{"install", "--id", "Anthropic.ClaudeCode", "--exact", "--source", "winget"}}, nil
+			return codingAgentInstallPlan{command: "winget", args: []string{"install", "--id", "Anthropic.ClaudeCode", "--exact", "--source", "winget", "--disable-interactivity"}}, nil
 		case "codex":
-			return codingAgentInstallPlan{command: "powershell.exe", args: []string{"-NoProfile", "-ExecutionPolicy", "Bypass", "-File"}, url: codexWinInstaller, ext: ".ps1"}, nil
+			return codingAgentInstallPlan{command: "powershell.exe", args: []string{"-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File"}, url: codexWinInstaller, ext: ".ps1"}, nil
 		case "copilot":
-			return codingAgentInstallPlan{command: "winget", args: []string{"install", "--id", "GitHub.Copilot", "--exact", "--source", "winget"}}, nil
+			return codingAgentInstallPlan{command: "winget", args: []string{"install", "--id", "GitHub.Copilot", "--exact", "--source", "winget", "--disable-interactivity"}}, nil
 		}
 	case "linux", "darwin":
 		switch agent {

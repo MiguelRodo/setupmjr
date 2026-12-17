@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -20,16 +21,16 @@ func TestCodingAgentInstallPlans(t *testing.T) {
 	}{
 		{"agy", "linux", codingAgentInstallPlan{command: "bash", args: []string{"--noprofile", "--norc"}, url: agyUnixInstaller, ext: ".sh"}},
 		{"agy", "darwin", codingAgentInstallPlan{command: "bash", args: []string{"--noprofile", "--norc"}, url: agyUnixInstaller, ext: ".sh"}},
-		{"agy", "windows", codingAgentInstallPlan{command: "powershell.exe", args: []string{"-NoProfile", "-ExecutionPolicy", "Bypass", "-File"}, url: agyWinInstaller, ext: ".ps1"}},
+		{"agy", "windows", codingAgentInstallPlan{command: "powershell.exe", args: []string{"-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File"}, url: agyWinInstaller, ext: ".ps1"}},
 		{"claude", "linux", codingAgentInstallPlan{command: "bash", args: []string{"--noprofile", "--norc"}, url: claudeUnixInstaller, ext: ".sh"}},
 		{"claude", "darwin", codingAgentInstallPlan{command: "bash", args: []string{"--noprofile", "--norc"}, url: claudeUnixInstaller, ext: ".sh"}},
 		{"codex", "linux", codingAgentInstallPlan{command: "sh", url: codexUnixInstaller, ext: ".sh"}},
 		{"codex", "darwin", codingAgentInstallPlan{command: "sh", url: codexUnixInstaller, ext: ".sh"}},
 		{"copilot", "linux", codingAgentInstallPlan{command: "bash", args: []string{"--noprofile", "--norc"}, url: copilotInstaller, ext: ".sh"}},
 		{"copilot", "darwin", codingAgentInstallPlan{command: "bash", args: []string{"--noprofile", "--norc"}, url: copilotInstaller, ext: ".sh"}},
-		{"claude", "windows", codingAgentInstallPlan{command: "winget", args: []string{"install", "--id", "Anthropic.ClaudeCode", "--exact", "--source", "winget"}}},
-		{"codex", "windows", codingAgentInstallPlan{command: "powershell.exe", args: []string{"-NoProfile", "-ExecutionPolicy", "Bypass", "-File"}, url: codexWinInstaller, ext: ".ps1"}},
-		{"copilot", "windows", codingAgentInstallPlan{command: "winget", args: []string{"install", "--id", "GitHub.Copilot", "--exact", "--source", "winget"}}},
+		{"claude", "windows", codingAgentInstallPlan{command: "winget", args: []string{"install", "--id", "Anthropic.ClaudeCode", "--exact", "--source", "winget", "--disable-interactivity"}}},
+		{"codex", "windows", codingAgentInstallPlan{command: "powershell.exe", args: []string{"-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File"}, url: codexWinInstaller, ext: ".ps1"}},
+		{"copilot", "windows", codingAgentInstallPlan{command: "winget", args: []string{"install", "--id", "GitHub.Copilot", "--exact", "--source", "winget", "--disable-interactivity"}}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.agent+"-"+tt.goos, func(t *testing.T) {
@@ -192,7 +193,7 @@ func TestCodingAgentPackageManagerInstallation(t *testing.T) {
 	t.Cleanup(func() { codingAgentLookPath, codingAgentRun = oldLook, oldRun })
 	codingAgentLookPath = func(name string) (string, error) { return name, nil }
 	codingAgentRun = func(name string, args ...string) error {
-		if name != "winget" || !reflect.DeepEqual(args, []string{"install", "--id", "GitHub.Copilot", "--exact", "--source", "winget"}) {
+		if name != "winget" || !reflect.DeepEqual(args, []string{"install", "--id", "GitHub.Copilot", "--exact", "--source", "winget", "--disable-interactivity"}) {
 			t.Fatalf("unexpected package-manager command %s %v", name, args)
 		}
 		return nil
@@ -220,5 +221,35 @@ func TestInstallSubcommandValidationAndLegacyFlags(t *testing.T) {
 	}
 	if err := handleInstall([]string{"--help"}); err != nil {
 		t.Fatalf("help failed: %v", err)
+	}
+}
+
+func TestInstallerDoesNotPrompt(t *testing.T) {
+	if runtime.GOOS != "linux" && runtime.GOOS != "darwin" {
+		t.Skip("Unix vendor scripts")
+	}
+	t.Setenv("CODEX_NON_INTERACTIVE", "0")
+	input, writer, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer input.Close()
+	writer.Close()
+	old := os.Stdin
+	os.Stdin = input
+	defer func() { os.Stdin = old }()
+	oldDownload := codingAgentDownload
+	defer func() { codingAgentDownload = oldDownload }()
+	codingAgentDownload = func(_, path string, _ func(int64, int64)) error {
+		return os.WriteFile(path, []byte(`
+			test "$CODEX_NON_INTERACTIVE" = 1 &&
+			test -c /dev/stdin &&
+			! ( : </dev/tty ) 2>/dev/null
+		`), 0600)
+	}
+	for _, agent := range []string{"agy", "claude", "codex", "copilot"} {
+		if err := installCodingAgentForOS(agent, runtime.GOOS, io.Discard); err != nil {
+			t.Errorf("%s: %v", agent, err)
+		}
 	}
 }

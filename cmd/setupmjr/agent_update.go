@@ -18,6 +18,14 @@ Update the selected CLI, or every supported CLI found on PATH.
 Missing CLIs are skipped with --all. Failures do not stop other updates.
 Vendor output distinguishes an installed update from an already-current version.`
 
+var codingAgentUpdateRun = func(name string, args ...string) error {
+	cmd := exec.Command(name, args...)
+	cmd.Stdin = os.Stdin
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+	return cmd.Run()
+}
+
 var codingAgentHelp = func(path string) ([]byte, error) {
 	return exec.Command(path, "--help").Output()
 }
@@ -91,7 +99,7 @@ func updateCodingAgent(agent, path, goos string, out io.Writer) error {
 		return fmt.Errorf("%s is required for this installation: %w", command, err)
 	}
 	fmt.Fprintf(out, "%s: running %s %s\n", agent, command, strings.Join(args, " "))
-	err = codingAgentRun(command, args...)
+	err = codingAgentUpdateRun(command, args...)
 	// WinGet uses a nonzero status when the selected package is already current.
 	var exitErr *exec.ExitError
 	if command == "winget" && errors.As(err, &exitErr) && uint32(exitErr.ExitCode()) == 0x8A15002B {
