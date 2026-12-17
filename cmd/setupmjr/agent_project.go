@@ -36,7 +36,7 @@ func handleSkill(args []string) error {
 	const usage = "Usage: setupmjr skill ponytail [--user]"
 	if len(args) > 0 && (args[0] == "--help" || args[0] == "-h" || args[0] == "help") {
 		fmt.Println(usage)
-		fmt.Println("Install the latest Ponytail with setupmjr engineering principles in the current repository, or in ~/.agents/skills with --user. Local skill edits are overwritten.")
+		fmt.Println("Install all Ponytail skills in the current repository, or in ~/.agents/skills with --user. setupmjr adds engineering principles to the main skill. Local skill edits are overwritten.")
 		return nil
 	}
 	if len(args) == 0 || args[0] != "ponytail" || len(args) > 2 || (len(args) == 2 && args[1] != "--user") {
@@ -54,7 +54,7 @@ func handleSkill(args []string) error {
 		// gh uses the repository root, or the current directory outside Git.
 		root = strings.TrimRight(string(top), "\r\n")
 	}
-	if err := runExternalCommand("gh", "skill", "install", "DietrichGebert/ponytail", "ponytail",
+	if err := runExternalCommand("gh", "skill", "install", "DietrichGebert/ponytail", "--all",
 		"--agent", "universal", "--scope", scope, "--force"); err != nil {
 		return fmt.Errorf("install ponytail with gh skill install: %w", err)
 	}

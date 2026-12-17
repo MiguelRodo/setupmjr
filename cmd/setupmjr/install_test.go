@@ -307,7 +307,7 @@ func TestPonytailSkill(t *testing.T) {
 			t.Fatalf("unexpected skill: %q, %v", got, err)
 		}
 	}
-	const prefix = "gh skill install DietrichGebert/ponytail ponytail --agent universal --scope "
+	const prefix = "gh skill install DietrichGebert/ponytail --all --agent universal --scope "
 	if !reflect.DeepEqual(calls, []string{prefix + "project --force", prefix + "user --force", prefix + "project --force", prefix + "user --force"}) {
 		t.Fatalf("unexpected calls: %v", calls)
 	}

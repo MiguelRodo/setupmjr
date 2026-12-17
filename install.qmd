@@ -211,14 +211,14 @@ Update installed agents with `setupmjr agent update <claude|codex|copilot>` or `
 
 ## Ponytail
 
-Use GitHub CLI with `gh skill install` support to install the [Ponytail agent skill](https://github.com/DietrichGebert/ponytail). Run the same command again to update it.
+Use GitHub CLI with `gh skill install --all` support to install all [Ponytail skills](https://github.com/DietrichGebert/ponytail). Run the same command again to update them.
 
 ```bash
-setupmjr skill ponytail         # current repository, .agents/skills/ponytail
-setupmjr skill ponytail --user  # home directory, ~/.agents/skills/ponytail
+setupmjr skill ponytail         # current repository, .agents/skills/
+setupmjr skill ponytail --user  # home directory, ~/.agents/skills/
 ```
 
-Both commands replace local edits to the selected skill without prompting. GitHub CLI selects the latest release, falling back to the default branch. setupmjr appends the following guidance to the installed `SKILL.md`, preserving GitHub CLI source metadata and leaving `AGENTS.md` unchanged. Rerun setupmjr after a direct `gh skill update` to restore the guidance.
+Both commands replace local edits to all installed Ponytail skills without prompting. GitHub CLI selects the latest release, falling back to the default branch. setupmjr appends the following guidance to the main `ponytail/SKILL.md` only, preserving GitHub CLI source metadata and leaving `AGENTS.md` unchanged. Rerun setupmjr after a direct `gh skill update` to restore the guidance.
 
 ```markdown
 ## Engineering principles

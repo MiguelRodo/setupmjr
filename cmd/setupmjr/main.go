@@ -139,7 +139,7 @@ Commands:
   install projects  (projects CLI, github-projects skill and pj)
   install <agents|agy|claude|codex|copilot>
   install [--repos] [--projects-cli] [--pj] [--gh-skill] [--apptainermjr] [--slurmmjr]
-  skill ponytail [--user]  (install or replace the agent skill)
+  skill ponytail [--user]  (install or replace all Ponytail skills)
   agent [options]
   self-update [--check] [--version X.Y.Z] | self-update --rollback
   update --all
